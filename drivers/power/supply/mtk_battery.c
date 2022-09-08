@@ -2503,6 +2503,9 @@ void fg_custom_init_from_dts(struct platform_device *dev,
 				fg_table_cust_data->fg_profile[i].fg_charging_r_profile, 2,
 				fg_table_cust_data->fg_profile[i].charging_r_ratio_active_table);
 	}
+
+	fg_read_dts_val(np, "CHARGER_IEOC", &(fg_cust_data->charger_ieoc), 1);
+
 }
 
 #endif	/* end of CONFIG_OF */
