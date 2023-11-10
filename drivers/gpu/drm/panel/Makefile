@@ -101,6 +101,8 @@ obj-$(CONFIG_DRM_PANEL_VTDR6126A_VDO) += panel-vtdr6126a-vdo.o
 obj-$(CONFIG_DRM_PANEL_TM_VTDR6115_655_FHD_VDO_144HZ_V1) += dsi-panel-mot-tm-vtdr6115-655-fhdp-video-144hz-v1.o
 obj-$(CONFIG_DRM_PANEL_TM_VTDR6115_655_FHD_VDO_144HZ) += dsi-panel-mot-tm-vtdr6115-655-fhdp-video-144hz.o
 obj-$(CONFIG_DRM_PANEL_BOE_NT37701A_655_FHD_VDO_144HZ) += dsi-panel-mot-boe-nt37701a-655-fhdp-video-144hz.o
+obj-$(CONFIG_DRM_PANEL_MOT_DUMMY_VDO_60HZ) += dsi-panel-mot-dummy-vdo-60hz.o
+
 mediatek-drm-gateic-y := mtk_drm_panel_i2c.o \
 		  mtk_drm_gateic_rt4801h.o \
 		  mtk_drm_gateic_rt4831a.o \
