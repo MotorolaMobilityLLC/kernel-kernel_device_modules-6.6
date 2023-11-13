@@ -1443,11 +1443,11 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 {
 	struct mtk_battery_manager *bm;
 	struct battery_data *bs_data;
-	union power_supply_propval online = {0}, status = {0}, vbat0 = {0};
+	union power_supply_propval online = {0}, status = {0}, vbat0 = {0}, wls_online = {0};;
 	union power_supply_propval prop_type = {0};
 	int cur_chr_type = 0, old_vbat0 = 0;
 
-	struct power_supply *chg_psy = NULL;
+	struct power_supply *chg_psy = NULL, *wl_psy = NULL;
 	struct power_supply *dv2_chg_psy = NULL;
 	int ret = 0;
 
@@ -1469,6 +1469,14 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 		}
 	}
 
+	wl_psy = power_supply_get_by_name("wireless");
+	if (wl_psy == NULL || IS_ERR(wl_psy)) {
+		pr_err("%s Couldn't get wl_psy\n", __func__);
+		wls_online.intval = 0;
+	} else {
+		ret = power_supply_get_property(wl_psy,
+			POWER_SUPPLY_PROP_ONLINE, &wls_online);
+	}
 	if (IS_ERR_OR_NULL(chg_psy)) {
 		chg_psy = devm_power_supply_get_by_phandle(bm->dev,
 						       "charger");
@@ -1477,7 +1485,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 	} else {
 		ret |= power_supply_get_property(chg_psy,
 			POWER_SUPPLY_PROP_ONLINE, &online);
-
+		online.intval =online.intval || wls_online.intval;
 		ret |= power_supply_get_property(chg_psy,
 			POWER_SUPPLY_PROP_STATUS, &status);
 
@@ -1526,18 +1534,22 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 		battery_update(bm);
 
 		/* check charger type */
-		ret = power_supply_get_property(chg_psy,
-			POWER_SUPPLY_PROP_USB_TYPE, &prop_type);
-
-		/* plug in out */
-		cur_chr_type = prop_type.intval;
-
-		if (cur_chr_type == POWER_SUPPLY_TYPE_UNKNOWN) {
-			if (bm->chr_type != POWER_SUPPLY_TYPE_UNKNOWN)
-				pr_err("%s chr plug out\n", __func__);
+		if (wls_online.intval) {
+			cur_chr_type = POWER_SUPPLY_TYPE_WIRELESS;
 		} else {
-			if (bm->chr_type == POWER_SUPPLY_TYPE_UNKNOWN)
-				bm_send_cmd(bm, MANAGER_WAKE_UP_ALGO, FG_INTR_CHARGER_IN);
+			ret = power_supply_get_property(chg_psy,
+					POWER_SUPPLY_PROP_USB_TYPE, &prop_type);
+
+			/* plug in out */
+			cur_chr_type = prop_type.intval;
+
+			if (cur_chr_type == POWER_SUPPLY_TYPE_UNKNOWN) {
+				if (bm->chr_type != POWER_SUPPLY_TYPE_UNKNOWN)
+					pr_err("%s chr plug out\n", __func__);
+			} else {
+				if (bm->chr_type == POWER_SUPPLY_TYPE_UNKNOWN)
+					bm_send_cmd(bm, MANAGER_WAKE_UP_ALGO, FG_INTR_CHARGER_IN);
+			}
 		}
 
 		if (bm->gm1->vbat0_flag != vbat0.intval) {
@@ -1552,7 +1564,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 	}
 
 	pr_err("%s event, name:%s online:%d, status:%d, EOC:%d, cur_chr_type:%d old:%d, vbat0:[o:%d n:%d]\n",
-		__func__, psy->desc->name, online.intval, status.intval,
+		__func__, psy->desc->name, online.intval|| wls_online.intval, status.intval,
 		bm->b_EOC, cur_chr_type, bm->chr_type,
 		old_vbat0, vbat0.intval);
 
