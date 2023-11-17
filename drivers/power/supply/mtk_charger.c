@@ -3040,6 +3040,7 @@ static int mtk_charger_plug_out(struct mtk_charger *info)
 		charger_dev_enable_6pin_battery_charging(info->chg1_dev, false);
 
 	mtk_adapter_protocol_init(info);
+	power_supply_changed(info->psy1);
 	return 0;
 }
 
@@ -3093,6 +3094,7 @@ static int mtk_charger_plug_in(struct mtk_charger *info,
 		info->power_path_en = true;
         }
 
+	power_supply_changed(info->psy1);
 	return 0;
 }
 
