@@ -1885,7 +1885,7 @@ void fg_custom_init_from_dts(struct platform_device *dev,
 		&(fg_cust_data->full_tracking_bat_int2_multiply), 1);
 	fg_read_dts_val(gm, np, "enable_tmp_intr_suspend",
 		&(gm->enable_tmp_intr_suspend), 1);
-	fg_read_dts_val(np, "FG_CURRENT_PN_LABEL",
+	fg_read_dts_val(gm, np, "FG_CURRENT_PN_LABEL",
 		&(gm->fg_current_pn_label), 1);
 	/* Aging Compensation */
 	fg_read_dts_val(gm, np, "AGING_ONE_EN", &(fg_cust_data->aging_one_en), 1);
@@ -2504,7 +2504,7 @@ void fg_custom_init_from_dts(struct platform_device *dev,
 				fg_table_cust_data->fg_profile[i].charging_r_ratio_active_table);
 	}
 
-	fg_read_dts_val(np, "CHARGER_IEOC", &(fg_cust_data->charger_ieoc), 1);
+	fg_read_dts_val(gm, np, "CHARGER_IEOC", &(fg_cust_data->charger_ieoc), 1);
 
 }
 

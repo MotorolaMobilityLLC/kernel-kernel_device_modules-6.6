@@ -6264,6 +6264,10 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	if(!gpio_is_valid(info->mmi.wls_boost_en))
 		chr_err("mmi wls_boost_en is %d invalid\n", info->mmi.wls_boost_en);
 
+        info->mmi.switch_enn_en = of_get_named_gpio((&info->pdev->dev)->of_node, "mmi,mux_switch_enn_en", 0);
+        if (!gpio_is_valid(info->mmi.switch_enn_en))
+                pr_err("mmi switch_enn_en is %d invalid\n", info->mmi.switch_enn_en);
+
 	if(gpio_is_valid(info->mmi.wls_switch_en)) {
 		rc  = devm_gpio_request_one(&info->pdev->dev, info->mmi.wls_switch_en,
 				  GPIOF_OUT_INIT_LOW, "mux_wls_switch_en");
@@ -6276,6 +6280,12 @@ static int mtk_charger_probe(struct platform_device *pdev)
 		if (rc  < 0)
 			chr_err(" [%s] Failed to request wls_boost_en gpio, ret:%d", __func__, rc);
 	}
+        if (gpio_is_valid(info->mmi.switch_enn_en)) {
+                rc = devm_gpio_request_one(&info->pdev->dev, info->mmi.switch_enn_en,
+                                GPIOF_OUT_INIT_LOW, "mux_switch_enn_en");
+                if (rc < 0)
+                        pr_err(" [%s] Failed to request switch_enn_en gpio, ret:%d", __func__, rc);
+        }
 
 	mtk_charger_tcmd_register(info);
 	mmi_info = info;
