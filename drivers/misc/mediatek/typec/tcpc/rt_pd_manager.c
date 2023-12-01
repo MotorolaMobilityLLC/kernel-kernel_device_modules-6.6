@@ -373,6 +373,10 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 		dev_info(rpmd->dev, "%s alert_ratelimited = %d\n",
 				    __func__, noti->alert_ratelimited);
 		break;
+	case TCP_NOTIFY_PD_VDM_VERIFY:
+		dev_info(rpmd->dev, "%s mmi pd vdm verify state = %d\n",
+					__func__, noti->pd_state.vdm_verify);
+		break;
 	default:
 		break;
 	}
