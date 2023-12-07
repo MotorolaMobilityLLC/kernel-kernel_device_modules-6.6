@@ -1766,4 +1766,8 @@ void mtk_crtc_bif_path_prepare(struct mtk_drm_crtc *mtk_crtc);
 void mtk_crtc_bif_apsrc_ddren_control(struct mtk_drm_crtc *mtk_crtc, bool en, struct cmdq_pkt *handle);
 void mtk_crtc_update_bif_roi(struct mtk_drm_crtc *mtk_crtc);
 void mtk_crtc_disconnect_ovlsys_mml_mutex(struct drm_crtc *crtc);
+
+int mtk_drm_crtc_set_panel_feature(struct drm_crtc *crtc, const struct panel_param_info param_info);
+int mtk_drm_crtc_get_panel_feature(struct drm_crtc *crtc, paramId_t param_id, uint32_t *param_value);
+
 #endif /* MTK_DRM_CRTC_H */
