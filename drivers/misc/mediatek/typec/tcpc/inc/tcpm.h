@@ -157,6 +157,8 @@ enum {
 	TCP_NOTIFY_MISC_END = TCP_NOTIFY_ALERT_RATELIMITED,
 	/*mmi pd vdm verify*/
 	TCP_NOTIFY_PD_VDM_VERIFY,
+	/*mmi cid*/
+	TCP_NOTIFY_CID_STATE,
 };
 
 struct tcp_ny_pd_state {
@@ -337,6 +339,10 @@ struct tcp_ny_wd0_state {
 	bool wd0;
 };
 
+struct tcp_ny_cid_state {
+	bool cid;
+};
+
 struct tcp_notify {
 	union {
 		struct tcp_ny_enable_state en_state;
@@ -359,6 +365,7 @@ struct tcp_notify {
 		struct tcp_ny_typec_otp typec_otp;
 		struct tcp_ny_wd0_state wd0_state;
 		int vsc_status;
+		struct tcp_ny_cid_state cid_state;
 		int vbus_level;
 		int cc_hi;
 		bool alert_ratelimited;

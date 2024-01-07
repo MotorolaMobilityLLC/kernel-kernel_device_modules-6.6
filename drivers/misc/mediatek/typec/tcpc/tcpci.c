@@ -374,6 +374,17 @@ int tcpci_is_support_cid(struct tcpc_device *tcpc)
 }
 EXPORT_SYMBOL(tcpci_is_support_cid);
 
+int tcpci_is_cid_plug(struct tcpc_device *tcpc)
+{
+	int ret = 0;
+
+	if (tcpc->ops->is_cid_plug)
+		ret = tcpc->ops->is_cid_plug(tcpc);
+
+	return ret;
+}
+EXPORT_SYMBOL(tcpci_is_cid_plug);
+
 #if CONFIG_WATER_DETECTION
 int tcpci_set_water_protection(struct tcpc_device *tcpc, bool en)
 {
@@ -500,6 +511,17 @@ int tcpci_notify_vbus_short_cc_status(struct tcpc_device *tcpc, int vsc_status)
 				      TCP_NOTIFY_VBUS_SHORT_CC);
 }
 EXPORT_SYMBOL(tcpci_notify_vbus_short_cc_status);
+int tcpci_notify_cid_state(struct tcpc_device *tcpc, bool cid_state)
+{
+	struct tcp_notify tcp_noti;
+
+	tcp_noti.cid_state.cid = cid_state;
+
+	TCPC_DBG("cid: %d\n", cid_state);
+	return tcpc_check_notify_time(tcpc, &tcp_noti, TCP_NOTIFY_IDX_MISC,
+				      TCP_NOTIFY_CID_STATE);
+}
+EXPORT_SYMBOL(tcpci_notify_cid_state);
 
 #if IS_ENABLED(CONFIG_USB_POWER_DELIVERY)
 
