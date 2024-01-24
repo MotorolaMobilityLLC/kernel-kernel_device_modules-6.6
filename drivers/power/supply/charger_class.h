@@ -244,6 +244,7 @@ struct charger_ops {
 	int (*set_usbid_is_period)(struct charger_device *dev, u32 period);
 #endif
 	int (*get_vmos_chg)(struct charger_device *chg_dev, bool type, int *uV);
+	int (*is_power_ready)(struct charger_device *dev);
 };
 
 static inline void *charger_dev_get_drvdata(
@@ -468,4 +469,5 @@ extern int charger_dev_set_usbid_is_period(struct charger_device *dev,
 					   u32 period);
 #endif
 
+extern int charger_dev_is_power_ready(struct charger_device *chg_dev);
 #endif /*LINUX_POWER_CHARGER_CLASS_H*/
