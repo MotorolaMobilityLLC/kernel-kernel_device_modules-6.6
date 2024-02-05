@@ -12,6 +12,11 @@
 #include "sched_trace.h"
 #include "eas_plus.h"
 
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+#include <trace/hooks/binder.h>
+#include <drivers/android/binder_internal.h>
+#endif
+
 unsigned int ls_vip_threshold                   =  DEFAULT_VIP_PRIO_THRESHOLD;
 bool vip_enable;
 
@@ -21,6 +26,21 @@ static int *tgid_vip_arr;
 int tgid_vip_status;
 
 DEFINE_PER_CPU(struct vip_rq, vip_rq);
+
+
+int moto_sched_enabled = 0;
+int set_moto_sched_enabled(int enable) {
+	moto_sched_enabled = enable;
+	return 0;
+}
+EXPORT_SYMBOL(set_moto_sched_enabled);
+
+struct msched_ops *moto_sched_ops = NULL;
+void set_moto_sched_ops(struct msched_ops *ops) {
+	moto_sched_ops = ops;
+}
+EXPORT_SYMBOL_GPL(set_moto_sched_ops);
+
 unsigned int sum_num_vip_in_cpu(int cpu)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu);
@@ -375,6 +395,15 @@ EXPORT_SYMBOL_GPL(task_is_vip);
 static inline unsigned int vip_task_limit(struct task_struct *p)
 {
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+	unsigned int limit;
+	if (vts->vip_prio > NOT_VIP && vts->vip_prio < WORKER_VIP) {
+		limit = moto_task_get_mvp_limit(p, vts->vip_prio);
+
+		if (limit > 0)
+			return limit;
+	}
+#endif
 
 	return vts->throttle_time;
 }
@@ -967,6 +996,12 @@ inline int get_vip_task_prio(struct task_struct *p)
 		goto out;
 	}
 
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+	vip_prio = moto_task_get_mvp_prio(p, true);
+	if (vip_prio > NOT_VIP)
+		goto out;
+#endif
+
 	/* prio = 0 */
 	if (is_VIP_task_group(p) || is_VIP_latency_sensitive(p) || is_VIP_basic(vts) ||
 		(tgid_vip_on() && is_VIP_tgid(p)))
@@ -1009,6 +1044,10 @@ void vip_enqueue_task(struct rq *rq, struct task_struct *p)
 	 */
 	if (!vts->total_exec) /* queue after sleep */
 		vts->sum_exec_snapshot = p->se.sum_exec_runtime;
+
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+	moto_queue_ux_task(rq, p, 1);
+#endif
 }
 
 /*
@@ -1212,6 +1251,8 @@ void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct 
 		for_each_sched_entity((*se))
 			set_next_entity(cfs_rq_of(*se), *se);
 	}
+
+	trace_sched_vip_replace_next_task_fair(vip, vts, vip_task_limit(vip));
 }
 
 __no_kcsan
@@ -1234,6 +1275,10 @@ void vip_dequeue_task(void *unused, struct rq *rq, struct task_struct *p, int fl
 
 	if (READ_ONCE(p->__state) != TASK_RUNNING)
 		vts->total_exec = 0;
+
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+	moto_queue_ux_task(rq, p, 0);
+#endif
 }
 
 inline bool vip_fair_task(struct task_struct *p)
@@ -1374,6 +1419,31 @@ void vip_sched_switch(struct task_struct *prev, struct task_struct *next, struct
 	queue_balance_callback(rq, &per_cpu(vip_push_head, rq->cpu), vip_push_runnable);
 }
 
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+static void binder_set_priority_hook(void *data,
+				struct binder_transaction *bndrtrans, struct task_struct *task)
+{
+
+	if (unlikely(!vip_enable))
+		return;
+
+	if (bndrtrans && bndrtrans->need_reply) {
+		moto_binder_inherit_ux_type(task);
+	}
+}
+
+static void binder_restore_priority_hook(void *data,
+				struct binder_transaction *bndrtrans, struct task_struct *task)
+{
+	if (unlikely(!vip_enable))
+		return;
+
+	if (bndrtrans) {
+		moto_binder_clear_inherited_ux_type(task);
+	}
+}
+#endif
+
 void register_vip_hooks(void)
 {
 	int ret = 0;
@@ -1398,6 +1468,16 @@ void register_vip_hooks(void)
 	ret = register_trace_android_rvh_after_dequeue_task(vip_dequeue_task, NULL);
 	if (ret)
 		pr_info("register after_dequeue_task hooks failed, returned %d\n", ret);
+
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+	ret = register_trace_android_vh_binder_set_priority(binder_set_priority_hook, NULL);
+	if (ret)
+		pr_info("register binder_set_priority hooks failed, returned %d\n", ret);
+
+	ret = register_trace_android_vh_binder_restore_priority(binder_restore_priority_hook, NULL);
+	if (ret)
+		pr_info("register binder_restore_priority hooks failed, returned %d\n", ret);
+#endif
 }
 
 void vip_init(void)

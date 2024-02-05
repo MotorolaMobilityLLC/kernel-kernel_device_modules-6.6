@@ -4,6 +4,7 @@ menu "MOTO Kconfig support"
 
 config SCHED_MOTO_UNFAIR
     tristate "Moto sched support for mtk vip task"
+    default n
     help
       This feature will allow the scheduler to maintain more detailed
       mvp scheduling.

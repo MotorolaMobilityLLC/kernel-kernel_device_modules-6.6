@@ -34,6 +34,7 @@ scheduler-$(CONFIG_MTK_SCHED_FAST_LOAD_TRACKING)+= eas/flt_utility_v3.o
 scheduler-$(CONFIG_MTK_SCHED_FAST_LOAD_TRACKING)+= eas/flt_utility_v4.o
 scheduler-$(CONFIG_MTK_SCHED_FAST_LOAD_TRACKING)+= eas/flt_cal_build_utility.o
 
+subdir-ccflags-y += -I$(srctree)/
 subdir-ccflags-y += -I$(srctree)/kernel/
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/thermal/mediatek
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/sched/

@@ -31,6 +31,13 @@ filegroup(
         ]),
 )
 
+filegroup(
+    name = "mtk_public_headers",
+    srcs = glob([
+        "**/*.h",
+    ]),
+)
+
 # mgk_64_k66
 load("//kernel_device_modules-6.6:kernel/kleaf/mgk_64.bzl",
      "mgk_64_defconfig",
