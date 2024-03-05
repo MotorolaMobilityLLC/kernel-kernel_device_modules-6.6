@@ -666,6 +666,7 @@ struct mtk_charger {
 	int protocol_state;
 	int ta_capability;
 	int wait_times;
+	bool wls_boost_using_otg;
 };
 
 static inline int mtk_chg_alg_notify_call(struct mtk_charger *info,

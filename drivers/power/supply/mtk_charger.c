@@ -4486,6 +4486,9 @@ static int parse_mmi_dt(struct mtk_charger *info, struct device *dev)
 	if (rc)
 		info->mmi.vbus_l = 5000000;
 
+	info->wls_boost_using_otg = of_property_read_bool(node, "mmi,wls-boost-using-otg");
+	pr_info("%s wls_boost_using_otg:%d \n", __func__, info->wls_boost_using_otg);
+
 	return rc;
 }
 
