@@ -5770,7 +5770,6 @@ static DEVICE_ATTR(force_pmic_icl, 0644,
 		force_pmic_icl_store);
 
 static void mmi_notify_power_event_work(struct work_struct *work);
-
 void mmi_init(struct mtk_charger *info)
 {
 	int rc;
@@ -5810,6 +5809,12 @@ void mmi_init(struct mtk_charger *info)
 				&dev_attr_force_max_chrg_temp);
 	if (rc) {
 		pr_err("[%s]couldn't create force_max_chrg_temp\n", __func__);
+	}
+
+	rc = device_create_file(&info->pdev->dev,
+				&dev_attr_force_pmic_icl);
+	if (rc) {
+		pr_err("[%s]couldn't create force_pmic_icl\n", __func__);
 	}
 
 	rc = device_create_file(&info->pdev->dev,
