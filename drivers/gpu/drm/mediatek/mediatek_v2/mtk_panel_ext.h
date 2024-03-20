@@ -805,6 +805,10 @@ struct mtk_panel_funcs {
 		    dcs_grp_write_gce cb, void *handle, struct panel_param_info param_info);
 	int (*panel_feature_get)(struct drm_panel *panel, struct panel_param_info *param_info);
 	int (*panel_hbm_waitfor_fps_valid)(struct drm_panel *panel, unsigned int timeout_ms);
+
+	int (*panel_pcd_set_cmdq)(struct drm_panel *panel, void *dsi_drv,
+			    dcs_grp_write_gce cb, void *handle, int en);
+	int (*panel_pcd_get)(struct drm_panel *panel, int *state);
 };
 
 void mtk_panel_init(struct mtk_panel_ctx *ctx);
