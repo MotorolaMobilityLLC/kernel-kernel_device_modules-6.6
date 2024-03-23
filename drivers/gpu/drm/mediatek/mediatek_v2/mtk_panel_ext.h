@@ -650,6 +650,9 @@ struct mtk_panel_params {
 
 	int max_bl_level;
 	enum panel_hbm_type hbm_type;
+
+	int panel_pcd_reg;
+	int panel_pcd_reg_mask;
 };
 
 struct mtk_panel_ext {
