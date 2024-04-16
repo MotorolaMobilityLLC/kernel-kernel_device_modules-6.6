@@ -407,5 +407,10 @@ config MOTO_1800_CYCLE
         help
           This is to enable MOTO supports of 1800 cycle feature.
 
-source "$(KCONFIG_EXT_PREFIX)drivers/power/supply/ufcs/Kconfig"
+config MOTO_1200_CYCLE
+        bool "1200 cycle support"
+        default n
+        help
+          This is to enable MOTO supports of 1200 cycle feature.
 
+source "$(KCONFIG_EXT_PREFIX)drivers/power/supply/ufcs/Kconfig"
