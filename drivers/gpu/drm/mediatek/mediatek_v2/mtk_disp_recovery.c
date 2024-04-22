@@ -610,6 +610,7 @@ done:
 	return ret;
 }
 
+extern int mtk_drm_bl_recovery(struct drm_crtc *crtc);
 int mtk_drm_esd_recover(struct drm_crtc *crtc)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
@@ -701,6 +702,8 @@ int mtk_drm_esd_recover(struct drm_crtc *crtc)
 	if (is_bdg_supported())
 		mtk_output_bdg_enable(dsi, false);
 	mtk_ddp_comp_io_cmd(output_comp, NULL, CONNECTOR_PANEL_ENABLE, NULL);
+
+	mtk_drm_bl_recovery(crtc);
 
 	CRTC_MMP_MARK(index, esd_recovery, 0, 4);
 
