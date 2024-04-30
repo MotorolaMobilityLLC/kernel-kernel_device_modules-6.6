@@ -574,7 +574,9 @@ struct mtk_charger {
 	struct power_supply  *bat_manager_psy;
 	struct adapter_device *select_adapter;
 	struct power_supply	*main_batt_psy;
+	const char	*main_batt_name;
 	struct power_supply	*flip_batt_psy;
+	const char	*flip_batt_name;
 	struct adapter_device *pd_adapter;
 	struct adapter_device *adapter_dev[MAX_TA_IDX];
 	struct notifier_block *nb_addr;
