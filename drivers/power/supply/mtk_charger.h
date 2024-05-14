@@ -486,6 +486,8 @@ struct mmi_params {
 	int			wls_boost_en;
 	int			switch_enn_en;
 	int			typec_rp_max_current;
+	int			wire_rechg_soc;
+	int			wireless_rechg_soc;
 
 	int			pd_pmax_mw;
 	int			power_max_design_mw;
