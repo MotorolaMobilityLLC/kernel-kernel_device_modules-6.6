@@ -5024,11 +5024,8 @@ static void mmi_dual_charge_control(struct mtk_charger *chg,
 	}
 
 	mmi->sm_param[BASE_BATT].pres_chrg_step = main_p->pres_chrg_step;
-	if (main_p->target_fv > flip_p->target_fv)
-		target_fv = main_p->target_fv;
-	else
-		target_fv = flip_p->target_fv;
 
+	target_fv = main_p->target_fv;
 
 	target_fcc = main_p->target_fcc + flip_p->target_fcc;
 
