@@ -260,6 +260,8 @@ struct mt6375_chg_data {
 	struct power_supply *wlc_psy;
 	char                *batt_uenvp[2];
 	struct regulator *otg;
+
+	struct adapter_device *pd_adapter;
 };
 
 struct mt6375_chg_platform_data {
@@ -1111,6 +1113,35 @@ static bool is_usb_rdy(struct device *dev)
 	return ready;
 }
 
+static bool is_pd_rdy(struct mt6375_chg_data *ddata)
+{
+	int type = 0;
+
+	if (IS_ERR_OR_NULL(ddata)) {
+		pr_err("%s:ddata is ERR or NULL\n", __func__);
+		return false;
+	}
+
+	if (IS_ERR_OR_NULL(ddata->pd_adapter)) {
+		ddata->pd_adapter = get_adapter_by_name("pd_adapter");
+		if (IS_ERR_OR_NULL(ddata->pd_adapter)) {
+			pr_err("%s: No pd adapter found\n", __func__);
+			return false;
+		}
+	}
+
+	type = adapter_dev_get_property(ddata->pd_adapter, PD_TYPE);
+
+	pr_info("%s pd_type:%d\n", __func__, type);
+
+	if (type == MTK_PD_CONNECT_PE_READY_SNK_APDO ||
+		type == MTK_PD_CONNECT_PE_READY_SNK ||
+		type == MTK_PD_CONNECT_PE_READY_SNK_PD30)
+		return true;
+	else
+		return false;
+}
+
 static int mt6375_chg_enable_bc12(struct mt6375_chg_data *ddata, bool en)
 {
 	int i, ret, attach;
@@ -1373,7 +1404,7 @@ static int mt6375_chg_get_property(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_CURRENT_MAX:
 		if (is_pd_rdy(ddata)) {
 			val->intval = 3225000;
-			break;
+			return ret;
 		}
 
 		if (ddata->psy_usb_type[ddata->active_idx] == POWER_SUPPLY_USB_TYPE_SDP)
@@ -1384,11 +1415,11 @@ static int mt6375_chg_get_property(struct power_supply *psy,
 			val->intval = 1500000;
 		else
 			val->intval = 500000;
-		break;
+		return ret;
 	case POWER_SUPPLY_PROP_VOLTAGE_MAX:
 		if (is_pd_rdy(ddata)) {
 			val->intval = 22000000;
-			break;
+			return ret;
 		}
 
 		if (ddata->psy_usb_type[ddata->active_idx] == POWER_SUPPLY_USB_TYPE_DCP)
