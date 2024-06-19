@@ -410,7 +410,6 @@ int tcpci_report_usb_port_attached(struct tcpc_device *tcpc)
 		TCPC_INFO("set typec_role_new to try.sink\n");
 		tcpci_set_cid(tcpc, false);
 	}
-	tcpci_set_wake_lock_pd(tcpc, true);
 
 #if IS_ENABLED(CONFIG_USB_POWER_DELIVERY)
 #if CONFIG_USB_PD_DISABLE_PE
