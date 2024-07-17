@@ -230,6 +230,7 @@ bool mmi_tcpc_get_pd_flag(void){
 	pr_notice("%s  pd flag:%d\n", __func__, g_tcpc_pd_adapter_flag);
 	return g_tcpc_pd_adapter_flag;
 }
+EXPORT_SYMBOL(mmi_tcpc_get_pd_flag);
 #endif
 
 static int typec_alert_attach_state_change(struct tcpc_device *tcpc)

@@ -212,14 +212,23 @@ static int wireless_get_wireless_online(int *online)
 	return ret;
 }
 
+#ifdef CONFIG_SUPPORT_MMI_ADAPTER
+extern bool mmi_tcpc_get_pd_flag(void);
+#endif
 static int wireless_get_charger_type(struct mtk_ctd_info *mci,int idx)
 {
 	int ret;
 	int adc_vol = 0;
 	int wireless_online = 0;
 	struct charger_device *dev;
+#ifdef CONFIG_SUPPORT_MMI_ADAPTER
+	bool pd_flag;
 
 	pr_info("%s enter\n", __func__);
+	pd_flag = mmi_tcpc_get_pd_flag();
+#else
+	pr_info("%s enter\n", __func__);
+#endif
 	dev = get_charger_by_name("primary_dvchg");
 	if (!dev) {
 		pr_err("%s:find primary divider charger fail\n", __func__);
@@ -237,7 +246,13 @@ static int wireless_get_charger_type(struct mtk_ctd_info *mci,int idx)
 		pr_err("%s:get vmos adc fail\n", __func__);
 		return -EINVAL;
 	}
+#ifdef CONFIG_SUPPORT_MMI_ADAPTER
+	pr_info("%s:adc_vol = %d, wireless_online = %d, pd_flag = %d\n", __func__, adc_vol, wireless_online, pd_flag);
+
+	if (((adc_vol == true) && wireless_online) || (!wireless_online) || pd_flag) {
+#else
 	if (((adc_vol == true) && wireless_online) || (!wireless_online)) {
+#endif
 		mmi_mux_typec_chg_chan(MMI_MUX_CHANNEL_TYPEC_CHG, true);
 		handle_typec_pd_attach(mci, idx, ATTACH_TYPE_TYPEC);
 	}
