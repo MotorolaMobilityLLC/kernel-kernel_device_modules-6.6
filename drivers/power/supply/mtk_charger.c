@@ -3179,6 +3179,26 @@ static char *stepchg_str[] = {
 	[STEP_NONE]		= "NONE",
 };
 
+int mmi_set_prop_to_battery(struct mtk_charger *info,
+				enum power_supply_property psp,
+				union power_supply_propval *val)
+{
+	int rc;
+
+	if (!info->bat_psy) {
+		info->bat_psy = power_supply_get_by_name("battery");
+
+		if (!info->bat_psy) {
+			pr_err("[%s]Error getting battery power sypply\n", __func__);
+			return -EINVAL;
+		}
+	}
+
+	rc = power_supply_set_property(info->bat_psy, psp, val);
+
+	return rc;
+}
+
 int mmi_get_prop_from_battery(struct mtk_charger *info,
 				enum power_supply_property psp,
 				union power_supply_propval *val)
@@ -4035,9 +4055,13 @@ static void mmi_charger_check_status(struct mtk_charger *info)
 		max_fv_mv = mmi_get_ffc_fv(info, batt_temp);
 		if (max_fv_mv == 0)
 			max_fv_mv = mmi->base_fv_mv;
+		val.intval = true;
+		mmi_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
 	} else {
 		max_fv_mv = mmi->base_fv_mv;
 		info->mmi.chrg_iterm =  info->mmi.back_chrg_iterm;
+		val.intval = false;
+		mmi_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
 	}
 	/* Determine Next State */
 	prev_step = info->mmi.pres_chrg_step;
