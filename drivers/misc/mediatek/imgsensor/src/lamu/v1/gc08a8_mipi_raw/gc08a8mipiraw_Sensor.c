@@ -58,6 +58,7 @@
 #define LOG_INF(format, args...)		pr_err(PFX "[%s] " format, __func__, ##args)
 
 static DEFINE_SPINLOCK(imgsensor_drv_lock);
+static kal_uint8 module_id;
 
 static struct imgsensor_info_struct imgsensor_info = {
 	.sensor_id = GC08A8_SENSOR_ID,
@@ -417,6 +418,7 @@ bool check_gc08a8_otp(void)
 		checksum_module = 1;
 
 		LOG_INF("module id = 0x%x", gc08a8_otp_info.module_param[0]);
+        module_id = gc08a8_otp_info.module_param[0];
 		CAM_DBG(PFX,"Year = 0x%x", gc08a8_otp_info.module_param[1]);
 		CAM_DBG(PFX,"Month = 0x%x", gc08a8_otp_info.module_param[2]);
 		CAM_DBG(PFX,"Day = 0x%x", gc08a8_otp_info.module_param[3]);
@@ -1688,13 +1690,21 @@ static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
 		do {
 			*sensor_id = return_sensor_id();
 			if (*sensor_id == imgsensor_info.sensor_id) {
-				LOG_INF("[gc08a8_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x\n",
-					imgsensor.i2c_write_id, *sensor_id);
+				//LOG_INF("[gc08a8_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x\n",
+					//imgsensor.i2c_write_id, *sensor_id);
 			        if(check_gc08a8_otp())
 			        {
-			              LOG_INF("[yy]gc08a8,check OTP pass\n");
-				      *sensor_id |= 0x01000000;
+	                    LOG_INF("[yy]gc08a8,check OTP pass,module_id = 0x%x\n",module_id);
+			            *sensor_id |= 0x01000000;
+                        if(module_id == 0x02)
+                        {
+                            *sensor_id = 0xFFFFFFFF;
+                            return ERROR_SENSOR_CONNECT_FAIL;
+                        }
 			        }
+                    LOG_INF("[yy]gc08a8 module_id = 0x%x\n",module_id);
+				LOG_INF("[gc08a8_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x, module_id:  0x%x\n",
+					imgsensor.i2c_write_id, *sensor_id,module_id);
 #if IS_ENABLED(CONFIG_OEM_DEVINFO)
 				FULL_PRODUCT_DEVICE_CB(ID_FRONT1_CAM, front_cam_get_info, NULL);
 #endif
