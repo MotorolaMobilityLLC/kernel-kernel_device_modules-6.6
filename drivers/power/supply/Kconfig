@@ -401,4 +401,11 @@ config MOTO_SLOW_DOWN_VBUS_STEP
 	help
 	  Aviod ovp caused by the rapid increase of vbus voltage
 
+config MOTO_1800_CYCLE
+        bool "1800 cycle support"
+        default n
+        help
+          This is to enable MOTO supports of 1800 cycle feature.
+
 source "$(KCONFIG_EXT_PREFIX)drivers/power/supply/ufcs/Kconfig"
+
