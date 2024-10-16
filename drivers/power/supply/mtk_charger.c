@@ -5609,6 +5609,8 @@ static int parse_mmi_dt(struct mtk_charger *info, struct device *dev)
 	}
 #endif
 
+	info->mmi.typec_mos_only =
+		of_property_read_bool(node, "mmi,typec-mos-only");
 	info->mmi.enable_charging_limit =
 		of_property_read_bool(node, "mmi,enable-charging-limit");
 
