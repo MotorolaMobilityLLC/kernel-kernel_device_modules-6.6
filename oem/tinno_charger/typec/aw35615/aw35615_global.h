@@ -8,6 +8,7 @@
 #include <linux/workqueue.h>
 #include <linux/regulator/consumer.h>
 #include <linux/pm_qos.h>
+#include <linux/alarmtimer.h>
 
 #include "Port.h"
 #include "modules/dpm.h"
@@ -62,6 +63,7 @@ struct aw35615_chip {
 	/* Timers */
 	struct hrtimer bist_timer;
 	struct hrtimer sm_timer;
+	struct alarm alarmtimer;
 	AW_U32 sink_timer;
 	AW_U32 source_timer;
 	AW_U32 source_end_timer;

@@ -1115,6 +1115,12 @@ void pd_noitfy_pe_bist_mode(struct pd_port *pd_port, uint8_t mode)
 	if (mode == PD_BIST_MODE_DISABLE)
 		tcpci_sink_vbus(tcpc, TCP_VBUS_CTRL_REQUEST, pd_port->request_v,
 				pd_port->request_i);
+/*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_CPS8851)
+	else if (mode == PD_BIST_MODE_TEST_DATA)
+		pr_info("mode:%d, do nothing\n", PD_BIST_MODE_TEST_DATA);
+#endif /* CONFIG_OEM_TCPC_PD_CPS8851 */
+/*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 	else
 		tcpci_sink_vbus(tcpc, TCP_VBUS_CTRL_REQUEST, TCPC_VBUS_SINK_0V,
 				0);

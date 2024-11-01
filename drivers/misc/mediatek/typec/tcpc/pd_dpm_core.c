@@ -2048,7 +2048,13 @@ void pd_dpm_inform_revision(struct pd_port *pd_port)
 #endif /* DPM_INFO2_ENABLE */
 }
 
+/*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_CPS8851)
+static const uint32_t c_rmdo = RMDO(3, 1, 1, 8);
+#else
 static const uint32_t c_rmdo = RMDO(3, 1, 1, 6);
+#endif /* CONFIG_OEM_TCPC_PD_CPS8851 */
+/*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 
 int pd_dpm_send_revision(struct pd_port *pd_port)
 {

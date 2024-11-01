@@ -447,6 +447,11 @@ void ProtocolTransmitMessage(Port_t *port)
 	/* Load the CRC, EOP and stop sequence */
 	ProtocolLoadEOP(port);
 
+	port->Registers.Control.N_RETRIES = DPM_Retries(port, port->ProtocolMsgTxSop);
+	port->Registers.Control.AUTO_RETRY = 1;
+	port->Registers.Control.SEND_HARDRESET = 0;
+	DeviceWrite(port, regControl3, 1, &port->Registers.Control.byte[3]);
+
 	/* Commit the FIFO to the device */
 	if (DeviceWrite(port, regFIFO, port->ProtocolTxBytes,
 					&port->ProtocolTxBuffer[0]) == AW_FALSE) {
@@ -457,14 +462,6 @@ void ProtocolTransmitMessage(Port_t *port)
 		return;
 	}
 
-	//port->Registers.Control.N_RETRIES = DPM_Retries(port, port->ProtocolMsgTxSop);
-	if (port->PolicyTxHeader.SpecRevision == 1)
-		port->Registers.Control.N_RETRIES = 3;
-	else if (port->PolicyTxHeader.SpecRevision == 2)
-		port->Registers.Control.N_RETRIES = 2;
-	port->Registers.Control.AUTO_RETRY = 1;
-
-	DeviceWrite(port, regControl3, 1, &port->Registers.Control.byte[3]);
 	port->Registers.Control.TX_START = 1;
 	DeviceWrite(port, regControl0, 1, &port->Registers.Control.byte[0]);
 	port->Registers.Control.TX_START = 0;
@@ -477,12 +474,15 @@ void ProtocolTransmitMessage(Port_t *port)
 	/* to prevent a theoretical protocol hang. */
 
 	TimerStart(&port->ProtocolTimer, tChunkSenderRequest);
+	if ((port->PolicyState == peSinkGiveSinkCap) || (port->PolicyState == peSourceGiveSinkCaps))
+		TimerStart(&port->LoopCountTimer, 8);
 }
 
 void ProtocolSendingMessage(Port_t *port)
 {
 
 	/* Waiting on result/status of transmission */
+	/* AW_LOG("I_CRC_CHK = %d\n", port->Registers.Status.I_CRC_CHK); */
 	if (port->Registers.Status.I_TXSENT || port->Registers.Status.I_CRC_CHK) {
 		port->Registers.Status.I_TXSENT = 0;
 		port->Registers.Status.I_CRC_CHK = 0;
@@ -495,12 +495,20 @@ void ProtocolSendingMessage(Port_t *port)
 		port->Registers.Status.I_RETRYFAIL = 0;
 		port->PDTxStatus = txError;
 		port->ProtocolState = PRLIdle;
-	} else if (port->Registers.Status.I_GCRCSENT) {
+	} else if (port->Registers.Status.I_GCRCSENT && !(port->goodcrc_check == 2)) {
 		/* Interruption */
 		port->PDTxStatus = txError;
 		port->ProtocolState = PRLIdle;
 		port->ProtocolMsgRxPending = AW_TRUE;
 		port->Registers.Status.I_GCRCSENT = 0;
+	} else if (TimerExpired(&port->LoopCountTimer) &&
+			((port->PolicyState == peSinkGiveSinkCap) || (port->PolicyState == peSourceGiveSinkCaps))) {
+		AW_LOG("good crc err\n");
+		TimerDisable(&port->LoopCountTimer);
+		//ProtocolVerifyGoodCRC(port);
+		ProtocolFlushRxFIFO(port);
+		port->ProtocolState = PRLIdle;
+		port->PDTxStatus = txError;
 	}
 
 	/* Make an additional check for missed/pending message data */
@@ -512,6 +520,7 @@ void ProtocolVerifyGoodCRC(Port_t *port)
 {
 	/* AW_LOG("enter\n"); */
 	AW_U8 data[4];
+	AW_U8 regStatus;
 	sopMainHeader_t header;
 	SopType sop;
 
@@ -534,8 +543,12 @@ void ProtocolVerifyGoodCRC(Port_t *port)
 		if (header.MessageID != MIDcompare) {
 			/* Read out the 4 CRC bytes to move the addr to the next packet */
 			DeviceRead(port, regFIFO, 4, data);
-			port->PDTxStatus = txError;
-			port->ProtocolState = PRLIdle;
+			DeviceRead(port, regStatus0a, 1, &regStatus);
+			if (regStatus & 0x10) {
+				AW_LOG("RETRYFAIL\n");
+				port->PDTxStatus = txError;
+				port->ProtocolState = PRLIdle;
+			}
 		} else {
 			if (sop != SOP_TYPE_ERROR) {
 				/* Increment and roll over */
@@ -560,13 +573,20 @@ void ProtocolVerifyGoodCRC(Port_t *port)
 	} else {
 		port->ProtocolState = PRLIdle;
 		port->PDTxStatus = txError;
+		AW_LOG("tx err\n");
 
 		/* Pass header and SOP* on to GetRxPacket */
 		port->PolicyRxHeader.word = header.word;
 		port->ProtocolMsgRxSop = sop;
 
-		/* Rare case, next received message preempts GoodCRC */
-		ProtocolGetRxPacket(port, AW_TRUE);
+		if ((port->PolicyState == peSinkGiveSinkCap) || (port->PolicyState == peSourceGiveSinkCaps)) {
+			ProtocolFlushRxFIFO(port);
+			port->goodcrc_check++;
+		} else {
+			/* Rare case, next received message preempts GoodCRC */
+			ProtocolGetRxPacket(port, AW_TRUE);
+		}
+		port->ProtocolMsgRx = AW_FALSE;
 	}
 }
 

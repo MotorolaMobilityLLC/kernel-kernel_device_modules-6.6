@@ -1292,7 +1292,7 @@ static int rt1711_get_message(struct tcpc_device *tcpc, uint32_t *payload,
 	*msg_head = le16_to_cpu(*(uint16_t *)&buf[2]);
 
 	if(*msg_head == 0x0) {
-		tcpci_init(tcpc, true);
+		//tcpci_init(tcpc, true); // mark for common charger
 		pr_err("%s: msg_head=0x%x\n", __func__, *msg_head);
 		return -1;
 	}
@@ -1304,10 +1304,12 @@ static int rt1711_get_message(struct tcpc_device *tcpc, uint32_t *payload,
 				       payload);
 	}
 
+#if 0
 	/* Read complete, clear RX status alert bit */
 	if (chip_is_cps8851(chip))
 		tcpci_alert_status_clear(tcpc, TCPC_V10_REG_ALERT_RX_STATUS |
 										TCPC_V10_REG_RX_OVERFLOW);
+#endif
 
 //	pr_err("%s: cnt=%d frame_type=%d msg_head=%d payload=%d\n", __func__, cnt, *frame_type, *msg_head, *payload);
 	return rv;

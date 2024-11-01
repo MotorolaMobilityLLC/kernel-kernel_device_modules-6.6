@@ -131,6 +131,8 @@ void USBPDDisable(Port_t *port, AW_BOOL DeviceUpdate)
 	port->src_support_pd = AW_FALSE;
 	port->src_support_pps = AW_FALSE;
 	port->usb_commcapable = AW_FALSE;
+	port->bist_doing = AW_FALSE;
+	port->goodcrc_check = 0;
 	port->ProtocolState = PRLDisabled;
 	SetPEState(port, peDisabled);
 	port->PolicyIsSource = AW_FALSE;
@@ -176,10 +178,12 @@ void USBPDDisable(Port_t *port, AW_BOOL DeviceUpdate)
 /* USB PD Policy Engine Routines */
 void USBPDPolicyEngine(Port_t *port)
 {
+#if 0
 	if (port->PolicyState != port->old_policy_state) {
 		AW_LOG("PolicyState %d\n", port->PolicyState);
 		port->old_policy_state = port->PolicyState;
 	}
+#endif
 	switch (port->PolicyState) {
 	case peDisabled:
 		break;
@@ -476,6 +480,7 @@ void PolicySourceSendSoftReset(Port_t *port)
 				port->discoverIdCounter = 0;
 				#endif /* AW_HAVE_VDM */
 				SetPEState(port, peSourceDiscovery);
+				port->goodcrc_check = 0;
 			} else {
 				SetPEState(port, peSourceSendHardReset);
 			}
@@ -658,7 +663,7 @@ void PolicySourceSendCaps(Port_t *port)
 			port->CapsCounter = 0;
 			/* tSenderResponse(24ms - 30ms) The timer has several ms deviation*/
 			if (port->PolicyTxHeader.SpecRevision == USBPDSPECREV3p0)
-				TimerStart(&port->PolicyStateTimer, 29);
+				TimerStart(&port->PolicyStateTimer, 27);
 			else
 				TimerStart(&port->PolicyStateTimer, 25);
 			port->WaitingOnHR = AW_TRUE;
@@ -682,10 +687,11 @@ void PolicySourceSendCaps(Port_t *port)
 			port->ProtocolMsgRx = AW_FALSE;
 			SetPEState(port, peSourceSendHardReset);
 		} else {
-			port->PEIdle = AW_TRUE;
+			port->PEIdle = AW_FALSE;
 		}
 		break;
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicySourceDisabled(Port_t *port)
@@ -724,8 +730,11 @@ void PolicySourceTransitionDefault(Port_t *port)
 		}
 		break;
 	case 1:
+		msleep(26);
 		platform_set_pps_voltage(port->PortID, SET_VOUT_0000MV);
 		/* vbus discharge */
+		port->Registers.Control4.EN_PAR_CFG = 1;
+		DeviceWrite(port, regControl4, 1, &port->Registers.Control4.byte);
 		port->Registers.Control5.VBUS_DIS_SEL = 1;
 		DeviceWrite(port, regControl5, 1, &port->Registers.Control5.byte);
 
@@ -760,7 +769,7 @@ void PolicySourceTransitionDefault(Port_t *port)
 			/* vbus discharge */
 			port->Registers.Control5.VBUS_DIS_SEL = 0;
 			DeviceWrite(port, regControl5, 1, &port->Registers.Control5.byte);
-			TimerStart(&port->PolicyStateTimer, tSrcRecover);
+			TimerStart(&port->PolicyStateTimer, 775);
 			port->PolicySubIndex++;
 		} else if (TimerExpired(&port->PolicyStateTimer)) {
 			if (port->PolicyHasContract) {
@@ -800,6 +809,7 @@ void PolicySourceTransitionDefault(Port_t *port)
 		SetPEState(port, peSourceStartup);
 		break;
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicySourceNegotiateCap(Port_t *port)
@@ -916,11 +926,12 @@ void PolicySourceTransitionSupply(Port_t *port)
 				UpdateCurrentAdvert(port, utcc1p5A);
 				updateSourceMDACHigh(port);
 			}
-
+			TimerStart(&port->PolicyStateTimer, 1500);
 		/*notify_observers(PD_NEW_CONTRACT, port->I2cAddr, &port->USBPDContract);*/
 		}
 		break;
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicySourceCapabilityResponse(Port_t *port)
@@ -949,9 +960,11 @@ void PolicySourceReady(Port_t *port)
 				SetPEState(port, peSourceGiveSinkCaps);
 				break;
 			case CMTDR_Swap:
+				notify_observers(DATA_ROLE, port->I2cAddr, NULL);
 				SetPEState(port, peSourceEvaluateDRSwap);
 				break;
 			case CMTPR_Swap:
+				port->PEIdle = AW_FALSE;
 				SetPEState(port, peSourceEvaluatePRSwap);
 				break;
 			case CMTVCONN_Swap:
@@ -1028,7 +1041,11 @@ void PolicySourceReady(Port_t *port)
 				break;
 #endif /* AW_HAVE_VDM */
 			case DMTBIST:
+				//port->Registers.Control.BIST_TMODE = 1;
+				//DeviceWrite(port, regControl3, 1,
+				//		&port->Registers.Control.byte[3]);
 				processDMTBIST(port);
+				port->PEIdle = AW_FALSE;
 				break;
 #ifdef AW_DEBUG_CODE /* Not implemented yet */
 			case DMTGetCountryInfo:
@@ -1130,7 +1147,12 @@ void PolicySourceReady(Port_t *port)
 //	}
 #endif /* AW_HAVE_VDM */
 	else {
-		port->PEIdle = AW_TRUE;
+		if (!TimerRemaining(&port->PolicyStateTimer)) {
+			TimerDisable(&port->PolicyStateTimer);
+			port->PEIdle = AW_TRUE;
+		} else {
+			port->PEIdle = AW_FALSE;
+		}
 		if (port->SourceCurrent != utcc3p0A) {
 			/* Set to 3.0A (SinkTXOK) */
 			UpdateCurrentAdvert(port, utcc3p0A);
@@ -1230,6 +1252,7 @@ void PolicySourceGiveSinkCap(Port_t *port)
 	{
 		SetPEState(port, peNotSupported);
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicySourceSendPing(Port_t *port)
@@ -1361,7 +1384,7 @@ void PolicySourceEvaluateDRSwap(Port_t *port)
 			port->Registers.Switches.DATAROLE = port->PolicyIsDFP;
 			DeviceWrite(port, regSwitches1, 1, &port->Registers.Switches.byte[1]);
 
-			notify_observers(DATA_ROLE, port->I2cAddr, NULL);
+			//notify_observers(DATA_ROLE, port->I2cAddr, NULL);
 
 			if (port->PdRevSop == USBPDSPECREV2p0) {
 				/* In PD2.0, DFP controls SOP* coms */
@@ -1796,7 +1819,8 @@ void PolicySourceEvaluatePRSwap(Port_t *port)
 		break;
 	case 2:
 		/* Wait on discharge */
-		if (VbusVSafe0V(port)) {
+		//if (VbusVSafe0V(port)) {
+		if (!isVBUSOverVoltage(port, 4200)) {
 			//AW_LOG("enable discharge\n");
 			port->Registers.Control4.EN_PAR_CFG = 1;
 			DeviceWrite(port, regControl4, 1, &port->Registers.Control4.byte);
@@ -1818,7 +1842,7 @@ void PolicySourceEvaluatePRSwap(Port_t *port)
 		/* Wait on transition time */
 		if (TimerExpired(&port->PolicyStateTimer)) {
 			//AW_LOG("dis discharge\n");
-			platform_delay_10us(300);
+			platform_delay_10us(1000);
 			port->Registers.Control4.EN_PAR_CFG = 1;
 			DeviceWrite(port, regControl4, 1, &port->Registers.Control4.byte);
 			port->Registers.Control5.VBUS_DIS_SEL = 0;
@@ -1834,14 +1858,13 @@ void PolicySourceEvaluatePRSwap(Port_t *port)
 		port->Registers.Switches.PDWN1 = 1;
 		port->Registers.Switches.PU_EN2 = 0;
 		port->Registers.Switches.PDWN2 = 1;
-
 		DeviceWrite(port, regSwitches0, 1, &port->Registers.Switches.byte[0]);
+		port->PolicyIsSource = AW_FALSE;
 
 		Status =
 		PolicySendCommand(port, CMTPS_RDY, peSourceEvaluatePRSwap, 5, SOP_TYPE_SOP);
 		if (Status == STAT_SUCCESS) {
 			TimerStart(&port->PolicyStateTimer, tPSSourceOn);
-			port->PolicyIsSource = AW_FALSE;
 			port->Registers.Switches.POWERROLE = port->PolicyIsSource;
 			DeviceWrite(port, regSwitches1, 1, &port->Registers.Switches.byte[1]);
 			RoleSwapToAttachedSink(port);
@@ -1860,6 +1883,10 @@ void PolicySourceEvaluatePRSwap(Port_t *port)
 					port->IsPRSwap = AW_FALSE;
 					port->IsPRSwapOk = AW_TRUE;
 					TimerStart(&port->PolicyStateTimer, tGoodCRCDelay);
+					port->get_sink_cap_flag = AW_TRUE;
+					port->Registers.Switches.AUTO_CRC = 0;
+					DeviceWrite(port, regSwitches1, 1,
+							&port->Registers.Switches.byte[1]);
 					break;
 				default:
 					/* For all the other commands received, */
@@ -1889,6 +1916,7 @@ void PolicySourceEvaluatePRSwap(Port_t *port)
 		}
 		break;
 	}
+	port->PEIdle = AW_FALSE;
 #else
 	PolicySendCommand(port, CMTReject, peSourceReady, 0, port->ProtocolMsgRxSop);
 #endif /* AW_HAVE_DRP */
@@ -2008,6 +2036,7 @@ void PolicySinkSendSoftReset(Port_t *port)
 #endif /* AW_HAVE_VDM */
 				SetPEState(port, peSinkWaitCaps);
 				TimerStart(&port->PolicyStateTimer, tSinkWaitCap);
+				port->goodcrc_check = 0;
 			} else {
 				SetPEState(port, peSinkSendHardReset);
 			}
@@ -2166,6 +2195,7 @@ void PolicySinkStartup(Port_t *port)
 	port->discoverIdCounter = 0;
 #endif /* AW_HAVE_VDM */
 
+	port->PEIdle = AW_FALSE;
 #ifdef AW_HAVE_DP
 	DP_Initialize(port);
 #endif /* AW_HAVE_DP */
@@ -2190,6 +2220,7 @@ void PolicySinkDiscovery(Port_t *port)
 		TimerStart(&port->PolicyStateTimer, tVBusPollShort);
 		port->PEIdle = AW_TRUE;
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicySinkWaitCaps(Port_t *port)
@@ -2220,6 +2251,7 @@ void PolicySinkWaitCaps(Port_t *port)
 	} else {
 		port->PEIdle = AW_TRUE;
 	}
+	//port->PEIdle = AW_FALSE;
 }
 
 void PolicySinkEvaluateCaps(Port_t *port)
@@ -2265,7 +2297,7 @@ void PolicySinkEvaluateCaps(Port_t *port)
 		}
 	}
 
-	AW_LOG("i = %d j = %d pps = %d fixed = %d\n", i, j, src_support_pps, port->src_support_fixed);
+	//AW_LOG("i = %d j = %d pps = %d fixed = %d\n", i, j, src_support_pps, port->src_support_fixed);
 	if (port->IsPRSwapOk) {
 		port->IsPRSwapOk = AW_FALSE;
 		i = 1;
@@ -2315,6 +2347,7 @@ void PolicySinkEvaluateCaps(Port_t *port)
 		SetPEState(port, peSinkWaitCaps);
 		TimerStart(&port->PolicyStateTimer, tTypeCSinkWaitCap);
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicySinkSelectCapability(Port_t *port)
@@ -2347,6 +2380,7 @@ void PolicySinkSelectCapability(Port_t *port)
 				switch (port->PolicyRxHeader.MessageType) {
 				case CMTAccept:
 					/* Check if PPS was selected (Here as well, for GUI req) */
+					notify_observers(PD_NEW_CONTRACT, port->I2cAddr, &port->USBPDContract);
 					port->PpsEnabled =
 						(port->SrcCapsReceived[port->SinkRequest.FVRDO.ObjectPosition - 1].PDO.SupplyType
 						== pdoTypeAugmented) ? AW_TRUE : AW_FALSE;
@@ -2390,11 +2424,13 @@ void PolicySinkSelectCapability(Port_t *port)
 			}
 		} else if (TimerExpired(&port->PolicyStateTimer)) {
 			SetPEState(port, peSinkSendHardReset);
+			port->get_sink_cap_flag = AW_TRUE;
 		} else {
 			//port->PEIdle = AW_TRUE;
 		}
 		break;
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicySinkTransitionSink(Port_t *port)
@@ -2407,8 +2443,8 @@ void PolicySinkTransitionSink(Port_t *port)
 			switch (port->PolicyRxHeader.MessageType) {
 			case CMTPS_RDY: {
 				SetPEState(port, peSinkReady);
-				notify_observers(PD_NEW_CONTRACT, port->I2cAddr,
-						&port->USBPDContract);
+				//notify_observers(PD_NEW_CONTRACT, port->I2cAddr,
+				//		&port->USBPDContract);
 				port->src_support_pd = AW_TRUE;
 
 				if (port->PpsEnabled) {
@@ -2448,11 +2484,13 @@ void PolicySinkTransitionSink(Port_t *port)
 				break;
 			default:
 				SetPEState(port, peSinkSendHardReset);
+				port->get_sink_cap_flag = AW_TRUE;
 				break;
 			}
 		}
 	} else if (TimerExpired(&port->PolicyStateTimer)) {
 		SetPEState(port, peSinkSendHardReset);
+		port->get_sink_cap_flag = AW_TRUE;
 	} else {
 		port->PEIdle = AW_TRUE;
 	}
@@ -2477,6 +2515,7 @@ void PolicySinkReady(Port_t *port)
 				SetPEState(port, peSinkGiveSourceCap);
 				break;
 			case CMTDR_Swap:
+				notify_observers(DATA_ROLE, port->I2cAddr, NULL);
 				SetPEState(port, peSinkEvaluateDRSwap);
 				break;
 			case CMTPR_Swap:
@@ -2587,6 +2626,7 @@ void PolicySinkReady(Port_t *port)
 #endif /* AW_HAVE_VDM */
 			case DMTBIST:
 				processDMTBIST(port);
+				port->PEIdle = AW_FALSE;
 				break;
 			default:
 				SetPEState(port, peNotSupported);
@@ -2696,6 +2736,7 @@ void PolicySinkGiveSinkCap(Port_t *port)
 				DPM_GetSinkCapHeader(port->dpm, port)->NumDataObjects *
 					sizeof(doDataObject_t),
 				peSinkReady, 0, SOP_TYPE_SOP, AW_FALSE);
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicyGiveSourceInfo(Port_t *port)
@@ -2732,13 +2773,13 @@ void PolicyGetBatteryCap(Port_t *port)
 		PolicySendData(port, EXTBatteryCapabilities, info, 9,
 				port->PolicyIsSource ? peSourceReady : peSinkReady, 0, SOP_TYPE_SOP, AW_TRUE);
 	}
+	port->PEIdle = AW_FALSE;
 }
 
 void PolicyGetBatteryStatus(Port_t *port)
 {
 	AW_U32 sido = 0xFFFF0200;
 
-	//sido = (0xFFFF << 16) | (port->ExtMsgBuffer[port->ExtChunkOffset - 2] << 8);
 	if (port->ExtMsgBuffer[port->ExtChunkOffset - 2])
 		sido = 0xFFFF0100;
 	PolicySendData(port, DMTBatteryStatus, &sido, 4,
@@ -2914,7 +2955,7 @@ void PolicySinkEvaluateDRSwap(Port_t *port)
 			port->Registers.Switches.DATAROLE = port->PolicyIsDFP;
 			DeviceWrite(port, regSwitches1, 1, &port->Registers.Switches.byte[1]);
 
-			notify_observers(DATA_ROLE, port->I2cAddr, NULL);
+			//notify_observers(DATA_ROLE, port->I2cAddr, NULL);
 			if (port->PdRevSop == USBPDSPECREV2p0) {
 				/* In PD2.0, DFP controls SOP* coms */
 				if (port->PolicyIsDFP == AW_TRUE) {
@@ -3324,7 +3365,7 @@ void PolicySinkEvaluatePRSwap(Port_t *port)
 		break;
 	case 2:
 		/* Wait for VBUS to rise */
-		if (isVSafe5V(port)) {
+		if (isVBUSOverVoltage(port, 4750)) {
 			/* Delay once VBus is present for potential switch delay. */
 			TimerStart(&port->PolicyStateTimer, tVBusSwitchDelay);
 
@@ -3337,6 +3378,7 @@ void PolicySinkEvaluatePRSwap(Port_t *port)
 	case 3:
 		if (TimerExpired(&port->PolicyStateTimer)) {
 			TimerDisable(&port->PolicyStateTimer);
+			platform_delay_10us(800);
 			port->PolicySubIndex++;
 		} else {
 			port->PEIdle = AW_TRUE;
@@ -3757,8 +3799,10 @@ AW_U8 PolicySendData(Port_t *port, AW_U8 MessageType, void *data,
 				/* msleep(180); */
 			} else if (port->PolicyIsSource) {
 				SetPEState(port, peSourceSendSoftReset);
+				port->goodcrc_check++;
 			} else {
 				SetPEState(port, peSinkSendSoftReset);
+				port->goodcrc_check++;
 			}
 		} else {
 #ifdef AW_HAVE_VDM
@@ -4020,6 +4064,7 @@ void policyBISTTestData(Port_t *port)
 
 			port->Registers.MaskAdv.M_GCRCSENT = 1;
 			DeviceWrite(port, regMaskb, 1, &port->Registers.MaskAdv.byte[1]);
+			port->bist_doing = AW_TRUE;
 		}
 	}
 
@@ -4034,6 +4079,7 @@ void policyBISTTestData(Port_t *port)
 
 			port->Registers.MaskAdv.M_GCRCSENT = 1;
 			DeviceWrite(port, regMaskb, 1, &port->Registers.MaskAdv.byte[1]);
+			port->bist_doing = AW_TRUE;
 		}
 	}
 
