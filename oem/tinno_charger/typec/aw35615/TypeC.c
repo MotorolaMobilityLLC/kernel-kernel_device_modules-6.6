@@ -48,10 +48,12 @@ void StateMachineTypeC(Port_t *port)
 #endif /* AW_HAVE_EXT_MSG */
 		}
 
+#if 0
 		if (port->ConnState != port->old_ConnState) {
 			AW_LOG("port->ConnState = %d\n", port->ConnState);
 			port->old_ConnState = port->ConnState;
 		}
+#endif
 
 		switch (port->ConnState) {
 		case Disabled:
@@ -186,7 +188,7 @@ void StateMachineUnattached(Port_t *port)
 #endif
 		//TimerDisable(&port->LoopCountTimer);
 		DeviceRead(port, regStatus1a, 1, &port->Registers.Status.byte[1]);
-		AW_LOG("regStatus1a=  0x%x\n", port->Registers.Status.TOGSS);
+		//AW_LOG("regStatus1a=  0x%x\n", port->Registers.Status.TOGSS);
 
 		switch (port->Registers.Status.TOGSS) {
 #ifdef AW_HAVE_SNK
@@ -375,6 +377,7 @@ void StateMachineAttachWaitSink(Port_t *port)
 		}
 	}
 
+	port->TCIdle = AW_FALSE;
 	/* AW_LOG("exit\n"); */
 }
 #endif
@@ -482,6 +485,7 @@ void StateMachineAttachWaitSource(Port_t *port)
 				TimerStart(&port->StateTimer, tAttachWaitPoll);
 		}
 	}
+	port->TCIdle = AW_FALSE;
 }
 #endif
 
@@ -510,7 +514,7 @@ void StateMachineAttachedSink(Port_t *port)
 	/* If using PD, sink can monitor CC as well as VBUS to allow detach */
 	/* during a hard reset */
 
-	if (port->USBPDActive && !port->IsPRSwap && port->CCTermPDDebounce == CCTypeOpen) {
+	if (port->USBPDActive && !port->IsPRSwap && !port->bist_doing && port->CCTermPDDebounce == CCTypeOpen) {
 		SetStateUnattached(port);
 		return;
 	}
@@ -1063,7 +1067,7 @@ void SetStateUnattached(Port_t *port)
 	}
 
 	/* Delay before re-enabling toggle */
-	platform_delay_10us(25);
+	platform_delay_10us(500);
 	port->Registers.Control.TOGGLE = 1;
 	DeviceWrite(port, regControl0, 3, &port->Registers.Control.byte[0]);
 
@@ -1179,6 +1183,7 @@ void SetStateAttachWaitSource(Port_t *port)
 
 	/* After a delay, switch to the appropriate advertisement pullup */
 	TimerStart(&port->StateTimer, tAttachWaitAdv);
+	port->TCIdle = AW_FALSE;
 }
 #endif /* AW_HAVE_SRC */
 
@@ -1377,6 +1382,11 @@ void SetStateTryWaitSource(Port_t *port)
 
 	SetTypeCState(port, TryWaitSource);
 
+	if (port->SourceCurrent != utccDefault) {
+		/* Set to 3.0A (SinkTXOK) */
+		UpdateCurrentAdvert(port, utccDefault);
+		updateSourceMDACHigh(port);
+	}
 	setStateSource(port, AW_FALSE);
 
 	TimerStart(&port->StateTimer, tTryTimeout);
@@ -1684,7 +1694,7 @@ AW_BOOL IsCCPinRa(Port_t *port)
 	updateSourceMDACLow(port);
 
 	/* Delay to allow measurement to settle */
-	platform_delay_10us(25);
+	platform_delay_10us(100);
 	DeviceRead(port, regStatus0, 1, &port->Registers.Status.byte[4]);
 
 	isRa = (port->Registers.Status.COMP == 0) ? AW_TRUE : AW_FALSE;
@@ -1765,7 +1775,7 @@ void UpdateCurrentAdvert(Port_t *port, USBTypeCCurrent Current)
 
 AW_BOOL VbusVSafe0V(Port_t *port)
 {
-	return (!isVBUSOverVoltage(port, 800)) ? AW_TRUE : AW_FALSE;
+	return (!isVBUSOverVoltage(port, 900)) ? AW_TRUE : AW_FALSE;
 }
 
 AW_BOOL isVSafe5V(Port_t *port)

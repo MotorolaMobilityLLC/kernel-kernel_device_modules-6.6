@@ -105,7 +105,7 @@
 #define tSenderResponse         (26      * TICK_SCALE_TO_MS)
 #define tTypeCSendSourceCap     (150     * TICK_SCALE_TO_MS)
 #define tSinkWaitCap            (500     * TICK_SCALE_TO_MS)
-#define tTypeCSinkWaitCap       (550     * TICK_SCALE_TO_MS)
+#define tTypeCSinkWaitCap       (455     * TICK_SCALE_TO_MS)
 #define tSrcTransition          (25      * TICK_SCALE_TO_MS)
 #define tPSHardReset            (30      * TICK_SCALE_TO_MS)
 #define tPSHardResetMax         (34      * TICK_SCALE_TO_MS)

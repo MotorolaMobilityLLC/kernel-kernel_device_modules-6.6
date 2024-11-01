@@ -770,6 +770,32 @@ int tcpci_sink_vbus(
 {
 	struct tcp_notify tcp_noti;
 
+/*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+	if (!tcpc->sw_chg) {
+		tcpc->sw_chg = get_charger_by_name("primary_chg");
+		if (tcpc->sw_chg)
+			TCPC_ERR("%s, Found primary charger:%s\n", __func__, tcpc->sw_chg->props.alias_name);
+		else {
+			TCPC_ERR("%s, *** Error : can't find primary charger ***\n", __func__);
+		}
+	} else {
+		TCPC_ERR("%s, Already Found primary charger:%s\n", __func__, tcpc->sw_chg->props.alias_name);
+	}
+
+	if (!tcpc->cp_chg) {
+		tcpc->cp_chg = get_charger_by_name("primary_dvchg");
+		if (tcpc->cp_chg)
+			TCPC_ERR("%s, Found pump charger:%s\n", __func__, tcpc->cp_chg->props.alias_name);
+		else {
+			TCPC_ERR("%s, *** Error : can't find pump charger ***\n", __func__);
+		}
+	} else {
+		TCPC_ERR("%s, Already Found pump charger:%s\n", __func__, tcpc->cp_chg->props.alias_name);
+	}
+#endif /* CONFIG_OEM_TINNO_CHARGER */
+/*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+
 #if IS_ENABLED(CONFIG_USB_POWER_DELIVERY)
 	if (type >= TCP_VBUS_CTRL_PD &&
 			tcpc->pd_port.pe_data.pd_prev_connected)
@@ -805,6 +831,26 @@ int tcpci_sink_vbus(
 	tcp_noti.vbus_state.mv = mv;
 	tcp_noti.vbus_state.ma = ma;
 	tcp_noti.vbus_state.type = type;
+
+/*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+	if (tcpc->sw_chg) {
+		if ((mv == 5000 && ma == 0) || type >= TCP_VBUS_CTRL_PD_STANDBY) {
+			charger_dev_enable_hz(tcpc->sw_chg, true);
+			if (tcpc->cp_chg) {
+				TCPC_ERR("%s: disable pump charger\n", __func__);
+				charger_dev_enable(tcpc->cp_chg, false);
+			}
+		} else
+			charger_dev_enable_hz(tcpc->sw_chg, 0);
+
+		if (mv == 5000 && ma == 100) {
+			charger_dev_set_charging_current(tcpc->sw_chg, 100000);
+			charger_dev_set_input_current(tcpc->sw_chg, 100000);
+		}
+	}
+#endif /* CONFIG_OEM_TINNO_CHARGER */
+/*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 
 	TCPC_DBG("sink_vbus(0x%02X): %d mV, %d mA\n", type, mv, ma);
 	return tcpc_check_notify_time(tcpc, &tcp_noti,

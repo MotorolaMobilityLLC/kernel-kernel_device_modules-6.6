@@ -37,8 +37,9 @@
 #include <dev_info.h>
 #endif /* CONFIG_OEM_DEVINFO */
 
-#define AW35615_DRIVER_VERSION		"V1.6.2"
+#define AW35615_DRIVER_VERSION		"V1.6.3"
 
+static struct aw_tcpm_ops_ptr aw_tcpm_ops;
 /******************************************************************************
  * Driver functions
  ******************************************************************************/
@@ -395,7 +396,6 @@ static int aw35615_probe(struct i2c_client *client, const struct i2c_device_id *
 		return -ENOMEM;
 	}
 
-	cpu_latency_qos_add_request(&chip->pm_gos_request, PM_QOS_DEFAULT_VALUE);
 	chip->client = client;
 	/* Assign our struct as the client's driverdata */
 	i2c_set_clientdata(client, chip);
@@ -411,12 +411,12 @@ static int aw35615_probe(struct i2c_client *client, const struct i2c_device_id *
 		dev_err(&client->dev,
 				"AWINIC  %s - Error: Unable to communicate with device!\n",
 				__func__);
-		cpu_latency_qos_remove_request(&chip->pm_gos_request); // add by hao.jia for fix system dump when on device without aw35615.
 		devm_kfree(&client->dev, chip);
 		chip = NULL;
 		return -EIO;
 	}
 
+	cpu_latency_qos_add_request(&chip->pm_gos_request, PM_QOS_DEFAULT_VALUE);
 	aw35615_SetChip(chip);
 	/* Initialize the chip's data members */
 	aw_InitChipData();
@@ -472,6 +472,18 @@ static int aw35615_probe(struct i2c_client *client, const struct i2c_device_id *
 	INIT_DELAYED_WORK(&chip->init_delay_work, aw35615_init_delay_work);
 	schedule_delayed_work(&chip->init_delay_work, msecs_to_jiffies(3000));
 
+	aw_tcpm_ops.get_pps_status = aw_get_pps_status;
+	aw_tcpm_ops.pd_get_status = aw_pd_get_status;
+	aw_tcpm_ops.request_pdo = aw_request_pdo;
+	aw_tcpm_ops.request_apdo = aw_request_apdo;
+	aw_tcpm_ops.get_power_cap = aw_get_power_cap;
+	aw_tcpm_ops.pd_pe_ready = aw_pd_pe_ready;
+	aw_tcpm_ops.get_source_apdo = aw_get_source_apdo;
+	aw_tcpm_ops.pd_connected = aw_pd_connected;
+	aw_tcpm_ops.request_dr_swap = aw_request_dr_swap;
+	aw_tcpm_ops.request_pr_swap = aw_request_pr_swap;
+	tcpm_set_aw_pps_ops(&aw_tcpm_ops);
+
 #if IS_ENABLED(CONFIG_OEM_DEVINFO)
 	FULL_PRODUCT_DEVICE_INFO(ID_CC_LOGIC, "AW35615");
 #endif
@@ -516,8 +528,11 @@ static void aw35615_shutdown(struct i2c_client *client)
 		return;
 	}
 
+	if (chip->gpio_IntN_irq)
+		disable_irq(chip->gpio_IntN_irq);
 	cancel_work_sync(&chip->sm_worker);
-	hrtimer_cancel(&chip->sm_timer);
+	//hrtimer_cancel(&chip->sm_timer);
+	alarm_cancel(&chip->alarmtimer);
 	aw_GPIO_Cleanup();
 
 	core_enable_typec(&chip->port, AW_FALSE);
@@ -525,7 +540,7 @@ static void aw35615_shutdown(struct i2c_client *client)
 	if (ret < 0)
 		pr_err("send hardreset failed, ret = %d\n", ret);
 
-	SetStateUnattached(&chip->port);
+	//SetStateUnattached(&chip->port);
 
 	/* keep the cc open status 20ms */
 	mdelay(5);

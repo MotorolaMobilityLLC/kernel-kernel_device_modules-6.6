@@ -64,6 +64,8 @@ struct Port {
 	AW_U32                 SINK_num;
 	AW_U8                  SINK_Flag;
 	AW_BOOL                sink_timer;
+	AW_BOOL                bist_doing;
+	AW_U8                  goodcrc_check;
 	AW_U32                 SOURCE_num;
 	AW_U8                  SOURCE_Flag;
 	AW_U8                  SOURCE_Flag_end;

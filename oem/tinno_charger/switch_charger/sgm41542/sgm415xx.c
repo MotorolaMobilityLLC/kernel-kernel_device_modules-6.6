@@ -1215,7 +1215,7 @@ static int sgm4154x_charger_set_property(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_ONLINE:
 		if (val->intval == 2) {
 			pr_info("attach is %d, start charger detection\n", val->intval);
-			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(500));
+			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(600));
 		} else if (val->intval == 0) {
 			pr_info("attach is %d, vbus not online \n", val->intval);
 			sgm->pd_type_detected = false;

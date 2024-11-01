@@ -131,9 +131,17 @@ static inline bool pd_process_hw_msg(
 {
 	switch (pd_event->msg) {
 	case PD_HW_VBUS_PRESENT:
+/*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_CPS8851)
+		if (pd_port->pe_state_curr == PE_PRS_SNK_SRC_SOURCE_ON) {
+			msleep(20);
+			pd_send_sop_ctrl_msg(pd_port, PD_CTRL_PS_RDY);
+		}
+#else
 		if (pd_port->pe_state_curr == PE_PRS_SNK_SRC_SOURCE_ON)
 			pd_send_sop_ctrl_msg(pd_port, PD_CTRL_PS_RDY);
-
+#endif /* CONFIG_OEM_TCPC_PD_CPS8851 */
+/*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 		return false;
 
 	case PD_HW_TX_FAILED:

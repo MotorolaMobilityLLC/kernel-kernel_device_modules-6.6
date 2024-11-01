@@ -448,7 +448,7 @@
 		rt-tcpc,role_def = <5>; /* 0: Unknown, 1: SNK, 2: SRC */
 					/* 3: DRP, 4: Try.SRC, 5: Try.SNK */
 		rt-tcpc,rp_level = <0>; /* 0: Default, 1: 1.5, 2: 3.0 */
-		rt-tcpc,vconn_supply = <3>;  /* 0: Never, 1: Always, */
+		rt-tcpc,vconn_supply = <0>;  /* 0: Never, 1: Always, */
 						/* 2: EMarkOnly, 3: StartOnly */
 		rt1711pd,intr_gpio = <&pio 4 0x0>;
 		rt1711pd,intr_gpio_num = <4>;
@@ -577,7 +577,7 @@
 		aw35615,src_pdo_vol = <5000>; /* set source pdo voltage mV*/
 		aw35615,src_pdo_cur = <2000>; /* set source pdo current mA*/
 		aw35615,snk_tog_time = <0x38>; /* set toggle sink time */
-		aw35615,src_tog_time = <0x24>; /* set toggle source time */
+		aw35615,src_tog_time = <0x28>; /* set toggle source time */
 		status = "okay";
 	};
 };

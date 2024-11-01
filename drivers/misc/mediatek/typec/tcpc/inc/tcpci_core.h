@@ -20,6 +20,11 @@
 #include "tcpm.h"
 #include "tcpci_timer.h"
 #include "tcpci_config.h"
+/*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#include <charger_class.h>
+#endif /* CONFIG_OEM_TINNO_CHARGER */
+/*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 
 #if IS_ENABLED(CONFIG_USB_POWER_DELIVERY)
 #include "pd_core.h"
@@ -488,6 +493,12 @@ struct tcpc_device {
 	bool typec_vbus_to_cc_en;
 	bool cc_hidet_en;
 	int cc_hi;
+/*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
+#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+	struct charger_device *sw_chg;
+	struct charger_device *cp_chg;
+#endif /* CONFIG_OEM_TINNO_CHARGER */
+/*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 };
 
 #define to_tcpc_device(obj) container_of(obj, struct tcpc_device, dev)

@@ -16,7 +16,7 @@
 #define tAMETimeout     (900 * TICK_SCALE_TO_MS) /* Alternate Mode Entry Time */
 #define tCCDebounce     (103 * TICK_SCALE_TO_MS)
 #define tPDDebounce     (15  * TICK_SCALE_TO_MS)
-#define tTryTimeout     (100 * TICK_SCALE_TO_MS)
+#define tTryTimeout     (93 * TICK_SCALE_TO_MS)
 #define tDRPTryWait     (100 * TICK_SCALE_TO_MS)
 #define tErrorRecovery  (30  * TICK_SCALE_TO_MS) /* Delay in Error Recov State */
 
