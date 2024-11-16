@@ -327,6 +327,7 @@ config CHARGER_SGM41516D
 	  and config MTK_SWCHR_SUPPORT
 	  Set to Yes if SGM41516D is used.
 
+<<<<<<< HEAD
 config SGM415xx_CHARGER
 	tristate "SGM415xx Charger Driver"
 	help
@@ -342,5 +343,14 @@ config SC854X_CHARGER
 	  This driver is used for managing the SC854X charger hardware.
 	  It provides functionalities such as charging control, status monitoring,
 	  and error handling.
+
+config EXTERN_FG_MM8013
+    tristate "FG Driver for MM8013 Charger IC"
+    default n
+    depends on I2C
+    depends on IIO
+	help
+	  Say Yes to enable MM8013 driver.
+	  It is mainly used as battery gauge
 
 source "$(KCONFIG_EXT_PREFIX)drivers/power/supply/ufcs/Kconfig"
