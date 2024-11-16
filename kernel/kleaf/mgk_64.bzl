@@ -1090,6 +1090,7 @@ mgk_64_platform_device_user_modules = {
 def get_overlay_modules_list():
     if "moto" in DEFCONFIG_OVERLAYS:
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/utag:utags")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_f_usbnet:moto_f_usbnet")
     if "lyriq" in DEFCONFIG_OVERLAYS:
         #mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/misc/fpc_fps_mmi:fpc_mtk_tee")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/sensors:sensors_class")
