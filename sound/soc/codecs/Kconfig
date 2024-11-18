@@ -241,4 +241,13 @@ config SND_SOC_RT9123
 	  Config of RT9123. It is a Smart amplifier
 	  It would be set to yes if device with RT9123 on it.
 	  Select N if you don't have RT9123 on board.
+
+config FSA4480_I2C_DF
+	tristate "analog audio switch"
+	depends on I2C
+	help
+	  The FSA4480 is a high-performance USB Type-C port
+	  multimedia switch. The FSA4480 supports USB2.0
+	  signal, analog audio, sideband use wires and analog
+	  microphone signal.
 endmenu

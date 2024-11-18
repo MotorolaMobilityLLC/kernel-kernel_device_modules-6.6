@@ -50,3 +50,4 @@ obj-$(CONFIG_SND_SOC_RT9123)	+= richtek/rt9123/
 obj-$(CONFIG_SND_SOC_AW883XX)   += aw883xx/
 obj-$(CONFIG_SND_SOC_AW87XXX)   += aw87xxx/
 obj-$(CONFIG_SND_SMARTPA_AW882XX) += aw882xx/
+subdir-ccflags-$(CONFIG_FSA4480_I2C_DF) += -DCONFIG_FSA4480_I2C_DF
