@@ -3290,7 +3290,7 @@ static int chg_reboot(struct notifier_block *nb,
 	union power_supply_propval val;
 	int rc;
 
-	chr_info("chg Reboot\n");
+	chr_info("Charger receives system reboot\n");
 	if (!info) {
 		chr_info("called before chip valid!\n");
 		return NOTIFY_DONE;
@@ -5007,6 +5007,7 @@ static int mtk_charger_plug_out(struct mtk_charger *info)
 	sw_jeita_enter_1A = false;
 	sw_jeita_enter_cv2 = false;
 	info->pe50.pres_chrg_step = STEP_NONE_PE50;
+	info->is_chg_done = false;
 	charger_dev_enable_termination(info->chg1_dev, true);
 	info->ignore_current_check_time = 0;
 #endif /* CONFIG_OEM_TINNO_CHARGER */
@@ -5265,16 +5266,23 @@ static int ffc_bat_get_fv(struct mtk_charger *info, int temp_c)
 
 #define TAPER_COUNT	2
 #define TAPER_DROP_MA	100
+#define TAPER_TIME_GAP 5
 static bool ffc_bat_check_chg_tapered(struct mtk_charger *info,
 	int batt_ma, int taper_ma)
 {
 	bool change_state = false;
 	int allowed_fcc, target_ma, rc;
+	struct timespec64 dtime;
+	ktime_t ktime_now, time_diff;
 
 	if (!info) {
 		chr_err("%s: called before info valid!\n", __func__);
 		return false;
 	}
+
+	ktime_now = ktime_get_boottime();
+	time_diff = ktime_sub(ktime_now, info->last_taper_time);
+	dtime = ktime_to_timespec64(time_diff);
 
 	rc = charger_dev_get_charging_current(info->chg1_dev, &allowed_fcc);
 	if (rc < 0)
@@ -5289,23 +5297,28 @@ static bool ffc_bat_check_chg_tapered(struct mtk_charger *info,
 
 	target_ma = taper_ma; // force used taper_ma
 
-	chr_info("%s: curr target_ma:%d, batt_ma:%d\n", __func__, target_ma, batt_ma);
+	chr_info("%s: curr target_ma:%d, batt_ma:%d chrg_taper_cnt:%d\n", __func__, target_ma, batt_ma, info->chrg_taper_cnt);
 
 	if (batt_ma <= 0) {
 		if (info->chrg_taper_cnt >= TAPER_COUNT) {
 			change_state = true;
 			info->chrg_taper_cnt = 0;
-		} else
+		} else if (dtime.tv_sec > TAPER_TIME_GAP) {
 			info->chrg_taper_cnt++;
+			info->last_taper_time = ktime_now;
+		}
 	} else {
-		if (batt_ma <= target_ma)
+		if (batt_ma <= target_ma) {
 			if (info->chrg_taper_cnt >= TAPER_COUNT) {
 				change_state = true;
 				info->chrg_taper_cnt = 0;
-			} else
+			} else if (dtime.tv_sec > TAPER_TIME_GAP) {
 				info->chrg_taper_cnt++;
-		else
+				info->last_taper_time = ktime_now;
+			}
+		} else {
 			info->chrg_taper_cnt = 0;
+		}
 	}
 
 	return change_state;
@@ -6650,6 +6663,9 @@ static int mtk_charger_probe(struct platform_device *pdev)
 #if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
 	pe50_info = info;
 	pe50_init(info);
+#endif
+#if IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
+	info->last_taper_time = ktime_get_boottime();
 #endif
 /* TN End modified by xinjun.lu/860715 20240729 CR/EKLAMU-202 */
 

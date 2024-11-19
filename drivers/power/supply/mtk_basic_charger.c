@@ -706,7 +706,7 @@ static int do_algorithm(struct mtk_charger *info)
 		info->charge_full_soc_for_over_temp = uisoc;
 	}
 
-	/* step 1:Recharge condition */
+	/* Recharge condition */
 	if (info->is_chg_done &&
 		((uisoc <= RECHARGE_CAPACITY &&
 			info->battery_temp >= BATTERY_TEMP_LOW &&
@@ -729,16 +729,6 @@ static int do_algorithm(struct mtk_charger *info)
 				chg_done = false;
 			}
 		}
-	}
-
-	/* step 2:Plug out recharging condition */
-	if (!chg_done && info->is_chg_done) {
-#if IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
-		if (info->pres_chrg_step != STEP_FULL)
-			chg_done = false;
-#endif
-		if (info->pe50.pres_chrg_step != STEP_FULL_PE50)
-			chg_done = false;
 	}
 
 	chr_info("%s:soc=%d chg_done=%d is_chg_done=%d\n", __func__, uisoc, chg_done, info->is_chg_done);
