@@ -750,6 +750,8 @@ struct mtk_charger {
 	int pres_chrg_step;
 	int chrg_taper_cnt;
 	int target_mv;
+	ktime_t last_taper_time;
+	u32 taper_time_gap;
 #endif /* CONFIG_OEM_TURBO_CHARGER */
 /* TN End modified by hao.jia/809321 20240628 CR/EKLAMU-202 */
 

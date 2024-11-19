@@ -1793,7 +1793,7 @@ static int turbo_charger_reset_type(struct notifier_block *nb, unsigned long cod
 				struct turbo_charger_algo_info, reboot_notifier);
 
 	if (code == SYS_RESTART || code == SYS_POWER_OFF) {
-		TURBO_CHARGER_INFO("start rebooting, reset turbo charger type\n");
+		TURBO_CHARGER_INFO("Receives system reboot, start rebooting, reset turbo charger type\n");
 		turbo_charger_disconnect(info);
 	}
 
