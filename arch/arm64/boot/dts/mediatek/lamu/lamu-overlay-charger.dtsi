@@ -569,9 +569,9 @@
 		compatible = "awinic,aw35615";
 		reg = <0x22>;
 		awinic,int_n = <&pio 4 0x0>;
-		aw35615,snk_pdo_size = <2>; /* set sink pdo num*/
-		aw35615,snk_pdo_vol = <5000 9000>; /* set sink pdo voltage mV*/
-		aw35615,snk_pdo_cur = <3000 2000>; /* set sink pdo current mA*/
+		aw35615,snk_pdo_size = <1>; /* set sink pdo num*/
+		aw35615,snk_pdo_vol = <5000>; /* set sink pdo voltage mV*/
+		aw35615,snk_pdo_cur = <3000>; /* set sink pdo current mA*/
 		aw35615,src_pdo_size = <1>; /* set source pdo num*/
 		aw35615,src_pdo_vol = <5000>; /* set source pdo voltage mV*/
 		aw35615,src_pdo_cur = <2000>; /* set source pdo current mA*/
