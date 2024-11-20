@@ -1453,6 +1453,10 @@ static void charger_type_detect_work_func(struct work_struct *work)
 	if (!cx->charger_wakelock->active)
 		__pm_stay_awake(cx->charger_wakelock);
 
+	ret = cx2589x_read_reg(cx, CX2589x_REG_02, &val);
+	if (!(val & CX2589x_AUTO_DPDM_MASK))    //if AUTO_DPDM_EN=0, return
+		goto err;
+
 	ret = cx2589x_get_state(cx, &state);
 	mutex_lock(&cx->lock);
 	cx->state = state;
