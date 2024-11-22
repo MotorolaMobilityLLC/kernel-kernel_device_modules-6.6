@@ -2474,7 +2474,7 @@ static int cx2589x_driver_probe(struct i2c_client *client,
 	int ret = 0;
 	struct device *dev = &client->dev;
 	struct cx2589x_device *cx;
-
+	struct cx2589x_state state;
 	char *name = NULL;
 
 	pr_info("enter\n");
@@ -2596,7 +2596,8 @@ static int cx2589x_driver_probe(struct i2c_client *client,
 	FULL_PRODUCT_DEVICE_INFO(ID_SWITCH_CHARGER, "CX25890H");
 #endif
 /* TN Begin modified by xuan.wang/20241016 CR/EKLAMU-7909 */
-	if (cx->state.vbus_gd) {
+	cx2589x_get_state(cx, &state);
+	if (state.vbus_gd) {
 		cx2589x_force_dpdm(cx);
 	}
 /* TN End modified by xuan.wang/20241016 CR/EKLAMU-7909 */
