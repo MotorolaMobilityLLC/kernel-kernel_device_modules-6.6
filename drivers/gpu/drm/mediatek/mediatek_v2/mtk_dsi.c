@@ -3294,6 +3294,8 @@ static void mtk_dsi_calc_vdo_timing(struct mtk_dsi *dsi)
 		dsi->slave_dsi->hbp_byte = horizontal_backporch_byte;
 		dsi->slave_dsi->hsa_byte = horizontal_sync_active_byte;
 	}
+	pr_info("%s Frequency hopping, dsi->vfp=%d, dsi->vbp=%d, dsi->vsa=%d , dsi->data_rate=%d\n",
+				__func__, dsi->vfp, dsi->vbp, dsi->vsa, dsi->data_rate);
 }
 
 void DSI_Config_VDO_Timing_with_DSC(struct mtk_dsi *dsi)
