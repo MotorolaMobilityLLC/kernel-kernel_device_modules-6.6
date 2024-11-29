@@ -1651,7 +1651,7 @@ static void unknow_charger_type_detect_work_func(struct work_struct *work)
 			pr_info("unknow type retry:%d\n", cx->unknow_detect_count);
 			Charger_Detect_Init();
 			cx2589x_force_dpdm(cx);
-			msleep(500);
+			msleep(700);
 			cx2589x_get_state(cx, &state);
 			if (state.chrg_type != CX2589x_USB_SDP)
 				break;
