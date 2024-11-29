@@ -1638,6 +1638,10 @@ static void unknow_charger_type_detect_work_func(struct work_struct *work)
 	if (!IS_ERR_OR_NULL(cx->usb2_phy->otg->gadget)) {
 		cx->unknow_type_check = true;
 		do {
+			if (cx->usb2_phy == NULL ||
+			    cx->usb2_phy->otg == NULL ||
+			    cx->usb2_phy->otg->gadget == NULL)
+				continue;
 			gadget_state = cx->usb2_phy->otg->gadget->state;
 			pr_info("gadget state:%d\n", gadget_state);
 			if (gadget_state != USB_STATE_NOTATTACHED) {
