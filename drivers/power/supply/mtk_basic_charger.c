@@ -704,16 +704,17 @@ static int do_algorithm(struct mtk_charger *info)
 	uisoc = get_uisoc(info);
 	if (chg_done && !info->is_chg_done) {
 		info->charge_full_soc_for_over_temp = uisoc;
+		chr_err("%s:charge_full_soc_for_over_temp=%d\n", __func__, uisoc);
 	}
 
 	/* Recharge condition */
-	if (info->is_chg_done &&
+	if (info->is_chg_done && info->enable_sw_jeita &&
 		((uisoc <= RECHARGE_CAPACITY &&
-			info->battery_temp >= BATTERY_TEMP_LOW &&
-			info->battery_temp <= BATTERY_TEMP_HIGH)
+			info->sw_jeita.sm > TEMP_T0_TO_T1 &&
+			info->sw_jeita.sm < TEMP_T3_TO_T4)
 			|| (uisoc <= info->charge_full_soc_for_over_temp - RECHARGE_OVER_TEMP_GAP &&
-			(info->battery_temp < BATTERY_TEMP_LOW ||
-			info->battery_temp > BATTERY_TEMP_HIGH)))) {
+			(info->sw_jeita.sm <= TEMP_T0_TO_T1 ||
+			info->sw_jeita.sm >= TEMP_T3_TO_T4)))) {
 #if IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
 		if (turbo_charger_active == true) {
 			if (info->pres_chrg_step == STEP_FULL) {
@@ -729,6 +730,7 @@ static int do_algorithm(struct mtk_charger *info)
 				chg_done = false;
 			}
 		}
+		chr_err("%s:Step into recharge pres_chrg_step =%d\n", __func__, info->pres_chrg_step);
 	}
 
 	chr_info("%s:soc=%d chg_done=%d is_chg_done=%d\n", __func__, uisoc, chg_done, info->is_chg_done);
