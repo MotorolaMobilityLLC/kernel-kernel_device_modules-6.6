@@ -6015,8 +6015,6 @@ void mmi_init(struct mtk_charger *info)
 	if (rc)
 		pr_err("[%s]couldn't create factory_charge_upper\n", __func__);
 
-	mutex_init(&info->mmi.power_watt_lock);
-
 	mutex_init(&info->mmi.power_info_lock);
 	INIT_WORK(&info->mmi.notify_power_event_work, mmi_notify_power_event_work);
 
