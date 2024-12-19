@@ -1478,6 +1478,7 @@ not_auddev:
 	return false;
 }
 
+#define OV_CALBE_SBU_RES_V 180  //mv-->56k
 static int mt6360_is_water_detected(struct tcpc_device *tcpc)
 {
 	int ret, usbid, i;
