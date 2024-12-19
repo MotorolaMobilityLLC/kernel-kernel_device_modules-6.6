@@ -627,18 +627,23 @@ static int mt6360_enable_usbid_polling(struct mt6360_chip *chip, bool en)
 	if (en == chip->wd_polling)
 		return 0;
 	if (en) {
+#ifdef CONFIG_MTK_TYPEC_WATER_DETECT
+		ret = charger_dev_set_usbid_src_ton(chip->chgdev,10000);
+#else
 		ret = charger_dev_set_usbid_src_ton(chip->chgdev, 100000);
+#endif
 		if (ret < 0) {
 			dev_err(chip->dev, "%s usbid src on 100ms fail\n",
 					__func__);
 			return ret;
 		}
-
+#ifdef CONFIG_MTK_TYPEC_WATER_DETECT
 		ret = charger_dev_set_usbid_rup(chip->chgdev, 75000);
 		if (ret < 0) {
 			dev_err(chip->dev, "%s usbid rup75k fail\n", __func__);
 			return ret;
 		}
+#endif
 	}
 
 	ret = charger_dev_enable_usbid(chip->chgdev, en);
