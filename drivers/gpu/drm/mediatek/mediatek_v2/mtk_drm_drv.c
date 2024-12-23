@@ -10655,8 +10655,12 @@ static int mtk_drm_ioctl_set_panel_feature(struct drm_device *dev, void *data,
 		comp = mtk_ddp_comp_request_output(mtk_crtc);
 
 		panel_ext = mtk_drm_get_lcm_ext_params(crtc);
+		if (!panel_ext) {
+			DDPINFO("%s: CRTC %d, panel_ext is NULL\n", __func__, drm_crtc_index(crtc));
+			continue;
+		}
 
-		if (comp == NULL || param_info == NULL || panel_ext == NULL) {
+		if (comp == NULL || param_info == NULL) {
 			DDPPR_ERR("%s[%d] comp or param info is null\n", __func__, __LINE__);
 			continue;
 		}
