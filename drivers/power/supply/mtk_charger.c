@@ -3195,6 +3195,11 @@ static int mtk_charger_plug_in(struct mtk_charger *info,
 		info->power_path_en = true;
         }
 
+	if (info->mmi.factory_mode) {
+		/* Set ICL 2A when enter ATM mode(factory mode) */
+		mtk_charger_tcmd_set_usb_current((void *)info, 2000);
+	}
+
 	power_supply_changed(info->psy1);
 	return 0;
 }
