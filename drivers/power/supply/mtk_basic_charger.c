@@ -66,7 +66,7 @@
 #define RECHARGE_OVER_TEMP_GAP 5
 #define HVDCP_AICL_CURRENT_STEP 100000
 #define HVDCP_AICL_TARGET_VOLTAGE 6200
-#define HVDCP_AICL_BASE_CURRENT 1000000
+#define HVDCP_AICL_BASE_CURRENT 2000000
 #endif /* CONFIG_OEM_TINNO_CHARGER */
 /* TN End modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
 
@@ -125,6 +125,14 @@ static int check_hvdcp_aicl(struct mtk_charger *info)
 	chr_err("%s count=%d mivr=%d\n", __func__, count, mivr);
 
 	for (i = 0; i < count; i++) {
+		if (info->aicl_plug_out_current) {
+			charger_dev_set_input_current(info->chg1_dev, info->aicl_plug_out_current);
+			temp_input_current_limit = info->aicl_plug_out_current;
+			chr_err("%s hvdcp used aicl_plug out current limit: %d\n", __func__, info->aicl_plug_out_current);
+			info->aicl_plug_out_current = 0;
+			break;
+		}
+
 		temp_input_current_limit = HVDCP_AICL_BASE_CURRENT + (i * HVDCP_AICL_CURRENT_STEP);
 		charger_dev_set_input_current(info->chg1_dev, temp_input_current_limit + HVDCP_AICL_CURRENT_STEP);
 		mdelay(100);
@@ -137,11 +145,14 @@ static int check_hvdcp_aicl(struct mtk_charger *info)
 			if (vbus_now >= mivr / 1000) {
 				chr_err("%s vbus(%d) > vindpm(%d), it is not plug out\n", __func__, vbus_now, mivr / 1000);
 				info->restart_hvdcp_work = true;
+			} else {
+				chr_err("%s vbus(%d) < vindpm(%d), it is plug out\n", __func__, vbus_now, mivr / 1000);
+				info->aicl_plug_out_current = temp_input_current_limit;
 			}
 			chr_err("%s find last input current:%d\n", __func__, temp_input_current_limit);
 			break;
 		}
-		if (i == count -1) {
+		if (i == count - 1) {
 			temp_input_current_limit = temp_input_current_limit + HVDCP_AICL_CURRENT_STEP;
 			chr_err("%s adapter support hvdcp input current, use hvdcp default\n", __func__);
 		}
