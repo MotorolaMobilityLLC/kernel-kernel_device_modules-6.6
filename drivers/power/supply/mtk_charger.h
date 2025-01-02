@@ -771,6 +771,7 @@ struct mtk_charger {
 	bool aicl_check;
 	bool restart_hvdcp_work;
 	int aicl_final_ic;
+	int aicl_plug_out_current;
 	bool is_hvdcp_detecting;
 	ktime_t hvdcp_boost_done_time;
 	ktime_t hvdcp_plug_in_time;
