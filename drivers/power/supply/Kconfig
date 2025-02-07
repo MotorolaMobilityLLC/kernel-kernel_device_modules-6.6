@@ -419,4 +419,10 @@ config MOTO_FACTORY_LPD
         help
           This is to enable MOTO supports of factory lpd feature.
 
+config MOTO_PHONE_CASE_SUPPORT
+        bool "moto phone case support"
+        default n
+        help
+          This is to enable MOTO supports of phone case feature.
+
 source "$(KCONFIG_EXT_PREFIX)drivers/power/supply/ufcs/Kconfig"
