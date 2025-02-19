@@ -9756,6 +9756,11 @@ void mipi_dsi_dcs_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 void mipi_dsi_dcs_write_gce_dyn(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 				  const void *data, size_t len)
 {
+	struct mtk_panel_params *params = NULL;
+
+	if (dsi->ext && dsi->ext->params)
+		params = dsi->ext->params;
+
 	struct mipi_dsi_msg msg = {
 		.tx_buf = data,
 		.tx_len = len
@@ -9811,6 +9816,11 @@ void mipi_dsi_dcs_write_gce_dyn(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 			dsi->slave_dsi->ddp_comp.regs_pa + DSI_CON_CTRL(dsi->driver_data),
 			DSI_DUAL_EN, DSI_DUAL_EN);
 	}
+
+	if (params && params->fps_switch_cmd_to_vdo_data_delay_us) {
+		cmdq_pkt_sleep(handle, CMDQ_US_TO_TICK(params->fps_switch_cmd_to_vdo_data_delay_us), mtk_get_gpr(dsi->ddp_comp.mtk_crtc, handle));
+	}
+
 	mtk_dsi_power_keep_gce(dsi, handle, false);
 }
 
