@@ -648,7 +648,7 @@ static int _pe2_is_algo_ready(struct chg_alg_device *alg)
 		if (pe2_hal_get_charger_type(alg) !=
 			POWER_SUPPLY_TYPE_USB_DCP) {
 			ret_value = ALG_TA_NOT_SUPPORT;
-		} else if (pe2->charging_current_limit1 != -1 ||
+		} else if ((pe2->charging_current_limit1 != -1 && pe2->charging_current_limit1 < 1000) ||
 			pe2->charging_current_limit2 != -1) {
 			ret_value = ALG_NOT_READY;
 		} else if ((uisoc < pe2->ta_start_battery_soc &&
@@ -1039,7 +1039,7 @@ static int _pe2_start_algo(struct chg_alg_device *alg)
 				again = true;
 			} else if (ret == ALG_TA_CHECKING)
 				ret_value = ALG_TA_CHECKING;
-			else if (pe2->charging_current_limit1 != -1 ||
+			else if ((pe2->charging_current_limit1 != -1 && pe2->charging_current_limit1 < 1000) ||
 				pe2->charging_current_limit2 != -1)
 				ret_value = ALG_NOT_READY;
 			else {
