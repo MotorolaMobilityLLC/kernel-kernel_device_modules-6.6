@@ -1,0 +1,16 @@
+/*[TN.NJDC] all modules overlay files.start*/
+
+#include "lagos-overlay-charger.dtsi"
+#include "lagos-overlay-display.dtsi"
+#include "lagos-overlay-fingerprint.dtsi"
+#include "lagos-overlay-led.dtsi"
+#include "lagos-overlay-nfc.dtsi"
+#include "lagos-overlay-sensor.dtsi"
+#include "lagos-overlay-touch.dtsi"
+#include "lagos-overlay-vibrator.dtsi"
+#include "lagos-overlay-key.dtsi"
+#include "lagos-overlay-card.dtsi"
+#include "lagos-overlay-audio.dtsi"
+#include "lagos-overlay-ntc.dtsi"
+
+/*[TN.NJDC] all modules overlay files.end*/
