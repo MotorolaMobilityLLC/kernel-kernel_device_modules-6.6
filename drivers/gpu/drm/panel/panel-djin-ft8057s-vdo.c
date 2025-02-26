@@ -37,8 +37,8 @@
 //#include <dev_info.h>
 #endif
 
-//#define TINNO_LCM_OEM_CONFIG
-#if defined(TINNO_LCM_OEM_CONFIG)
+//#define ONTIM_LCM_OEM_CONFIG
+#if defined(ONTIM_LCM_OEM_CONFIG)
 #include <focaltech_core.h>
 int gesture_mode = -1;
 #endif
@@ -309,7 +309,7 @@ static int djin_unprepare(struct drm_panel *panel)
 	ctx->error = 0;
 	ctx->prepared = false;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	gesture_mode = fts_lcd_gesture_control();
 	if(gesture_mode) {
 		pr_info("ft8057s Skip Power Control !\n", __func__);
@@ -384,7 +384,7 @@ static int djin_prepare(struct drm_panel *panel)
 	if (ctx->prepared)
 		return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	gesture_mode = fts_lcd_gesture_control();
 	if(gesture_mode) {
 		udelay(10000);

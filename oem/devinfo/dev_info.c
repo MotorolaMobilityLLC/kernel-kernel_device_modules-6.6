@@ -243,6 +243,6 @@ module_init(dev_info_drv_init);
 module_exit(dev_info_drv_exit);
 
 MODULE_LICENSE("GPL");
-MODULE_AUTHOR("ruirui.cao <ruirui.cao@tinno.com>");
+MODULE_AUTHOR("ruirui.cao <ruirui.cao@ontim.com>");
 MODULE_DESCRIPTION("dev info driver");
 MODULE_LICENSE("GPL");

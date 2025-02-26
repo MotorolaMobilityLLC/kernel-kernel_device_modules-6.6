@@ -11,8 +11,8 @@
 
 #include <linux/types.h>
 
-#define LOG_TAG_TINNO  "[PRODUCT_DEV_INFO]:"
-#define oemklog(fmt, args...)    printk(KERN_ERR LOG_TAG_TINNO fmt, ##args)
+#define LOG_TAG_ONTIM  "[PRODUCT_DEV_INFO]:"
+#define oemklog(fmt, args...)    printk(KERN_ERR LOG_TAG_ONTIM fmt, ##args)
 
 #define OEM_BUFF_SIZE_16       16
 #define OEM_BUFF_SIZE_32       32

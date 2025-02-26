@@ -15,7 +15,7 @@
  *     mediatek\custom\common\hal\imgsensor\src\sensorlist.cpp
  */
 struct IMGSENSOR_INIT_FUNC_LIST kdSensorList[MAX_NUM_OF_SUPPORT_SENSOR] = {
-	/*lamu*/
+	/*lagos*/
 #if defined(S5KJNSSQ_MIPI_RAW)
 	{S5KJNSSQ_SENSOR_ID,
 	SENSOR_DRVNAME_S5KJNSSQ_MIPI_RAW,
@@ -51,7 +51,7 @@ struct IMGSENSOR_INIT_FUNC_LIST kdSensorList[MAX_NUM_OF_SUPPORT_SENSOR] = {
 	SENSOR_DRVNAME_GC05A2_MIPI_RAW,
 	GC05A2_MIPI_RAW_SensorInit},
 #endif
-	/*lamu*/
+	/*lagos*/
 
 	/*  ADD sensor driver before this line */
 	{0, {0}, NULL}, /* end of list */

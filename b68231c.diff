@@ -1,5 +1,5 @@
 From b68231cfc28da8633d7e69993917a38dff95e75c Mon Sep 17 00:00:00 2001
-From: lijirui <jirui.li@tinno.com>
+From: lijirui <jirui.li@ontim.com>
 Date: Wed, 04 Sep 2024 11:36:53 +0800
 Subject: [PATCH] <REQ><EKLAMU-30><[charger] add moto turbo power animation[2/4]>
 
@@ -58,7 +58,7 @@ index 7a2c780..4a2544a 100755
 +}
 +static DEVICE_ATTR_RW(turbo_power_mode);
 +/* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-30 */
- #endif /* CONFIG_OEM_TINNO_CHARGER */
+ #endif /* CONFIG_OEM_ONTIM_CHARGER */
  /* TN End modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
  
 @@ -5550,6 +5587,11 @@
@@ -70,6 +70,6 @@ index 7a2c780..4a2544a 100755
 +	if (ret)
 +		goto _out;
 +/* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-30 */
- #endif /* CONFIG_OEM_TINNO_CHARGER */
+ #endif /* CONFIG_OEM_ONTIM_CHARGER */
  /* TN End modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
  

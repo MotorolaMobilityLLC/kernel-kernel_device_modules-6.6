@@ -64,7 +64,7 @@ struct charger_device {
 
 enum charger_property {
 	CHARGER_PROP_BLEED_DISCHARGE,
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	CHARGER_PROP_CHARGER_ENABLED,
 	CHARGER_PROP_CHARGER_EXIST,
 	CHARGER_PROP_CHARGER_VOLTAGE,
@@ -204,9 +204,9 @@ struct charger_ops {
 	int (*enable_otg)(struct charger_device *dev, bool en);
 	int (*enable_discharge)(struct charger_device *dev, bool en);
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-834 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	int (*set_boost_voltage_limit)(struct charger_device *dev, u32 uV);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240724 CR/EKLAMU-834 */
 	int (*set_boost_current_limit)(struct charger_device *dev, u32 uA);
 
@@ -373,10 +373,10 @@ extern int charger_dev_enable_otg(
 extern int charger_dev_enable_discharge(
 	struct charger_device *charger_dev, bool en);
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-834 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 extern int charger_dev_set_boost_voltage_limit(
 	struct charger_device *charger_dev, u32 uV);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240724 CR/EKLAMU-834 */
 extern int charger_dev_set_boost_current_limit(
 	struct charger_device *charger_dev, u32 uA);

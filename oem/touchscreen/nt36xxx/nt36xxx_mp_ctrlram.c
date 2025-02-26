@@ -21,8 +21,8 @@
 #include <linux/slab.h>
 
 #include "nt36xxx.h"
-#include "nt36xxx_mp_ctrlram_lamu.h"
-#include "nt36xxx_mp_ctrlram_lamulite.h"
+#include "nt36xxx_mp_ctrlram_lagos.h"
+#include "nt36xxx_mp_ctrlram_lagoslite.h"
 
 #if NVT_TOUCH_MP
 
@@ -156,69 +156,69 @@ void nvt_mp_func_init(int lcd_id)
 {
 	pr_info("%s lcd_id is %d\n", __func__, lcd_id);
     if (lcd_id == 0x0093) {
-		AIN_X = AIN_X_lamu;
-		AIN_Y = AIN_Y_lamu;
+		AIN_X = AIN_X_lagos;
+		AIN_Y = AIN_Y_lagos;
 		#if TOUCH_KEY_NUM > 0
-		AIN_KEY = AIN_KEY_lamu;
+		AIN_KEY = AIN_KEY_lagos;
 		#endif
-		PS_Config_Lmt_Short_Rawdata_P = PS_Config_Lmt_Short_Rawdata_P_lamu;
-		PS_Config_Lmt_Short_Rawdata_N = PS_Config_Lmt_Short_Rawdata_N_lamu;
-		PS_Config_Lmt_Open_Rawdata_P = PS_Config_Lmt_Open_Rawdata_P_lamu;
-		PS_Config_Lmt_Open_Rawdata_N = PS_Config_Lmt_Open_Rawdata_N_lamu;
-		PS_Config_Lmt_FW_Rawdata_P = PS_Config_Lmt_FW_Rawdata_P_lamu;
-		PS_Config_Lmt_FW_Rawdata_N = PS_Config_Lmt_FW_Rawdata_N_lamu;
-		PS_Config_Lmt_FW_CC_P = PS_Config_Lmt_FW_CC_P_lamu;
-		PS_Config_Lmt_FW_CC_N = PS_Config_Lmt_FW_CC_N_lamu;
-		PS_Config_Lmt_FW_Diff_P = PS_Config_Lmt_FW_Diff_P_lamu;
-		PS_Config_Lmt_FW_Diff_N = PS_Config_Lmt_FW_Diff_N_lamu;
-		PS_Config_Lmt_PenTipX_FW_Raw_P = PS_Config_Lmt_PenTipX_FW_Raw_P_lamu;
-		PS_Config_Lmt_PenTipX_FW_Raw_N = PS_Config_Lmt_PenTipX_FW_Raw_N_lamu;
-		PS_Config_Lmt_PenTipY_FW_Raw_P = PS_Config_Lmt_PenTipY_FW_Raw_P_lamu;
-		PS_Config_Lmt_PenTipY_FW_Raw_N = PS_Config_Lmt_PenTipY_FW_Raw_N_lamu;
-		PS_Config_Lmt_PenRingX_FW_Raw_P = PS_Config_Lmt_PenRingX_FW_Raw_P_lamu;
-		PS_Config_Lmt_PenRingX_FW_Raw_N = PS_Config_Lmt_PenRingX_FW_Raw_N_lamu;
-		PS_Config_Lmt_PenRingY_FW_Raw_P = PS_Config_Lmt_PenRingY_FW_Raw_P_lamu;
-		PS_Config_Lmt_PenRingY_FW_Raw_N = PS_Config_Lmt_PenRingY_FW_Raw_N_lamu;
-		PS_Config_Lmt_PenTipX_FW_Diff_P = PS_Config_Lmt_PenTipX_FW_Diff_P_lamu;
-		PS_Config_Lmt_PenTipX_FW_Diff_N = PS_Config_Lmt_PenTipX_FW_Diff_N_lamu;
-		PS_Config_Lmt_PenTipY_FW_Diff_P = PS_Config_Lmt_PenTipY_FW_Diff_P_lamu;
-		PS_Config_Lmt_PenTipY_FW_Diff_N = PS_Config_Lmt_PenTipY_FW_Diff_N_lamu;
-		PS_Config_Lmt_PenRingX_FW_Diff_P = PS_Config_Lmt_PenRingX_FW_Diff_P_lamu;
-		PS_Config_Lmt_PenRingX_FW_Diff_N = PS_Config_Lmt_PenRingX_FW_Diff_N_lamu;
-		PS_Config_Lmt_PenRingY_FW_Diff_P = PS_Config_Lmt_PenRingY_FW_Diff_P_lamu;
-		PS_Config_Lmt_PenRingY_FW_Diff_N = PS_Config_Lmt_PenRingY_FW_Diff_N_lamu;
+		PS_Config_Lmt_Short_Rawdata_P = PS_Config_Lmt_Short_Rawdata_P_lagos;
+		PS_Config_Lmt_Short_Rawdata_N = PS_Config_Lmt_Short_Rawdata_N_lagos;
+		PS_Config_Lmt_Open_Rawdata_P = PS_Config_Lmt_Open_Rawdata_P_lagos;
+		PS_Config_Lmt_Open_Rawdata_N = PS_Config_Lmt_Open_Rawdata_N_lagos;
+		PS_Config_Lmt_FW_Rawdata_P = PS_Config_Lmt_FW_Rawdata_P_lagos;
+		PS_Config_Lmt_FW_Rawdata_N = PS_Config_Lmt_FW_Rawdata_N_lagos;
+		PS_Config_Lmt_FW_CC_P = PS_Config_Lmt_FW_CC_P_lagos;
+		PS_Config_Lmt_FW_CC_N = PS_Config_Lmt_FW_CC_N_lagos;
+		PS_Config_Lmt_FW_Diff_P = PS_Config_Lmt_FW_Diff_P_lagos;
+		PS_Config_Lmt_FW_Diff_N = PS_Config_Lmt_FW_Diff_N_lagos;
+		PS_Config_Lmt_PenTipX_FW_Raw_P = PS_Config_Lmt_PenTipX_FW_Raw_P_lagos;
+		PS_Config_Lmt_PenTipX_FW_Raw_N = PS_Config_Lmt_PenTipX_FW_Raw_N_lagos;
+		PS_Config_Lmt_PenTipY_FW_Raw_P = PS_Config_Lmt_PenTipY_FW_Raw_P_lagos;
+		PS_Config_Lmt_PenTipY_FW_Raw_N = PS_Config_Lmt_PenTipY_FW_Raw_N_lagos;
+		PS_Config_Lmt_PenRingX_FW_Raw_P = PS_Config_Lmt_PenRingX_FW_Raw_P_lagos;
+		PS_Config_Lmt_PenRingX_FW_Raw_N = PS_Config_Lmt_PenRingX_FW_Raw_N_lagos;
+		PS_Config_Lmt_PenRingY_FW_Raw_P = PS_Config_Lmt_PenRingY_FW_Raw_P_lagos;
+		PS_Config_Lmt_PenRingY_FW_Raw_N = PS_Config_Lmt_PenRingY_FW_Raw_N_lagos;
+		PS_Config_Lmt_PenTipX_FW_Diff_P = PS_Config_Lmt_PenTipX_FW_Diff_P_lagos;
+		PS_Config_Lmt_PenTipX_FW_Diff_N = PS_Config_Lmt_PenTipX_FW_Diff_N_lagos;
+		PS_Config_Lmt_PenTipY_FW_Diff_P = PS_Config_Lmt_PenTipY_FW_Diff_P_lagos;
+		PS_Config_Lmt_PenTipY_FW_Diff_N = PS_Config_Lmt_PenTipY_FW_Diff_N_lagos;
+		PS_Config_Lmt_PenRingX_FW_Diff_P = PS_Config_Lmt_PenRingX_FW_Diff_P_lagos;
+		PS_Config_Lmt_PenRingX_FW_Diff_N = PS_Config_Lmt_PenRingX_FW_Diff_N_lagos;
+		PS_Config_Lmt_PenRingY_FW_Diff_P = PS_Config_Lmt_PenRingY_FW_Diff_P_lagos;
+		PS_Config_Lmt_PenRingY_FW_Diff_N = PS_Config_Lmt_PenRingY_FW_Diff_N_lagos;
 	} else if (lcd_id == 0x0101) {
-		AIN_X = AIN_X_lamulite;
-		AIN_Y = AIN_Y_lamulite;
+		AIN_X = AIN_X_lagoslite;
+		AIN_Y = AIN_Y_lagoslite;
 		#if TOUCH_KEY_NUM > 0
-		AIN_KEY = AIN_KEY_lamulite;
+		AIN_KEY = AIN_KEY_lagoslite;
 		#endif
-		PS_Config_Lmt_Short_Rawdata_P = PS_Config_Lmt_Short_Rawdata_P_lamulite;
-		PS_Config_Lmt_Short_Rawdata_N = PS_Config_Lmt_Short_Rawdata_N_lamulite;
-		PS_Config_Lmt_Open_Rawdata_P = PS_Config_Lmt_Open_Rawdata_P_lamulite;
-		PS_Config_Lmt_Open_Rawdata_N = PS_Config_Lmt_Open_Rawdata_N_lamulite;
-		PS_Config_Lmt_FW_Rawdata_P = PS_Config_Lmt_FW_Rawdata_P_lamulite;
-		PS_Config_Lmt_FW_Rawdata_N = PS_Config_Lmt_FW_Rawdata_N_lamulite;
-		PS_Config_Lmt_FW_CC_P = PS_Config_Lmt_FW_CC_P_lamulite;
-		PS_Config_Lmt_FW_CC_N = PS_Config_Lmt_FW_CC_N_lamulite;
-		PS_Config_Lmt_FW_Diff_P = PS_Config_Lmt_FW_Diff_P_lamulite;
-		PS_Config_Lmt_FW_Diff_N = PS_Config_Lmt_FW_Diff_N_lamulite;
-		PS_Config_Lmt_PenTipX_FW_Raw_P = PS_Config_Lmt_PenTipX_FW_Raw_P_lamulite;
-		PS_Config_Lmt_PenTipX_FW_Raw_N = PS_Config_Lmt_PenTipX_FW_Raw_N_lamulite;
-		PS_Config_Lmt_PenTipY_FW_Raw_P = PS_Config_Lmt_PenTipY_FW_Raw_P_lamulite;
-		PS_Config_Lmt_PenTipY_FW_Raw_N = PS_Config_Lmt_PenTipY_FW_Raw_N_lamulite;
-		PS_Config_Lmt_PenRingX_FW_Raw_P = PS_Config_Lmt_PenRingX_FW_Raw_P_lamulite;
-		PS_Config_Lmt_PenRingX_FW_Raw_N = PS_Config_Lmt_PenRingX_FW_Raw_N_lamulite;
-		PS_Config_Lmt_PenRingY_FW_Raw_P = PS_Config_Lmt_PenRingY_FW_Raw_P_lamulite;
-		PS_Config_Lmt_PenRingY_FW_Raw_N = PS_Config_Lmt_PenRingY_FW_Raw_N_lamulite;
-		PS_Config_Lmt_PenTipX_FW_Diff_P = PS_Config_Lmt_PenTipX_FW_Diff_P_lamulite;
-		PS_Config_Lmt_PenTipX_FW_Diff_N = PS_Config_Lmt_PenTipX_FW_Diff_N_lamulite;
-		PS_Config_Lmt_PenTipY_FW_Diff_P = PS_Config_Lmt_PenTipY_FW_Diff_P_lamulite;
-		PS_Config_Lmt_PenTipY_FW_Diff_N = PS_Config_Lmt_PenTipY_FW_Diff_N_lamulite;
-		PS_Config_Lmt_PenRingX_FW_Diff_P = PS_Config_Lmt_PenRingX_FW_Diff_P_lamulite;
-		PS_Config_Lmt_PenRingX_FW_Diff_N = PS_Config_Lmt_PenRingX_FW_Diff_N_lamulite;
-		PS_Config_Lmt_PenRingY_FW_Diff_P = PS_Config_Lmt_PenRingY_FW_Diff_P_lamulite;
-		PS_Config_Lmt_PenRingY_FW_Diff_N = PS_Config_Lmt_PenRingY_FW_Diff_N_lamulite;
+		PS_Config_Lmt_Short_Rawdata_P = PS_Config_Lmt_Short_Rawdata_P_lagoslite;
+		PS_Config_Lmt_Short_Rawdata_N = PS_Config_Lmt_Short_Rawdata_N_lagoslite;
+		PS_Config_Lmt_Open_Rawdata_P = PS_Config_Lmt_Open_Rawdata_P_lagoslite;
+		PS_Config_Lmt_Open_Rawdata_N = PS_Config_Lmt_Open_Rawdata_N_lagoslite;
+		PS_Config_Lmt_FW_Rawdata_P = PS_Config_Lmt_FW_Rawdata_P_lagoslite;
+		PS_Config_Lmt_FW_Rawdata_N = PS_Config_Lmt_FW_Rawdata_N_lagoslite;
+		PS_Config_Lmt_FW_CC_P = PS_Config_Lmt_FW_CC_P_lagoslite;
+		PS_Config_Lmt_FW_CC_N = PS_Config_Lmt_FW_CC_N_lagoslite;
+		PS_Config_Lmt_FW_Diff_P = PS_Config_Lmt_FW_Diff_P_lagoslite;
+		PS_Config_Lmt_FW_Diff_N = PS_Config_Lmt_FW_Diff_N_lagoslite;
+		PS_Config_Lmt_PenTipX_FW_Raw_P = PS_Config_Lmt_PenTipX_FW_Raw_P_lagoslite;
+		PS_Config_Lmt_PenTipX_FW_Raw_N = PS_Config_Lmt_PenTipX_FW_Raw_N_lagoslite;
+		PS_Config_Lmt_PenTipY_FW_Raw_P = PS_Config_Lmt_PenTipY_FW_Raw_P_lagoslite;
+		PS_Config_Lmt_PenTipY_FW_Raw_N = PS_Config_Lmt_PenTipY_FW_Raw_N_lagoslite;
+		PS_Config_Lmt_PenRingX_FW_Raw_P = PS_Config_Lmt_PenRingX_FW_Raw_P_lagoslite;
+		PS_Config_Lmt_PenRingX_FW_Raw_N = PS_Config_Lmt_PenRingX_FW_Raw_N_lagoslite;
+		PS_Config_Lmt_PenRingY_FW_Raw_P = PS_Config_Lmt_PenRingY_FW_Raw_P_lagoslite;
+		PS_Config_Lmt_PenRingY_FW_Raw_N = PS_Config_Lmt_PenRingY_FW_Raw_N_lagoslite;
+		PS_Config_Lmt_PenTipX_FW_Diff_P = PS_Config_Lmt_PenTipX_FW_Diff_P_lagoslite;
+		PS_Config_Lmt_PenTipX_FW_Diff_N = PS_Config_Lmt_PenTipX_FW_Diff_N_lagoslite;
+		PS_Config_Lmt_PenTipY_FW_Diff_P = PS_Config_Lmt_PenTipY_FW_Diff_P_lagoslite;
+		PS_Config_Lmt_PenTipY_FW_Diff_N = PS_Config_Lmt_PenTipY_FW_Diff_N_lagoslite;
+		PS_Config_Lmt_PenRingX_FW_Diff_P = PS_Config_Lmt_PenRingX_FW_Diff_P_lagoslite;
+		PS_Config_Lmt_PenRingX_FW_Diff_N = PS_Config_Lmt_PenRingX_FW_Diff_N_lagoslite;
+		PS_Config_Lmt_PenRingY_FW_Diff_P = PS_Config_Lmt_PenRingY_FW_Diff_P_lagoslite;
+		PS_Config_Lmt_PenRingY_FW_Diff_N = PS_Config_Lmt_PenRingY_FW_Diff_N_lagoslite;
 	}
 }
 /*******************************************************

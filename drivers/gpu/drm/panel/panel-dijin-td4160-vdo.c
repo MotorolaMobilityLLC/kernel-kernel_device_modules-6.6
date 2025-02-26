@@ -38,8 +38,8 @@
 #include "../../../../oem/devinfo/dev_info.h"
 #endif
 
-#define TINNO_LCM_OEM_CONFIG
-#if defined(TINNO_LCM_OEM_CONFIG)
+#define ONTIM_LCM_OEM_CONFIG
+#if defined(ONTIM_LCM_OEM_CONFIG)
 int td4160_gesture_mode = -1;
 EXPORT_SYMBOL(td4160_gesture_mode);
 #endif
@@ -291,7 +291,7 @@ static int dijin_unprepare(struct drm_panel *panel)
 	ctx->error = 0;
 	ctx->prepared = false;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	if(td4160_gesture_mode) {
 		pr_info("td4160 Skip Power Control !\n");
 		return 0;
@@ -365,7 +365,7 @@ static int dijin_prepare(struct drm_panel *panel)
 	if (ctx->prepared)
 		return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	if(td4160_gesture_mode) {
 		udelay(10000);
 		dijin_panel_init(ctx);

@@ -144,7 +144,7 @@ struct IMGSENSOR_HW_POWER_SEQ platform_power_sequence[] = {
 
 /* Legacy design */
 struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
-	/*lamu*/
+	/*lagos*/
 #if defined(S5KJNSSQ_MIPI_RAW)
 	{
 		SENSOR_DRVNAME_S5KJNSSQ_MIPI_RAW,
@@ -239,7 +239,7 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 		},
 	},
 #endif
-	/*lamu*/
+	/*lagos*/
 	/* add new sensor before this line */
 	{NULL,},
 };

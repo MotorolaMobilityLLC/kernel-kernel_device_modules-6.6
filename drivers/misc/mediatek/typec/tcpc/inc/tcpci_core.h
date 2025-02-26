@@ -21,9 +21,9 @@
 #include "tcpci_timer.h"
 #include "tcpci_config.h"
 /*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
-#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if 0//IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #include <charger_class.h>
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 
 #if IS_ENABLED(CONFIG_USB_POWER_DELIVERY)
@@ -494,10 +494,10 @@ struct tcpc_device {
 	bool cc_hidet_en;
 	int cc_hi;
 /*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
-#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if 0//IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	struct charger_device *sw_chg;
 	struct charger_device *cp_chg;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 };
 

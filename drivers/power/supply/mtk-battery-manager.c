@@ -1124,7 +1124,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 			if(!bm->gm1->bat_plug_out) {
 				cycle += (bm->gm1->bat_cycle + 1) *
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 					bm->gm1->algo_qmax;
 				qmax += bm->gm1->algo_qmax;
 #else
@@ -1137,7 +1137,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 			if(!bm->gm2->bat_plug_out) {
 				cycle += (bm->gm2->bat_cycle + 1) *
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 					bm->gm2->algo_qmax;
 				qmax += bm->gm2->algo_qmax;
 #else
@@ -1192,7 +1192,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		if (bm->gm1 != NULL)
 			if(!bm->gm1->bat_plug_out)
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm1->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm1, QMAX_DESIGN);
@@ -1201,7 +1201,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		if (bm->gm2 != NULL)
 			if(!bm->gm2->bat_plug_out)
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm2->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm2, QMAX_DESIGN);
@@ -1216,7 +1216,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		if (bm->gm1 != NULL)
 			if(!bm->gm1->bat_plug_out)
 /* TN Begin modified by xinjun.lu/860715 20240921 CR/EKLAMU-5295 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm1->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm1, QMAX_DESIGN);
@@ -1226,7 +1226,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		if (bm->gm2 != NULL)
 			if(!bm->gm2->bat_plug_out)
 /* TN Begin modified by xinjun.lu/860715 20240921 CR/EKLAMU-5295 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm2->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm2, QMAX_DESIGN);
@@ -1286,7 +1286,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 			if(!bm->gm1->bat_plug_out) {
 				curr_avg += bm_update_psy_property(bm->gm1, CURRENT_AVG);
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm1->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm1, QMAX_DESIGN);
@@ -1297,7 +1297,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 			if(!bm->gm2->bat_plug_out) {
 				curr_avg += bm_update_psy_property(bm->gm2, CURRENT_AVG);
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm2->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm2, QMAX_DESIGN);
@@ -1322,7 +1322,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		if (bm->gm1 != NULL)
 			if(!bm->gm1->bat_plug_out)
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm1->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm1, QMAX_DESIGN);
@@ -1331,7 +1331,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		if (bm->gm2 != NULL)
 			if(!bm->gm2->bat_plug_out)
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-9381 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				qmax += bm->gm2->algo_qmax;
 #else
 				qmax += bm_update_psy_property(bm->gm2, QMAX_DESIGN);
@@ -1419,7 +1419,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 	struct power_supply *dv2_chg_psy = NULL;
 	int ret = 0;
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	int bat_status_temp = 0;
 #endif
 /* TN End modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
@@ -1442,7 +1442,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 		}
 	}
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	mutex_lock(&bs_data->external_power_changed_lock);
 #endif
 /* TN End modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
@@ -1480,7 +1480,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 		} else {
 			if (status.intval == POWER_SUPPLY_STATUS_NOT_CHARGING) {
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				bat_status_temp =
 					POWER_SUPPLY_STATUS_NOT_CHARGING;
 #else
@@ -1495,7 +1495,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 						POWER_SUPPLY_PROP_ONLINE, &online);
 					if (online.intval) {
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 						bat_status_temp =
 							POWER_SUPPLY_STATUS_CHARGING;
 #else
@@ -1509,12 +1509,12 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 					power_supply_put(dv2_chg_psy);
 				}
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				bs_data->bat_status = bat_status_temp;
 #endif
 /* TN End modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
 /* TN Begin modified by xinjun.lu/860715 20240911 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 			} else if (status.intval == POWER_SUPPLY_STATUS_DISCHARGING) {
 				bs_data->bat_status =
 					POWER_SUPPLY_STATUS_DISCHARGING;
@@ -1538,7 +1538,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 			bm->b_EOC = false;
 
 /* TN Begin modified by xinjun.lu/860715 20241119 CR/EKLAMU-9710 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (status.intval == POWER_SUPPLY_STATUS_FULL)
 			bs_data->bat_status = POWER_SUPPLY_STATUS_FULL;
 #endif
@@ -1579,7 +1579,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 
 	bm->chr_type = cur_chr_type;
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	mutex_unlock(&bs_data->external_power_changed_lock);
 #endif
 /* TN End modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
@@ -1618,7 +1618,7 @@ void bm_battery_service_init(struct mtk_battery_manager *bm)
 	if (bm->gm_no == 2)
 		bm->gm2->fixed_uisoc = 0xffff;
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	mutex_init(&bs_data->external_power_changed_lock);
 #endif
 /* TN End modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */

@@ -101,7 +101,7 @@
 	};
 	dre_hbm_mide:dre_hbm_mide {
 		status = "okay";
-		compatible = "tinno,dre_mode";
+		compatible = "ontim,dre_mode";
 	};
 };
 

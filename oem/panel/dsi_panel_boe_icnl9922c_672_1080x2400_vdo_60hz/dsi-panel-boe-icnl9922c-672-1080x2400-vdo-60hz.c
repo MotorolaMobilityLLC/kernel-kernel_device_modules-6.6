@@ -39,8 +39,8 @@
 #include "../../devinfo/dev_info.h"
 #endif
 
-#define TINNO_LCM_OEM_CONFIG
-#if defined(TINNO_LCM_OEM_CONFIG)
+#define ONTIM_LCM_OEM_CONFIG
+#if defined(ONTIM_LCM_OEM_CONFIG)
 // #include <focaltech_core.h>
 int boe_cts_gesture_mode = 0;
 EXPORT_SYMBOL(boe_cts_gesture_mode);
@@ -320,7 +320,7 @@ static int boe_unprepare(struct drm_panel *panel)
 	ctx->error = 0;
 	ctx->prepared = false;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	// gesture_mode = fts_lcd_gesture_control();
 	if(boe_cts_gesture_mode && !in_esd_recovery_flg) {
 		pr_info("%s icnl9922c Skip Power Control !\n", __func__);
@@ -395,7 +395,7 @@ static int boe_prepare(struct drm_panel *panel)
 	if (ctx->prepared)
 		return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	// gesture_mode = fts_lcd_gesture_control();
 	if(boe_cts_gesture_mode && !in_esd_recovery_flg) {
 		udelay(10000);
@@ -1096,7 +1096,7 @@ static void boe_shutdown(struct mipi_dsi_device *dsi)
 
 	ctx->error = 0;
 	ctx->prepared = false;
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	if(boe_cts_gesture_mode) {
 		pr_info("%s + ! icnl9922c gesture on !\n", __func__);
 

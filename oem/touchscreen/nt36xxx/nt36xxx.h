@@ -88,13 +88,13 @@
 #define NVT_SUPER_RESOLUTION_N 4
 #if NVT_SUPER_RESOLUTION_N
 #define POINT_DATA_LEN 108
-/*add by yating.zhu@tinno.com for select fw start*/
+/*add by yating.zhu@ontim.com for select fw start*/
 #if NEED_SELECT_VENDOR
 extern int touch_max_width;
 extern int touch_max_height;
 #define TOUCH_MAX_WIDTH touch_max_width * NVT_SUPER_RESOLUTION_N
 #define TOUCH_MAX_HEIGHT touch_max_height * NVT_SUPER_RESOLUTION_N
-/*add by yating.zhu@tinno.com for select fw end*/
+/*add by yating.zhu@ontim.com for select fw end*/
 #else
 #define TOUCH_MAX_WIDTH 1080 * NVT_SUPER_RESOLUTION_N
 #define TOUCH_MAX_HEIGHT 2460 * NVT_SUPER_RESOLUTION_N
@@ -139,7 +139,7 @@ extern const uint16_t touch_key_array[TOUCH_KEY_NUM];
 extern const uint16_t gesture_key_array[];
 #endif
 #define BOOT_UPDATE_FIRMWARE 1
-/*add by yating.zhu@tinno.com for select fw start*/
+/*add by yating.zhu@ontim.com for select fw start*/
 #if NEED_SELECT_VENDOR
 extern char app_firmware_name[50];
 extern char mp_firmware_name[50];
@@ -152,7 +152,7 @@ extern char mp_firmware_name[50];
 
 #define MODULE_VENDOR_1 "dijin"
 #define MODULE_VENDOR_2 "tianma"
-/*add by yating.zhu@tinno.com for select fw end*/
+/*add by yating.zhu@ontim.com for select fw end*/
 #else
 #define BOOT_UPDATE_FIRMWARE_NAME "novatek_ts_fw.bin"
 #define MP_UPDATE_FIRMWARE_NAME   "novatek_ts_mp.bin"

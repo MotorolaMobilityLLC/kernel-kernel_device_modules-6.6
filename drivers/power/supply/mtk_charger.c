@@ -67,9 +67,9 @@
 #include "mtk_battery.h"
 
 /* TN Begin modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
-#include "../../../oem/tinno_charger/tinno_charger.h"
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
+#include "../../../oem/ontim_charger/ontim_charger.h"
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
 
 /* TN Begin modified by hao.jia/809321 20240717 CR/EKLAMU-202 */
@@ -104,7 +104,7 @@ static unsigned int turbo_test_mode = 0;
 #endif /* CONFIG_OEM_TURBO_CHARGER */
 /*TN End modified by hao.jia/809321 20240628 CR/EKLAMU-202 */
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define HVDCP_IGNORE_TIME_DIFF_NS 800000000
 #endif
 
@@ -144,7 +144,7 @@ static bool first_insert = true;
 #endif
 /* TN End modified by xinjun.lu/860715 20240808 CR/EKLAMU-202 */
 /* TN Begin modified by jirui.li/860702 20240904 CR/EKLAMU-1339 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) || IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) || IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
 #define BATTERY_PROTECT_MAX_SOC		80
 #define BATTERY_PROTECT_MIN_SOC		20
 #define BATTERY_CHARGING_FULL_SOC	100
@@ -158,7 +158,7 @@ static bool sw_jeita_enter_1A = false;
 static bool sw_jeita_enter_cv2 = false;
 #define DEMO_MODE_LIMIT_SOC_DEFAULT	70
 #define IGNORE_CURRENT_CHECK_TIME_MAX 5
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240904 CR/EKLAMU-1339 */
 #ifdef MODULE
 static char __chg_cmdline[COMMAND_LINE_SIZE];
@@ -335,7 +335,7 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 		info->config = SINGLE_CHARGER;
 	}
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_OEM_DEVINFO)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_OEM_DEVINFO)
 	if (oem_pcba_charge_power() == CHARGE_POWER_33W)
 		info->config = DIVIDER_CHARGER;
 #endif
@@ -771,7 +771,7 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 		info->data.hvdcp_charging_current_limit = HVDCP_CHARGER_CURRENT;
 	}
 #endif /* CONFIG_OEM_HVDCP_ALGO */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (of_property_read_u32(np, "pdc_input_current_limit", &val) >= 0)
 		info->data.pdc_input_current_limit = val;
 	else {
@@ -956,12 +956,12 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 	sw_jeita->charging = true;
 
 /* TN Begin modified by xinjun.lu/860715 20240904 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	struct charger_data *pdata;
 	pdata = &info->chg_data[CHG1_SETTING];
 	int vbat = get_battery_voltage(info);
 	int ibat = get_battery_current(info);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by xinjun.lu/860715 20240904 CR/EKLAMU-202 */
 
 	/* JEITA battery temp Standard */
@@ -1070,7 +1070,7 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 	}
 
 /* TN Begin modified by jirui.li/860702 20240904 CR/EKLAMU-834 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (sw_jeita->sm == TEMP_ABOVE_T4)
 		pdata->temp_charging_current_limit = info->data.jeita_temp_above_t4_icurrent;
 	else if (sw_jeita->sm == TEMP_T3_TO_T4)
@@ -1105,7 +1105,7 @@ void do_sw_jeita_state_machine(struct mtk_charger *info)
 	}
 
 	chr_err("[SW_JEITA] temp_curr:%d\n", pdata->temp_charging_current_limit);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240904 CR/EKLAMU-834 */
 
 	chr_err("[SW_JEITA]preState:%d newState:%d tmp:%d cv:%d\n",
@@ -1703,7 +1703,7 @@ static ssize_t BatteryNotify_store(struct device *dev,
 static DEVICE_ATTR_RW(BatteryNotify);
 
 /* TN Begin modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 static ssize_t factory_enable_switch_charger_show(struct device *dev,
 				  struct device_attribute *attr, char *buf)
 {
@@ -1799,9 +1799,9 @@ static ssize_t factory_charging_limit_soc_store(struct device *dev,
 }
 static DEVICE_ATTR_RW(factory_charging_limit_soc);
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-620 */
-#endif /* CONFIG_OEM_TINNO_CHARGER && CONFIG_FACTORY_BUILD */
+#endif /* CONFIG_OEM_ONTIM_CHARGER && CONFIG_FACTORY_BUILD */
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 static ssize_t enable_hiz_show(struct device *dev,
 				  struct device_attribute *attr, char *buf)
 {
@@ -1998,7 +1998,7 @@ static ssize_t demo_mode_limit_store(struct device *dev,
 static DEVICE_ATTR_RW(demo_mode_limit);
 /* TN Begin modified by jirui.li/860702 20240814 CR/EKLAMU-202 */
 
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
 
 /* procfs */
@@ -4308,7 +4308,7 @@ static void charger_check_status(struct mtk_charger *info)
 	struct battery_thermal_protection_data *thermal;
 	int uisoc = 0;
 /* TN Begin modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	bool devchg1_en = false;
 	int batt_ma = get_battery_current(info);
 	int vbat = get_battery_voltage(info);
@@ -4324,17 +4324,17 @@ static void charger_check_status(struct mtk_charger *info)
 	uisoc = get_uisoc(info);
 
 /* TN Begin modified by jirui.li/860702 20240722 CR/EKLAMU-620 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	if (uisoc >= info->factory_charging_limit_soc) {
-		chr_err("TINNO_FACTORY_SUPPORT,soc >= %d stop charging!!\n", info->factory_charging_limit_soc);
+		chr_err("ONTIM_FACTORY_SUPPORT,soc >= %d stop charging!!\n", info->factory_charging_limit_soc);
 		charging = false;
 		goto stop_charging;
 	}
-#endif /* CONFIG_OEM_TINNO_CHARGER && CONFIG_FACTORY_BUILD */
+#endif /* CONFIG_OEM_ONTIM_CHARGER && CONFIG_FACTORY_BUILD */
 /* TN End modified by jirui.li/860702 20240722 CR/EKLAMU-620 */
 
 /* TN Begin modified by jirui.li/860702 20240814 CR/EKLAMU-1339 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (info->battery_protection_mode) {
 		if (uisoc >= BATTERY_PROTECT_MAX_SOC) {
 			chr_info("limit battery soc to %d, disable charger\n", BATTERY_PROTECT_MAX_SOC);
@@ -4361,7 +4361,7 @@ static void charger_check_status(struct mtk_charger *info)
 			goto stop_charging;
 		}
 	}
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-1339 */
 	info->setting.vbat_mon_en = true;
 	if (info->enable_sw_jeita == true || info->enable_vbat_mon != true ||
@@ -4437,7 +4437,7 @@ static void charger_check_status(struct mtk_charger *info)
 	if (info->sc.disable_charger == true)
 		charging = false;
 /* TN Begin modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (info->enable_hiz == true)
 		charging = false;
 	if (info->enable_charger == false)
@@ -4448,7 +4448,7 @@ static void charger_check_status(struct mtk_charger *info)
 		return;
 	}
 #endif /* CONFIG_FACTORY_BUILD*/
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
 
 /* TN Begin modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
@@ -4461,7 +4461,7 @@ static void charger_check_status(struct mtk_charger *info)
 		charging = false;
 #endif
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	charger_dev_is_enabled(info->chg1_dev, &chg_dev_chgen);
 	if (info->dvchg1_dev)
 		charger_dev_is_enabled(info->dvchg1_dev, &devchg1_en);
@@ -4499,7 +4499,7 @@ stop_charging:
 	}
 
 /* TN Begin modified by jirui.li/860702 20241010 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	chr_err("tmp:%d (jeita:%d sm:%d cv:%d en:%d) (sm:%d) en:%d c:%d s:%d ov:%d %d sc:%d %d %d saf_cmd:%d bat_mon:%d %d bpm:%d demo:%d\n",
 		temperature, info->enable_sw_jeita, info->sw_jeita.sm,
 		info->sw_jeita.cv, info->sw_jeita.charging, thermal->sm,
@@ -4516,7 +4516,7 @@ stop_charging:
 		info->vbusov_stat, info->dpdmov_stat, info->sc.disable_charger,
 		info->can_charging, charging, info->safety_timer_cmd,
 		info->enable_vbat_mon, info->batpro_done);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20241010 CR/EKLAMU-202 */
 
 	charger_dev_is_enabled(info->chg1_dev, &chg_dev_chgen);
@@ -5011,7 +5011,7 @@ static int mtk_charger_plug_out(struct mtk_charger *info)
 	charger_dev_set_mivr(info->chg1_dev, info->data.min_charger_voltage);
 	charger_dev_plug_out(info->chg1_dev);
 /*TN Begin modified by hao.jia/809321 20240904 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	info->ext_chr_type = POWER_SUPPLY_TYPE_UNKNOWN;
 	sw_jeita_enter_1A = false;
 	sw_jeita_enter_cv2 = false;
@@ -5024,8 +5024,8 @@ static int mtk_charger_plug_out(struct mtk_charger *info)
 	info->restart_hvdcp_work = false;
 	info->is_hvdcp_detecting = false;
 	charger_dev_do_event(info->chg1_dev, EVENT_DISCHARGE, 0);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	info->start_factory_discharging = false;
 #endif
 /*TN End modified by hao.jia/809321 20240904 CR/EKLAMU-202*/
@@ -5094,7 +5094,7 @@ static int mtk_charger_plug_in(struct mtk_charger *info,
 	charger_dev_plug_in(info->chg1_dev);
 	mtk_charger_force_disable_power_path(info, CHG1_SETTING, false);
 /* TN Begin modified by xinjun.lu/860715 20240809 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	charger_dev_set_eoc_current(info->chg1_dev, info->data.eoc_current); //set cut-off current
 #endif
 /* TN End modified by xinjun.lu/860715 20240809 CR/EKLAMU-202 */
@@ -5152,7 +5152,7 @@ static void charger_send_kpoc_uevent(struct mtk_charger *info)
 }
 
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define IGNORE_PD_HARDRESET_COUNT	5
 #define IGNORE_PD_HARDRESET_INTERVAL_MS	200
 #endif
@@ -5163,7 +5163,7 @@ static void kpoc_power_off_check(struct mtk_charger *info)
 	int vbus = 0;
 	int counter = 0;
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	int i = 0;
 #endif
 /* TN End modified by jirui.li/860702 20241025 CR/EKLAMU-202 */
@@ -5174,7 +5174,7 @@ static void kpoc_power_off_check(struct mtk_charger *info)
 		if (vbus >= 0 && vbus < 2500 && !mtk_is_charger_on(info) &&
 			!info->ta_hardreset) {
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 			/*
 			 * We re-check vbus in 1 second for "anti-shake" when vbus below 2500mv
 			 * in power-off mode, so it can ignore the abnormal shutdown request which
@@ -5210,7 +5210,7 @@ static void kpoc_power_off_check(struct mtk_charger *info)
 			}
 		}
 /* TN Begin modified by jirui.li/860702 20241025 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 out:
 #endif
 /* TN End modified by jirui.li/860702 20241025 CR/EKLAMU-202 */
@@ -5464,7 +5464,7 @@ static char *dump_charger_type(int chg_type, int usb_type)
 	case POWER_SUPPLY_TYPE_USB_DCP:
 		return "std";
 /* TN Begin modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	case POWER_SUPPLY_TYPE_USB_NON_STD:
 		return "Non-std";
 	case POWER_SUPPLY_TYPE_USB_FLOAT:
@@ -5477,7 +5477,7 @@ static char *dump_charger_type(int chg_type, int usb_type)
 		return "QC3+";
 	case POWER_SUPPLY_TYPE_USB_PDC:
 		return "PDC";
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
 	//case POWER_SUPPLY_TYPE_USB_FLOAT:
 	//	return "nonstd";
@@ -5813,7 +5813,7 @@ static int mtk_charger_setup_files(struct platform_device *pdev)
 		goto _out;
 
 /* TN Begin modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	ret = device_create_file(&(pdev->dev), &dev_attr_factory_enable_switch_charger);
 	if (ret)
 		goto _out;
@@ -5825,9 +5825,9 @@ static int mtk_charger_setup_files(struct platform_device *pdev)
 	if (ret)
 		goto _out;
 /* TN End modified by jirui.li/860702 20240722 CR/EKLAMU-620 */
-#endif /* CONFIG_OEM_TINNO_CHARGER && CONFIG_FACTORY_BUILD */
+#endif /* CONFIG_OEM_ONTIM_CHARGER && CONFIG_FACTORY_BUILD */
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	ret = device_create_file(&(pdev->dev), &dev_attr_enable_hiz);
 	if (ret)
 		goto _out;
@@ -5853,7 +5853,7 @@ static int mtk_charger_setup_files(struct platform_device *pdev)
 	if (ret)
 		goto _out;
 /* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-202 */
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
 
 	battery_dir = proc_mkdir("mtk_battery_cmd", NULL);
@@ -6192,7 +6192,7 @@ static int psy_charger_set_property(struct power_supply *psy,
 			val->intval & UNLIMIT_CURRENT_MASK ?
 			-1 : val->intval;
 /* TN Begin modified by xinjun.lu/860715 20240719 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (info->disable_thermal_current_limit) {
 			info->chg_data[idx].thermal_charging_current_limit = -1;
 			g_thermal_charging_current_limit = -1;
@@ -6213,7 +6213,7 @@ static int psy_charger_set_property(struct power_supply *psy,
 		}
 
 /* TN Begin modified by xinjun.lu/860715 20240719 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (info->disable_thermal_current_limit) {
 			info->chg_data[idx].thermal_input_current_limit = -1;
 		}
@@ -6469,12 +6469,12 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->enable_hv_charging = true;
 
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-620 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	info->enable_factory_charging_test = false;
 	info->factory_enable_switch_charger = false;
 	info->factory_enable_pump_charger = false;
 	info->factory_charging_limit_soc = FACTORY_CHARGING_LIMIT_SOC_DEFAULT;
-#endif /* CONFIG_OEM_TINNO_CHARGER && CONFIG_FACTORY_BUILD */
+#endif /* CONFIG_OEM_ONTIM_CHARGER && CONFIG_FACTORY_BUILD */
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-620 */
 	info->psy_desc1.name = "mtk-master-charger";
 	info->psy_desc1.type = POWER_SUPPLY_TYPE_UNKNOWN;
@@ -6628,11 +6628,11 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	sc_init(&info->sc);
 	info->chg_alg_nb.notifier_call = chg_alg_event;
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	info->fast_charging_indicator = PDC_ID | PE5_ID;
 	info->ignore_current_check_time = 0;
 #endif
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	info->start_factory_discharging = false;
 #endif
 /* TN End modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
@@ -6651,7 +6651,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->cmd_pp = -1;
 
 /* TN Begin modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	info->enable_hiz = false;
 	info->enable_charger = true;
 	info->disable_thermal_current_limit = 0;
@@ -6663,7 +6663,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->is_hvdcp_detecting = false;
 	info->restart_hvdcp_work = false;
 	info->aicl_plug_out_current = 0;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240718 CR/EKLAMU-202 */
 
 	/* 8 = KERNEL_POWER_OFF_CHARGING_BOOT */

@@ -123,7 +123,7 @@
 /************************************************************************
  *
  ************************************************************************/
-/* Lamu */
+/* Lagos */
 #define S5KJNSSQ_SENSOR_ID                      0x38EE
 #define SENSOR_DRVNAME_S5KJNSSQ_MIPI_RAW        "s5kjnssq_mipi_raw"
 #define GC08A8_SENSOR_ID                        0x08a8
@@ -138,7 +138,7 @@
 #define SENSOR_DRVNAME_OV08D10_MIPI_RAW         "ov08d10_mipi_raw"
 #define GC05A2_SENSOR_ID                        0x05a2
 #define SENSOR_DRVNAME_GC05A2_MIPI_RAW          "gc05a2_mipi_raw"
-/* Lamu */
+/* Lagos */
 #define HI1339_SENSOR_ID                          0x1339
 #define SENSOR_DRVNAME_HI1339_MIPI_RAW            "hi1339_mipi_raw"
 #define SENSOR_DRVNAME_HI1339SUBTXD_MIPI_RAW      "hi1339subtxd_mipi_raw"

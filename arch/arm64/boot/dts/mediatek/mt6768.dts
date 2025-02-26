@@ -2152,11 +2152,11 @@ transparent_hugepage=never";
 		cldma-infracfg = <&infracfg_ao>;
 	};
 
-/*TINNO BEGIN, Add swtp feature*/
+/*ONTIM BEGIN, Add swtp feature*/
        swtp:swtp {
                 compatible = "mediatek, swtp-eint";
         };
-/*TINNO END, Add swtp feature*/
+/*ONTIM END, Add swtp feature*/
 
 	mddriver:mddriver {
 		compatible = "mediatek,mddriver", "mediatek,mddriver-mt6768";

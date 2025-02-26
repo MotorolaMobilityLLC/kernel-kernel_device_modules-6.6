@@ -159,7 +159,7 @@ const struct mtk_chip_config spi_ctrdata = {
 
 static uint8_t bTouchIsAwake = 0;
 
-/*add by yating.zhu@tinno.com for select fw start*/
+/*add by yating.zhu@ontim.com for select fw start*/
 #if NEED_SELECT_VENDOR
 int touch_max_width = -1;
 int touch_max_height = -1;
@@ -205,7 +205,7 @@ void nvt_set_size_info(int id) {
 	pr_info("%s size:%d*%d, app_firmware: %s, mp_firmware: %s", __func__, touch_max_width, touch_max_height, app_firmware_name, mp_firmware_name);
 }
 #endif
-/*add by yating.zhu@tinno.com for select fw end*/
+/*add by yating.zhu@ontim.com for select fw end*/
 
 /*******************************************************
 Description:
@@ -1600,10 +1600,10 @@ static int32_t nvt_parse_dt(struct device *dev)
 	}
 	/* default spi mode */
 	ts->pin_spi_mode_default = pinctrl_lookup_state(
-				ts->pinctrl, "lamu_spi_mode");
+				ts->pinctrl, "lagos_spi_mode");
 	if (IS_ERR_OR_NULL(ts->pin_spi_mode_default)) {
 		NVT_LOG("Failed to get pinctrl state:%s, ret:%d",
-				"lamu_spi_mode", ret);
+				"lagos_spi_mode", ret);
 		ts->pin_spi_mode_default = NULL;
 
 	} else {

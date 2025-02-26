@@ -688,7 +688,7 @@ int adc_battemp(struct mtk_battery *gm, int res)
 	if (res >= ptable[0].TemperatureR) {
 		tbatt_value = -40;
 /* TN Begin modified by jirui.li/860702 20241007 CR/EKLAMU-4669 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	} else if (res <= ptable[24].TemperatureR) {
 		tbatt_value = 80;
 	} else {
@@ -704,7 +704,7 @@ int adc_battemp(struct mtk_battery *gm, int res)
 		tmp1 = ptable[0].BatteryTemp;
 
 		for (i = 0; i <= 20; i++) {
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20241007 CR/EKLAMU-4669 */
 			if (res >= ptable[i].TemperatureR) {
 				res2 = ptable[i].TemperatureR;
@@ -2839,7 +2839,7 @@ static int reset_set(struct mtk_battery *gm,
 }
 
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_OEM_DEVINFO)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_OEM_DEVINFO)
 static int bat_health_get(struct mtk_battery *gm,
 	struct mtk_battery_sysfs_field_info *attr,
 	int *val)
@@ -2848,7 +2848,7 @@ static int bat_health_get(struct mtk_battery *gm,
 
 	return 0;
 }
-#endif /* CONFIG_OEM_TINNO_CHARGER && CONFIG_OEM_DEVINFO */
+#endif /* CONFIG_OEM_ONTIM_CHARGER && CONFIG_OEM_DEVINFO */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 
 static ssize_t bat_sysfs_store(struct device *dev,
@@ -2857,9 +2857,9 @@ static ssize_t bat_sysfs_store(struct device *dev,
 	struct power_supply *psy;
 	struct mtk_battery *gm;
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	struct mtk_gauge *gauge;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 	struct mtk_battery_sysfs_field_info *battery_attr;
 	int val;
@@ -2871,12 +2871,12 @@ static ssize_t bat_sysfs_store(struct device *dev,
 
 	psy = dev_get_drvdata(dev);
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	gauge = (struct mtk_gauge *)power_supply_get_drvdata(psy);
 	gm = gauge->gm;
 #else
 	gm = (struct mtk_battery *)power_supply_get_drvdata(psy);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 
 	battery_attr = container_of(attr,
@@ -2893,9 +2893,9 @@ static ssize_t bat_sysfs_show(struct device *dev,
 	struct power_supply *psy;
 	struct mtk_battery *gm;
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	struct mtk_gauge *gauge;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 	struct mtk_battery_sysfs_field_info *battery_attr;
 	int val = 0;
@@ -2903,12 +2903,12 @@ static ssize_t bat_sysfs_show(struct device *dev,
 
 	psy = dev_get_drvdata(dev);
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	gauge = (struct mtk_gauge *)power_supply_get_drvdata(psy);
 	gm = gauge->gm;
 #else
 	gm = (struct mtk_battery *)power_supply_get_drvdata(psy);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 
 	battery_attr = container_of(attr,
@@ -2943,9 +2943,9 @@ static struct mtk_battery_sysfs_field_info battery_sysfs_field_tbl[] = {
 	BAT_SYSFS_FIELD_RW(log_level, BAT_PROP_LOG_LEVEL),
 	BAT_SYSFS_FIELD_WO(wakeup_fg, BAT_PROP_WAKEUP_FG_ALGO),
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	BAT_SYSFS_FIELD_RO(bat_health, BAT_PROP_HEALTH),
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 };
 
@@ -2963,22 +2963,22 @@ static void battery_sysfs_init_attrs(void)
 }
 
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 static const struct attribute_group battery_sysfs_attr_group = {
 	.attrs = battery_sysfs_attrs,
 };
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 
 static int battery_sysfs_create_group(struct mtk_battery *gm)
 {
 	battery_sysfs_init_attrs();
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	return sysfs_create_group(&gm->gauge->psy->dev.kobj, &battery_sysfs_attr_group);
 #else
 	return 0;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 }
 

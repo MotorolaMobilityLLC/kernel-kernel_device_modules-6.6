@@ -771,7 +771,7 @@ int tcpci_sink_vbus(
 	struct tcp_notify tcp_noti;
 
 /*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
-#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if 0//IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (!tcpc->sw_chg) {
 		tcpc->sw_chg = get_charger_by_name("primary_chg");
 		if (tcpc->sw_chg)
@@ -793,7 +793,7 @@ int tcpci_sink_vbus(
 	} else {
 		TCPC_ERR("%s, Already Found pump charger:%s\n", __func__, tcpc->cp_chg->props.alias_name);
 	}
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 
 #if IS_ENABLED(CONFIG_USB_POWER_DELIVERY)
@@ -833,7 +833,7 @@ int tcpci_sink_vbus(
 	tcp_noti.vbus_state.type = type;
 
 /*TN Begin modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
-#if 0//IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if 0//IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (tcpc->sw_chg) {
 		if ((mv == 5000 && ma == 0) || type >= TCP_VBUS_CTRL_PD_STANDBY) {
 			charger_dev_enable_hz(tcpc->sw_chg, true);
@@ -849,7 +849,7 @@ int tcpci_sink_vbus(
 			charger_dev_set_input_current(tcpc->sw_chg, 100000);
 		}
 	}
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20241203 CR/EKLAMU-10797*/
 
 	TCPC_DBG("sink_vbus(0x%02X): %d mV, %d mA\n", type, mv, ma);
