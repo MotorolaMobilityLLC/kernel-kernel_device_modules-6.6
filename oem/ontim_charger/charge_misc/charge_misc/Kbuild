@@ -1,0 +1,8 @@
+subdir-ccflags-y += -Wno-unused-but-set-variable
+
+ifdef CONFIG_OEM_ONTIM_CHARGE_MISC
+	ONTIM_CHARGE_MISC_OBJS += charge_misc.o
+endif
+
+obj-$(CONFIG_OEM_ONTIM_CHARGE_MISC) += oem_ontim_charge_misc.o
+oem_ontim_charge_misc-y := $(ONTIM_CHARGE_MISC_OBJS)
