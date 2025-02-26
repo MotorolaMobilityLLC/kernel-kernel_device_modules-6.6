@@ -559,7 +559,7 @@ stop_repeat:
 	if (info->force_cv)
 		data->support_cc = false;
 /* TN Begin modified by xinjun.lu/860715 20241220 CR/EKLAMU-10772 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	dev_info(info->dev, "%s select cap_idx[%d], power limit[%d,%dW] support_meas_cap:%d support_cc:%d force_cv:%d\n",
 				__func__, apdo_idx, data->pwr_lmt, data->pdp, data->support_meas_cap, data->support_cc, info->force_cv);
 #else

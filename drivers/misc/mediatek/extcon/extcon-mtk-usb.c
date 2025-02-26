@@ -29,23 +29,23 @@
 #include "../../../../oem/devinfo/dev_info.h"
 #endif
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 static struct charger_device *primary_chg = NULL;
 #if IS_ENABLED(CONFIG_OEM_CHARGER_PUMP)
 static struct charger_device *primary_dvchg = NULL;
 #endif /* CONFIG_OEM_CHARGER_PUMP */
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240712 CR/EKLAMU-202 */
 
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-834 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define BOOST_VOLTAGE_LIMIT		5200000
 #define BOOST_CURRENT_LIMIT		1875000
 /* TN Begin modified by jirui.li/860702 20240814 CR/EKLAMU-265 */
 static unsigned int cc_role = 0;
 static struct mtk_extcon_info *g_extcon;
 /* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-265 */
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240724 CR/EKLAMU-834 */
 
 #if IS_ENABLED(CONFIG_TCPC_CLASS)
@@ -59,7 +59,7 @@ static const unsigned int usb_extcon_cable[] = {
 };
 
 /* TN Begin modified by xinjun.lu/860715 20240713 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 typedef enum {
 	CC1,
 	CC2,
@@ -133,7 +133,7 @@ static int extcon_create_typec_sysfs(struct device *dev)
 	}
 	return ret;
 }
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by xinjun.lu/860715 20240713 CR/EKLAMU-202 */
 
 static void mtk_usb_extcon_update_role(struct work_struct *work)
@@ -179,7 +179,7 @@ static void mtk_usb_extcon_update_role(struct work_struct *work)
 	}
 
 /* TN Begin modified by jirui.li/860702 20240814 CR/EKLAMU-265 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	/* usb role switch */
 	if (extcon->role_sw) {
 		if (cc_role)
@@ -187,7 +187,7 @@ static void mtk_usb_extcon_update_role(struct work_struct *work)
 		else
 			usb_role_switch_set_role(extcon->role_sw, new_dr);
 	}
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-265 */
 
 	kfree(role);
@@ -316,7 +316,7 @@ fail:
 }
 
 /* TN Begin modified by hao.jia/809321 20240712 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 static int mtk_usb_extcon_set_vbus_v1(struct mtk_extcon_info *extcon, bool is_on)
 {
 	struct device *dev = extcon->dev;
@@ -363,7 +363,7 @@ static int mtk_usb_extcon_set_vbus_v1(struct mtk_extcon_info *extcon, bool is_on
 
 	return 0;
 }
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 
 static int mtk_usb_extcon_set_vbus(struct mtk_extcon_info *extcon,
 							bool is_on)
@@ -602,9 +602,9 @@ static int mtk_extcon_tcpc_notifier(struct notifier_block *nb,
 			mtk_usb_extcon_set_role(extcon, USB_ROLE_NONE);
 		}
 		/* TN Begin modified by xinjun.lu/860715 20240713 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		typec_polarity = noti->typec_state.polarity;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 		/* TN End modified by xinjun.lu/860715 20240713 CR/EKLAMU-202 */
 		break;
 	case TCP_NOTIFY_DR_SWAP:
@@ -929,16 +929,16 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 	if (ret < 0)
 		dev_err(dev, "failed to init tcpc\n");
 /* TN Begin modified by xinjun.lu/860715 20240713 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	extcon_create_typec_sysfs(extcon->dev);
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by xinjun.lu/860715 20240713 CR/EKLAMU-202 */
 #endif
 
 /* TN Begin modified by jirui.li/860702 20240814 CR/EKLAMU-265 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	g_extcon = extcon;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-265 */
 	platform_set_drvdata(pdev, extcon);
 

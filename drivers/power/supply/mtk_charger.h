@@ -13,7 +13,7 @@
 #include <linux/power_supply.h>
 #include "mtk_smartcharging.h"
 /* TN Begin modified by xinjun.lu/860715 20240924 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #include "mtk_battery.h"
 #endif
 /* TN End modified by xinjun.lu/860715 20240924 CR/EKLAMU-202 */
@@ -57,7 +57,7 @@ struct charger_data;
 #define V_CHARGER_MIN 4600000 /* 4.6 V */
 #define VBUS_OVP_VOLTAGE 15000000 /* 15V */
 /* TN Begin modified by xinjun.lu/860715 20240809 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define EOC_CURRENT 335000 /* ua */
 #define PDC_CHARGER_CURRENT			3600000
 #define PDC_CHARGER_INPUT_CURRENT		3000000
@@ -124,7 +124,7 @@ struct charger_data;
 
 #define RESET_BOOT_VOLT_TIME 50
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) || IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) || IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
 #define BATTERY_TEMP_LOW		0
 #define BATTERY_TEMP_HIGH		45
 #endif
@@ -209,7 +209,7 @@ struct battery_thermal_protection_data {
 #define JEITA_TEMP_T0_TO_T1_CV	4040000
 #define JEITA_TEMP_BELOW_T0_CV	4040000
 /* TN Begin modified by jirui.li/860702 20240929 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define TEMP_T4_THRES  60
 #define TEMP_T4_THRES_MINUS_X_DEGREE 57
 #define TEMP_T3_THRES  45
@@ -233,7 +233,7 @@ struct battery_thermal_protection_data {
 #define TEMP_T0_THRES  0
 #define TEMP_T0_THRES_PLUS_X_DEGREE  0
 #define TEMP_NEG_10_THRES 0
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240929 CR/EKLAMU-202 */
 
 /*
@@ -340,7 +340,7 @@ struct charger_custom_data {
 	int min_charger_voltage_2;
 	int max_dmivr_charger_current;
 /* TN Begin modified by xinjun.lu/860715 20240809 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	int pdc_charging_current_limit;
 	int pdc_input_current_limit;
 	int eoc_current;
@@ -728,12 +728,12 @@ struct mtk_charger {
 	int wait_times;
 
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-620 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	bool enable_factory_charging_test;
 	bool factory_enable_switch_charger;
 	bool factory_enable_pump_charger;
 	int factory_charging_limit_soc;
-#endif /* CONFIG_OEM_TINNO_CHARGER && CONFIG_FACTORY_BUILD */
+#endif /* CONFIG_OEM_ONTIM_CHARGER && CONFIG_FACTORY_BUILD */
 /* TN Begin modified by jirui.li/860702 20240724 CR/EKLAMU-620 */
 /* TN Begin modified by xinjun.lu/860715 20240710 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_OEM_HVDCP_ALGO)
@@ -756,7 +756,7 @@ struct mtk_charger {
 /* TN End modified by hao.jia/809321 20240628 CR/EKLAMU-202 */
 
 /* TN Begin modified by hao.jia/809321 20240924 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	bool enable_hiz;
 	bool enable_charger;
 	int disable_thermal_current_limit;
@@ -775,7 +775,7 @@ struct mtk_charger {
 	bool is_hvdcp_detecting;
 	ktime_t hvdcp_boost_done_time;
 	ktime_t hvdcp_plug_in_time;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240924 CR/EKLAMU-202 */
 	//struct pe50_charger_cfg pe50;
 
@@ -785,7 +785,7 @@ struct mtk_charger {
 	struct chg_alg_device *current_alg;
 #endif
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	bool start_factory_discharging;
 #endif
 /* TN End modified by xinjun.lu/860715 20240821 CR/EKLAMU-202 */

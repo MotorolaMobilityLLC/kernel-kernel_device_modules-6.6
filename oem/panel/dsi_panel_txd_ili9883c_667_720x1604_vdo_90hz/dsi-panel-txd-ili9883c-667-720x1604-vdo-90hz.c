@@ -40,8 +40,8 @@
 #include "../../devinfo/dev_info.h"
 #endif
 
-#define TINNO_LCM_OEM_CONFIG
-#if defined(TINNO_LCM_OEM_CONFIG)
+#define ONTIM_LCM_OEM_CONFIG
+#if defined(ONTIM_LCM_OEM_CONFIG)
 int txd_ili_gesture_mode = 0;
 EXPORT_SYMBOL(txd_ili_gesture_mode);
 #endif
@@ -480,7 +480,7 @@ static int txd_unprepare(struct drm_panel *panel)
 	ctx->error = 0;
 	ctx->prepared = false;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	// gesture_mode = fts_lcd_gesture_control();
 	if(txd_ili_gesture_mode && !in_esd_recovery_flg) {
 		pr_info("%s ili9883c Skip Power Control !\n", __func__);
@@ -555,7 +555,7 @@ static int txd_prepare(struct drm_panel *panel)
 	if (ctx->prepared)
 		return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	// gesture_mode = fts_lcd_gesture_control();
 	if(txd_ili_gesture_mode && !in_esd_recovery_flg) {
 		udelay(10000);
@@ -1261,7 +1261,7 @@ static void txd_shutdown(struct mipi_dsi_device *dsi)
 
 	ctx->error = 0;
 	ctx->prepared = false;
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	if(txd_ili_gesture_mode) {
 		pr_info("%s + ! ili9883c gesture on !\n", __func__);
 

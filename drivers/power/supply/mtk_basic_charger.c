@@ -60,14 +60,14 @@
 #include "mtk_charger.h"
 
 /* TN Begin modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
-#include "../../../oem/tinno_charger/tinno_charger.h"
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
+#include "../../../oem/ontim_charger/ontim_charger.h"
 #define RECHARGE_CAPACITY 95
 #define RECHARGE_OVER_TEMP_GAP 5
 #define HVDCP_AICL_CURRENT_STEP 100000
 #define HVDCP_AICL_TARGET_VOLTAGE 6200
 #define HVDCP_AICL_BASE_CURRENT 2000000
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
 
 /*TN Begin modified by hao.jia/809321 20240628 CR/EKLAMU-202 */
@@ -97,7 +97,7 @@ extern int g_thermal_charging_current_limit;
 /*TN End modified by hao.jia/809321 20240628 CR/EKLAMU-202 */
 
 /* TN Begin modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 #define FACTORY_AGAING_SOC_GAP	15
 #endif
 /* TN End modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
@@ -111,7 +111,7 @@ static int _uA_to_mA(int uA)
 }
 
 /* TN Begin modified by xinjun.lu/860715 20241217 CR/EKLAMU-7959 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 static int check_hvdcp_aicl(struct mtk_charger *info)
 {
 	int i = 0;
@@ -223,7 +223,7 @@ static bool is_typec_adapter(struct mtk_charger *info)
 	rp = adapter_dev_get_property(info->adapter_dev[PD], TYPEC_RP_LEVEL);
 	cap_type = adapter_dev_get_property(info->adapter_dev[PD], CAP_TYPE);
 /* TN Begin modified by jirui.li/860702 20240927 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (cap_type == MTK_CAP_TYPE_UNKNOWN &&
 			rp != 500 &&
 			rp != 0 &&
@@ -236,7 +236,7 @@ static bool is_typec_adapter(struct mtk_charger *info)
 			rp != 500 &&
 			info->chr_type != POWER_SUPPLY_TYPE_USB &&
 			info->chr_type != POWER_SUPPLY_TYPE_USB_CDP)
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240927 CR/EKLAMU-202 */
 		return true;
 
@@ -261,7 +261,7 @@ static bool support_fast_charging(struct mtk_charger *info)
 		chg_alg_set_current_limit(alg, &info->setting);
 		state = chg_alg_is_algo_ready(alg);
 /* TN Begin modified by xinjun.lu/860715 20241105 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		chr_err("%s %s ret:%s, prtocol_state:%d\n",
 			__func__, dev_name(&alg->dev),
 			chg_alg_state_to_str(state), info->protocol_state);
@@ -288,7 +288,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 	u32 ichg1_min = 0, aicr1_min = 0;
 	int ret;
 /* TN Begin modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	int uisoc = 0;
 
 	uisoc = get_uisoc(info);
@@ -349,7 +349,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		is_basic = true;
 
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_DCP) {
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (!info->is_hvdcp_detecting) {
 			pdata->input_current_limit =
 				info->data.ac_charger_input_current;
@@ -381,7 +381,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 			info->data.usb_charger_current;
 		is_basic = true;
 /* TN Begin modified by hao.jia/809321 20240823 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_FLOAT || info->chr_type == POWER_SUPPLY_TYPE_USB_NON_STD) {
 		/* Float/Non-std Charger */
 		chr_info("[%s]: for Float/Non-STD mode, set charge current:%d, input current:%d\n",
@@ -402,7 +402,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		is_basic = true;
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_QC3) {
 		/* QC3.0 Charger */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (info->aicl_check) {
 			charger_dev_set_charging_current(info->chg1_dev, info->data.hvdcp_charging_current_limit);
 			info->aicl_final_ic = check_hvdcp_aicl(info);
@@ -417,7 +417,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		pdata->charging_current_limit =
 			info->data.hvdcp_charging_current_limit;
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (info->aicl_final_ic && info->aicl_final_ic < pdata->input_current_limit) {
 			chr_err("[%s]: for QC3 mode, check and set aicl input current:%d\n",
 						__func__, info->aicl_final_ic);
@@ -456,7 +456,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 			pdata->charging_current_limit = 0; // mA
 		}
 #endif /* CONFIG_OEM_TURBO_CHARGER */
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240823 CR/EKLAMU-202 */
 	} else {
 		/*chr_type && usb_type cannot match above, set 500mA*/
@@ -528,14 +528,14 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 			chr_debug("USBIF & STAND_HOST skip current check\n");
 		else {
 /* TN Begin modified by jirui.li/860702 20240904 CR/EKLAMU-834 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				chr_info("[%s] charging_current_limit:%d, temp_charging_current_limit:%d\n",
 						__func__, pdata->charging_current_limit, pdata->temp_charging_current_limit);
 				if (pdata->temp_charging_current_limit < pdata->charging_current_limit) {
 					pdata->charging_current_limit = pdata->temp_charging_current_limit;
 				//	pdata->input_current_limit = pdata->temp_charging_current_limit;
 				}
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240904 CR/EKLAMU-834 */
 		}
 	}
@@ -548,13 +548,13 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 	}
 #endif
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (info->pe50.pres_chrg_step == STEP_FULL_PE50) {
 		pdata->charging_current_limit = 0;
 	}
 #endif
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	if (uisoc >= info->factory_charging_limit_soc) {
 		info->start_factory_discharging = true;
 	} else if (uisoc <= info->factory_charging_limit_soc - FACTORY_AGAING_SOC_GAP) {
@@ -572,7 +572,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 	sc_select_charging_current(info, pdata);
 
 /* TN Begin modified by xinjun.lu/860715 20240719 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (info->disable_thermal_current_limit) {
 		pdata->thermal_charging_current_limit = -1;
 		pdata->thermal_input_current_limit = -1;
@@ -595,7 +595,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 	} else
 		info->setting.charging_current_limit1 = info->sc.sc_ibat;
 /* TN Begin modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	info->setting.charging_current_limit1 = pdata->charging_current_limit;
 #endif
 /* TN End modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
@@ -612,7 +612,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 	} else
 		info->setting.input_current_limit1 = -1;
 /* TN Begin modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	info->setting.input_current_limit1 = pdata->input_current_limit;
 #endif
 /* TN End modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
@@ -673,7 +673,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 	} else
 		info->setting.charging_current_limit2 = info->sc.sc_ibat;
 /* TN Begin modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	info->setting.charging_current_limit2 = pdata2->charging_current_limit;
 #endif
 /* TN End modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
@@ -689,7 +689,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 	} else
 		info->setting.input_current_limit2 = -1;
 /* TN Begin modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		info->setting.input_current_limit2 = pdata2->input_current_limit;
 #endif
 /* TN End modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
@@ -764,7 +764,7 @@ static int do_algorithm(struct mtk_charger *info)
 	int vbat = 0, vbat_cs = 0, ibat_cs = 0;
 	int cs_ir_cmp = 0;
 /* TN Begin modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	int uisoc = 0;
 #endif
 /* TN End modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
@@ -781,7 +781,7 @@ static int do_algorithm(struct mtk_charger *info)
 		}
 	} else
 #endif /* CONFIG_OEM_TURBO_CHARGER */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	{
 		if (info->pe50.pres_chrg_step == STEP_FULL_PE50)
 			chg_done = true;
@@ -792,7 +792,7 @@ static int do_algorithm(struct mtk_charger *info)
 #endif
 /*TN End modified by hao.jia/809321 20240909 CR/EKLAMU-202 */
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	uisoc = get_uisoc(info);
 	if (chg_done && !info->is_chg_done) {
 		info->charge_full_soc_for_over_temp = uisoc;
@@ -1007,7 +1007,7 @@ static int do_algorithm(struct mtk_charger *info)
 			info->current_alg = NULL;
 		}
 #endif
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (!IS_ERR_OR_NULL(alg) && alg->alg_id == PDC_ID && chg_alg_is_algo_running(alg)) {
 			info->ext_chr_type = POWER_SUPPLY_TYPE_USB_PDC;
 		}

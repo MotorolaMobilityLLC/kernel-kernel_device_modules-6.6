@@ -619,10 +619,10 @@ static int cts_pinctl_select(struct device *dev)
 	}
 	/* default spi mode */
 	l_pin_spi_mode_default = pinctrl_lookup_state(
-				l_pinctrl, "lamu_spi_mode");
+				l_pinctrl, "lagos_spi_mode");
 	if (IS_ERR_OR_NULL(l_pin_spi_mode_default)) {
 		cts_warn("Failed to get pinctrl state:%s, ret:%d",
-				"lamu_spi_mode", ret);
+				"lagos_spi_mode", ret);
 
 	} else {
 		ret = pinctrl_select_state(l_pinctrl, l_pin_spi_mode_default);

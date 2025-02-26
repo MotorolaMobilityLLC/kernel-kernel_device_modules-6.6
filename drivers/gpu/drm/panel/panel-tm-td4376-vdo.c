@@ -38,8 +38,8 @@
 #include "../../../../oem/devinfo/dev_info.h"
 #endif
 
-#define TINNO_LCM_OEM_CONFIG
-#if defined(TINNO_LCM_OEM_CONFIG)
+#define ONTIM_LCM_OEM_CONFIG
+#if defined(ONTIM_LCM_OEM_CONFIG)
 int td4376_gesture_mode = -1;
 EXPORT_SYMBOL(td4376_gesture_mode);
 #endif
@@ -318,7 +318,7 @@ static int td4376_unprepare(struct drm_panel *panel)
 	pr_info("%s ennnter +\n", __func__);
 	// return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	if(td4376_gesture_mode) {
 		pr_info("td4376 Skip Power Control !\n");
 		return 0;
@@ -392,7 +392,7 @@ static int td4376_prepare(struct drm_panel *panel)
 	if (ctx->prepared)
 		return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	if(td4376_gesture_mode) {
 		udelay(10000);
 		td4376_panel_init(ctx);

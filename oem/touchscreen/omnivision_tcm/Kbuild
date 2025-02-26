@@ -1,4 +1,4 @@
-ifdef CONFIG_OEM_LAMU_TOUCHSCREEN
+ifdef CONFIG_OEM_LAGOS_TOUCHSCREEN
 	TP_OBJS += omnivision_tcm_core.o
 	TP_OBJS += omnivision_tcm_touch.o
 	TP_OBJS += omnivision_tcm_spi.o
@@ -10,6 +10,6 @@ ifdef CONFIG_OEM_LAMU_TOUCHSCREEN
 	TP_OBJS += omnivision_tcm_diagnostics.o
 endif
 
-obj-$(CONFIG_OEM_LAMU_TOUCHSCREEN) += omnivision_tcm.o
+obj-$(CONFIG_OEM_LAGOS_TOUCHSCREEN) += omnivision_tcm.o
 omnivision_tcm-y := $(TP_OBJS)
 

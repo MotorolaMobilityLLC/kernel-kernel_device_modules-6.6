@@ -137,9 +137,9 @@ enum battery_property {
 	BAT_PROP_LOG_LEVEL,
 	BAT_PROP_WAKEUP_FG_ALGO,
 /*TN Begin modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	BAT_PROP_HEALTH,
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240821 CR/EKLAMU-784*/
 
 };
@@ -189,7 +189,7 @@ struct battery_data {
 	int bat_batt_vol;
 	int bat_batt_temp;
 /* TN Begin modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	struct mutex external_power_changed_lock;
 #endif
 /* TN End modified by xinjun.lu/860715 20241021 CR/EKLAMU-8210 */
@@ -1571,7 +1571,7 @@ extern void mtk_irq_thread_init(struct mtk_battery *gm);
 #define CHARGE_TRACKING_TIME			60
 #define DIFFERENCE_FULLOCV_VTH			1000/* 0.1mV */
 /* TN Begin modified by xinjun.lu/860715 20241120 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define CHARGE_PSEUDO_FULL_LEVEL		9000
 #else
 #define CHARGE_PSEUDO_FULL_LEVEL		8000
@@ -1816,7 +1816,7 @@ static const char * const BatteryId[BATTERY_ID_NUMBER] = {
 #define BATTERY_ID_CHANNEL_NUM	1
 #define BATTERY_PROFILE_ID		0
 /* TN Begin modified by xinjun.lu/860715 20240808 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define TOTAL_BATTERY_NUMBER	6
 #else
 #define TOTAL_BATTERY_NUMBER	4

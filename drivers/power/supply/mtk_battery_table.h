@@ -219,7 +219,7 @@ int g_temperature[MAX_TABLE] = {
 
 #if (BAT_NTC_10 == 1)
 /* TN Begin modified by jirui.li/860702 20240927 CR/EKLAMU-4669 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 struct fg_temp fg_temp_table[25] = {
 		{-40, 195652},
 		{-35, 148171},
@@ -271,7 +271,7 @@ struct fg_temp fg_temp_table[21] = {
 		{55, 3535},
 		{60, 3014}
 };
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by jirui.li/860702 20240927 CR/EKLAMU-4669 */
 #endif
 

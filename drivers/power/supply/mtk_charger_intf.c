@@ -67,9 +67,9 @@
 #include "../../../oem/devinfo/dev_info.h"
 #endif /* CONFIG_OEM_DEVINFO */
 
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
-#include "../../../oem/tinno_charger/tinno_charger.h"
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
+#include "../../../oem/ontim_charger/ontim_charger.h"
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240727 CR/EKLAMU-202 */
 
 int get_uisoc(struct mtk_charger *info)
@@ -126,11 +126,11 @@ int get_battery_voltage(struct mtk_charger *info)
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
 /* TN Begin modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		bat_psy = power_supply_get_by_name("battery");
 #else
 		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
 		info->bat_psy = bat_psy;
 	}
@@ -202,11 +202,11 @@ int get_battery_temperature(struct mtk_charger *info)
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
 /* TN Begin modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		bat_psy = power_supply_get_by_name("battery");
 #else
 		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
 		info->bat_psy = bat_psy;
 	}
@@ -239,11 +239,11 @@ int get_battery_current(struct mtk_charger *info)
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
 /* TN Begin modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		bat_psy = power_supply_get_by_name("battery");
 #else
 		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
 		info->bat_psy = bat_psy;
 	}
@@ -433,7 +433,7 @@ bool is_charger_exist(struct mtk_charger *info)
 }
 
 /* TN Begin modified by hao.jia/809321 20240727 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 int get_ext_charger_type(struct mtk_charger *info)
 {
 	union power_supply_propval prop = {0};
@@ -476,7 +476,7 @@ int get_ext_charger_type(struct mtk_charger *info)
 
 	return info->ext_chr_type;
 }
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240727 CR/EKLAMU-202 */
 
 int get_charger_type(struct mtk_charger *info)
@@ -525,7 +525,7 @@ int get_charger_type(struct mtk_charger *info)
 		prop3.intval);
 
 /* TN Begin modified by hao.jia/809321 20240727 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER) && IS_ENABLED(CONFIG_OEM_DEVINFO)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_OEM_DEVINFO)
 	if (prop2.intval == POWER_SUPPLY_TYPE_USB_DCP) {
 		if (prop3.intval == POWER_SUPPLY_TYPE_USB_FLOAT)
 			prop2.intval = POWER_SUPPLY_TYPE_USB_FLOAT;
@@ -564,7 +564,7 @@ int get_charger_type(struct mtk_charger *info)
 			}
 		}
 	}
-#endif /* CONFIG_OEM_TINNO_CHARGER && CONFIG_OEM_DEVINFO */
+#endif /* CONFIG_OEM_ONTIM_CHARGER && CONFIG_OEM_DEVINFO */
 /* TN End modified by hao.jia/809321 20240727 CR/EKLAMU-202 */
 
 	return prop2.intval;

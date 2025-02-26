@@ -101,7 +101,7 @@ static int ant_det_populate_dt_pinfo(struct platform_device *pdev)
 		return -ENOMEM;
 
 	ant_pdata->gpio =
-		of_get_named_gpio(pdev->dev.of_node, "tinno,ant-det-gpio", 0);
+		of_get_named_gpio(pdev->dev.of_node, "ontim,ant-det-gpio", 0);
 //	ant_pdata->irq = gpio_to_irq(ant_pdata->gpio);
 	pr_err(" ant_det gpio: %d\n", ant_pdata->gpio);
 //	pr_err(" ant_det irq: %d\n", ant_pdata->irq);
@@ -109,7 +109,7 @@ static int ant_det_populate_dt_pinfo(struct platform_device *pdev)
 	pr_err(" ant_det gpio_get_value: %d\n", ret);
 #if 0
 	ant_pdata->gpio = of_get_named_gpio(pdev->dev.of_node,
-						"tinno,lna-en-gpio", 0);
+						"ontim,lna-en-gpio", 0);
 	if (!gpio_is_valid(ant_pdata->gpio)) {
 		pr_err( "ant_det gpio is not valid\n");
 		return -EINVAL;
@@ -307,7 +307,7 @@ static long ant_det_ioctl(struct file *file, unsigned int cmd, unsigned long arg
 }
 */
 static const struct of_device_id ant_det_match_table[] = {
-	{ .compatible = "tinno,ant_det" },
+	{ .compatible = "ontim,ant_det" },
 	{},
 };
 
@@ -341,8 +341,8 @@ static void __exit ant_det_exit(void)
 }
 
 MODULE_LICENSE("GPL v2");
-MODULE_DESCRIPTION("tinno ant det driver");
-MODULE_AUTHOR("q.d@tinno");
+MODULE_DESCRIPTION("ontim ant det driver");
+MODULE_AUTHOR("q.d@ontim");
 
 module_init(ant_det_init);
 module_exit(ant_det_exit);

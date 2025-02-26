@@ -4,8 +4,8 @@ config OEM_PROJECT
 	help
 	  enable oem project config.
 
-config PROJECT_LAMU
-	bool "oem project lamu"
+config PROJECT_LAGOS
+	bool "oem project lagos"
 	default n
 	help
 	  config oem project name.
@@ -43,44 +43,44 @@ config OEM_PANEL
 	help
 	  support oem_panel
 
-config OEM_LAMU_TOUCHSCREEN
+config OEM_LAGOS_TOUCHSCREEN
 	tristate "oem touch"
-	depends on PROJECT_LAMU
+	depends on PROJECT_LAGOS
 	default m
 	help
 	  support oem_touch
 
-config OEM_LAMU_PANEL
+config OEM_LAGOS_PANEL
 	tristate "oem panel"
-	depends on PROJECT_LAMU
+	depends on PROJECT_LAGOS
 	default m
 	help
 	  support oem_panel
 
-config OEM_LAMU_FINGERPRINT
+config OEM_LAGOS_FINGERPRINT
 	tristate "oem fingerprint"
-	depends on PROJECT_LAMU
+	depends on PROJECT_LAGOS
 	default m
 	help
 	  support oem_touch
 
 config SND_SOC_FS1815
 	tristate "oem aduiopa"
-	depends on PROJECT_LAMU
+	depends on PROJECT_LAGOS
 	default n
 	help
 	  support oem aduiopa
 
 config NXP_NFC_I2C
     tristate "oem nxp pn560uk"
-    depends on PROJECT_LAMU
+    depends on PROJECT_LAGOS
     default m
     help
       support oem_nxp_pn560uk
 
 config SND_SOC_AW87XXX
         tristate "SoC Audio for awinic AW87XXX analog PA"
-        depends on PROJECT_LAMU
+        depends on PROJECT_LAGOS
         default m
         help
           support aw87xxx analog aw_audiopa
@@ -89,7 +89,7 @@ source "$(KCONFIG_EXT_PREFIX)/oem/sensors/Kconfig"
 
 config OEM_DRE_MODE
 	tristate "dre mode"
-	depends on PROJECT_LAMU
+	depends on PROJECT_LAGOS
 	default n
 	help
 	  support dre_mode

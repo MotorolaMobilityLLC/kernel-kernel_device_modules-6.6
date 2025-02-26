@@ -47,7 +47,7 @@
 #include <linux/soc/mediatek/mtk_sip_svc.h>
 #include <mt-plat/mtk_blocktag.h>
 // TN Begin modified by yang.chen1/860621 20240717 CR/EKLAMU-1615
-#if IS_ENABLED(CONFIG_PROJECT_LAMU)
+#if IS_ENABLED(CONFIG_PROJECT_LAGOS)
 #include <linux/gpio/consumer.h>
 #include <dev_info.h>
 #endif
@@ -98,7 +98,7 @@ static int msdc_get_gpio_version(void)
 }
 
 // TN Begin modified by yang.chen1/860621 20240717 CR/EKLAMU-1615
-#if IS_ENABLED(CONFIG_PROJECT_LAMU)
+#if IS_ENABLED(CONFIG_PROJECT_LAGOS)
 struct mmc_gpio {
 	struct gpio_desc *ro_gpio;
 	struct gpio_desc *cd_gpio;
@@ -936,7 +936,7 @@ static void msdc_prepare_data(struct msdc_host *host, struct mmc_data *data)
 }
 
 // TN Begin modified by yang.chen1/860621 20240717 CR/EKLAMU-1615
-#if IS_ENABLED(CONFIG_PROJECT_LAMU)
+#if IS_ENABLED(CONFIG_PROJECT_LAGOS)
 static struct gpio_desc *slot_state_gd;
 static int set_slot_state_gd(struct mmc_host *host)
 {
@@ -3494,7 +3494,7 @@ static int msdc_get_cd(struct mmc_host *mmc)
 	} else if (!host->internal_cd) {
 		host->card_inserted = mmc_gpio_get_cd(mmc);
 		// TN Begin modified by yang.chen1/860621 20240717 CR/EKLAMU-1615
-		#if IS_ENABLED(CONFIG_PROJECT_LAMU)
+		#if IS_ENABLED(CONFIG_PROJECT_LAGOS)
 		if (get_slot_state_value() == 1) {
 			#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 			FULL_PRODUCT_DEVICE_INFO(ID_CARDSLOT, "insert");
@@ -4649,7 +4649,7 @@ static int msdc_drv_probe(struct platform_device *pdev)
 	platform_set_drvdata(pdev, mmc);
 
 	// TN Begin modified by yang.chen1/860621 20240717 CR/EKLAMU-1615
-	#if IS_ENABLED(CONFIG_PROJECT_LAMU)
+	#if IS_ENABLED(CONFIG_PROJECT_LAGOS)
 	ret = set_slot_state_gd(mmc);
 	if (!ret)
 		dev_info(host->dev, "Got slot GPIO\n");

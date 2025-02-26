@@ -57,7 +57,7 @@ int pe50_get_log_level(void)
 #define PE50_START_SOC_MAX_GAP		4	/* % */
 #define PE50_WHILE_LOOP_ITERATION_MAX	50
 /* TN Begin modified by xinjun.lu/860715 20240828 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 #define PE50_ENTER_POWER_MIN		25
 #define PE50_SET_CV		4528
 #endif
@@ -948,7 +948,7 @@ static int pe50_set_dvchg_charging(struct pe50_algo_info *info, bool en)
 
 	if (en) {
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		ret = pe50_hal_enable_hz(info->alg, CHG1, true);
 #else
 		ret = pe50_hal_enable_charging(info->alg, CHG1, false);
@@ -959,7 +959,7 @@ static int pe50_set_dvchg_charging(struct pe50_algo_info *info, bool en)
 			return ret;
 		}
 /* TN Begin modified by xinjun.lu/860715 20240912 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		ret = pe50_hal_enable_termination(info->alg, CHG1, false);
 		if (ret < 0) {
 			PE50_ERR("set swchg termination fail(%d)\n", ret);
@@ -973,7 +973,7 @@ static int pe50_set_dvchg_charging(struct pe50_algo_info *info, bool en)
 		return ret;
 	if (!en) {
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		ret = pe50_hal_enable_hz(info->alg, CHG1, false);
 #else
 		ret = pe50_hal_enable_charging(info->alg, CHG1, true);
@@ -1006,7 +1006,7 @@ static int pe50_enable_swchg_charging(struct pe50_algo_info *info, bool en)
 			return ret;
 		}
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		ret = pe50_hal_enable_hz(info->alg, CHG1, false);
 		if (ret < 0) {
 			PE50_ERR("disable swchg hz fail(%d)\n", ret);
@@ -1016,7 +1016,7 @@ static int pe50_enable_swchg_charging(struct pe50_algo_info *info, bool en)
 /* TN End modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
 	} else {
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		ret = pe50_hal_enable_hz(info->alg, CHG1, true);
 		if (ret < 0) {
 			PE50_ERR("set swchg hz fail(%d)\n", ret);
@@ -1159,7 +1159,7 @@ static int pe50_stop(struct pe50_algo_info *info, struct pe50_stop_info *sinfo)
 	alarm_cancel(&data->timer);
 
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	ret = pe50_enable_dvchg_charging(info, PE50_DVCHG_SLAVE, false);
 	if (ret < 0) {
 		PE50_ERR("disable slave dvchg fail(%d)\n", ret);
@@ -1181,7 +1181,7 @@ static int pe50_stop(struct pe50_algo_info *info, struct pe50_stop_info *sinfo)
 			pe50_hal_send_ta_hardreset(info->alg);
 		else if (sinfo->reset_ta)
 /* TN Begin modified by xinjun.lu/860715 20240926 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 			pe50_enable_ta_charging(info, false, 9000,
 						2000);
 #else
@@ -1338,7 +1338,7 @@ static inline int pe50_start(struct pe50_algo_info *info)
 /* =================================================================== */
 
 /* TN Begin modified by xinjun.lu/860715 20240814 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 static int pe50_calculate_rcable_by_swchg(struct pe50_algo_info *info)
 {
 	struct pe50_algo_data *data = info->data;
@@ -1500,7 +1500,7 @@ static int pe50_algo_init_with_ta_cc(struct pe50_algo_info *info)
 	struct pe50_algo_desc *desc = info->desc;
 	struct pe50_ta_auth_data *auth_data = &data->ta_auth_data;
 /* TN Begin modified by xinjun.lu/860715 20240814 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	u32 rcable_retry_level = (data->is_dvchg_exist[PE50_DVCHG_SLAVE] &&
 				  !data->tried_dual_dvchg) ?
 				  desc->rcable_level_dual[PE50_RCABLE_NORMAL] :
@@ -1524,7 +1524,7 @@ static int pe50_algo_init_with_ta_cc(struct pe50_algo_info *info)
 	}
 
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	ret = pe50_hal_enable_hz(info->alg, CHG1, false);
 #else
 	ret = pe50_hal_enable_charging(info->alg, CHG1, true);
@@ -1548,7 +1548,7 @@ static int pe50_algo_init_with_ta_cc(struct pe50_algo_info *info)
 	data->zcv = vbat_avg;
 
 /* TN Begin modified by xinjun.lu/860715 20240814 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	ret = pe50_calculate_rcable_by_swchg(info);
 	if (ret < 0) {
 		PE50_ERR("calculate rcable by swchg fail(%d)\n", ret);
@@ -1664,7 +1664,7 @@ static int pe50_algo_init_with_ta_cv(struct pe50_algo_info *info)
 	struct pe50_algo_desc *desc = info->desc;
 	struct pe50_ta_auth_data *auth_data = &data->ta_auth_data;
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	u32 rcable_retry_level = (data->is_dvchg_exist[PE50_DVCHG_SLAVE] &&
 				  !data->tried_dual_dvchg) ?
 				  desc->rcable_level_dual[PE50_RCABLE_NORMAL] :
@@ -1688,7 +1688,7 @@ static int pe50_algo_init_with_ta_cv(struct pe50_algo_info *info)
 	}
 
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	ret = pe50_hal_enable_hz(info->alg, CHG1, false);
 #else
 	ret = pe50_hal_enable_charging(info->alg, CHG1, true);
@@ -1713,7 +1713,7 @@ static int pe50_algo_init_with_ta_cv(struct pe50_algo_info *info)
 	PE50_INFO("avg(vbat):(%d)\n", vbat_avg);
 
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	ret = pe50_calculate_rcable_by_swchg(info);
 	if (ret < 0) {
 		PE50_ERR("calculate rcable by swchg fail(%d)\n", ret);
@@ -2857,7 +2857,7 @@ static int pe50_algo_cc_cv_with_ta_cv(struct pe50_algo_info *info)
 		goto out;
 	}
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	ret = pe50_get_adc(info, PE50_ADCCHAN_VSYS, &vsys);
 	if (ret < 0) {
 		PE50_ERR("get vsys fail(%d)\n", ret);
@@ -3540,7 +3540,7 @@ static inline int __pe50_plugout_reset(struct pe50_algo_info *info,
 	PE50_DBG("++\n");
 	data->ta_ready = false;
 /* TN Begin modified by xinjun.lu/860715 20240820 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	data->first_plug_in = true;
 #endif
 /* TN End modified by xinjun.lu/860715 20240820 CR/EKLAMU-202 */
@@ -3997,7 +3997,7 @@ static int pe50_is_algo_ready(struct chg_alg_device *alg)
 	ret = ALG_READY;
 
 /* TN Begin modified by xinjun.lu/860715 20240820 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if ((info->data->ta_auth_data.pdp < PE50_ENTER_POWER_MIN
 		&& info->data->ta_auth_data.pdp > 0)
 		|| info->data->ta_auth_data.support_cc) {
@@ -4502,7 +4502,7 @@ static int pe50_probe(struct platform_device *pdev)
 	}
 	chg_alg_dev_set_drvdata(info->alg, info);
 /* TN Begin modified by xinjun.lu/860715 20240820 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	data->first_plug_in = true;
 #endif
 /* TN End modified by xinjun.lu/860715 20240820 CR/EKLAMU-202 */

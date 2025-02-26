@@ -3205,7 +3205,7 @@ static void mtk_battery_daemon_handler(struct mtk_battery *gm, void *nl_data,
 		int is_charger_exist = 0;
 
 /* TN Begin modified by xinjun.lu/860715 20241119 CR/EKLAMU-9710 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		union power_supply_propval online = {0};
 		if (!IS_ERR_OR_NULL(gm->bm->bs_data.chg_psy)) {
 			power_supply_get_property(gm->bm->bs_data.chg_psy, POWER_SUPPLY_PROP_ONLINE, &online);

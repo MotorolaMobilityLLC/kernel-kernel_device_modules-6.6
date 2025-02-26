@@ -285,7 +285,7 @@ int pe50_hal_init_hardware(struct chg_alg_device *alg, const char **support_ta,
 	chg_alg_dev_set_drv_hal_data(alg, hal);
 	hal->dev = info->dev;
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	hal->bat_psy = devm_power_supply_get_by_phandle(hal->dev, "gauge");
 #else
 	hal->bat_psy = power_supply_get_by_name("battery");
@@ -329,7 +329,7 @@ int pe50_hal_enable_hz(struct chg_alg_device *alg, enum chg_idx chgidx, bool en)
 }
 
 /* TN Begin modified by xinjun.lu/860715 20240912 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 int pe50_hal_enable_termination(struct chg_alg_device *alg,
 	enum chg_idx chgidx, bool en)
 {
@@ -536,7 +536,7 @@ int pe50_hal_get_soc(struct chg_alg_device *alg, u32 *soc)
 	struct pe50_hal *hal = chg_alg_dev_get_drv_hal_data(alg);
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	if (IS_ERR_OR_NULL(hal->bat_psy)) {
 		hal->bat_psy = power_supply_get_by_name("battery");
 		if (IS_ERR_OR_NULL(hal->bat_psy)) {
@@ -546,7 +546,7 @@ int pe50_hal_get_soc(struct chg_alg_device *alg, u32 *soc)
 #else
 	if (IS_ERR_OR_NULL(hal->bat_psy))
 		goto out;
-#endif /* CONFIG_OEM_TINNO_CHARGER */
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
 /*TN End modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
 
 	ret = power_supply_get_property(hal->bat_psy,
@@ -594,7 +594,7 @@ int pe50_hal_is_adapter_ready(struct chg_alg_device *alg)
 }
 
 /* TN Begin modified by xinjun.lu/860715 20240828 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 int pe50_hal_set_cv(struct chg_alg_device *alg, enum chg_idx chgidx, u32 mv)
 {
 	int chgtyp = to_chgtyp(chgidx);

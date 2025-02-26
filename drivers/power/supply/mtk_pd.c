@@ -182,7 +182,7 @@ static int _pd_is_algo_ready(struct chg_alg_device *alg)
 		if (ret_value == ALG_READY) {
 			uisoc = pd_hal_get_uisoc(alg);
 /* TN Begin modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 			if (pd->input_current_limit1 != -1 ||
 				pd->charging_current_limit1 != -1 ||
 				pd->input_current_limit2 != -1 ||
@@ -741,7 +741,7 @@ static int pd_sc_set_charger(struct chg_alg_device *alg)
 	mutex_lock(&pd->data_lock);
 	if (pd->charging_current_limit1 != -1) {
 /* TN Begin modified by xinjun.lu/860715 20240718 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (pd->charging_current_limit1 <=
 			pd->sc_charger_current)
 #else
@@ -760,7 +760,7 @@ static int pd_sc_set_charger(struct chg_alg_device *alg)
 
 	if (pd->input_current_limit1 != -1 &&
 /* TN Begin modified by xinjun.lu/860715 20240718 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		pd->input_current_limit1 <=
 #else
 		pd->input_current_limit1 <
@@ -804,7 +804,7 @@ static int pd_sc_set_charger(struct chg_alg_device *alg)
 		}
 	}
 /* TN Begin modified by xinjun.lu/860715 202401008 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	pd_dbg("%s old_cv=%d, new_cv=%d, pd_6pin_en=%d 6pin_re_en=%d charging_current1=%d input_current_limit1=%d\n", __func__,
 		pd->old_cv, pd->cv, pd->pd_6pin_en, pd->stop_6pin_re_en, pd->charging_current1, pd->input_current_limit1);
 #else
@@ -1009,7 +1009,7 @@ static int _pd_start_algo(struct chg_alg_device *alg)
 			else if (ret_value == ALG_READY) {
 				uisoc = pd_hal_get_uisoc(alg);
 /* TN Begin modified by xinjun.lu/860715 20241016 CR/EKLAMU-202 */
-#if !IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if !IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 				if (pd->input_current_limit1 != -1 ||
 					pd->charging_current_limit1 != -1 ||
 					pd->input_current_limit2 != -1 ||

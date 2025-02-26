@@ -521,7 +521,7 @@ static int zeroflash_parse_fw_image(void)
 
 	return 0;
 }
-/*add by yating.zhu@tinno.com for select fw start*/
+/*add by yating.zhu@ontim.com for select fw start*/
 extern int td4160_lcd_id;
 extern int td4376_lcd_id;
 int lcd_id = 0;
@@ -540,7 +540,7 @@ char* omnivision_get_fw_image_name(int id, const char* img_name) {
     pr_info("omnivision_tcm fw name is %s\n",name);
     return name;
 }
-/*add by yating.zhu@tinno.com for select fw end*/
+/*add by yating.zhu@ontim.com for select fw end*/
 
 static int zeroflash_get_fw_image(void)
 {
@@ -551,7 +551,7 @@ static int zeroflash_get_fw_image(void)
 	struct ovt_tcm_hcd *tcm_hcd = zeroflash_hcd->tcm_hcd;
 
 #if USE_OMNIVSION_IMG_FILE
-/*add by yating.zhu@tinno.com for select fw start*/
+/*add by yating.zhu@ontim.com for select fw start*/
 	char fw_image_name[50];
 
 	lcd_id = td4160_lcd_id | td4376_lcd_id;
@@ -561,7 +561,7 @@ static int zeroflash_get_fw_image(void)
 	} else {
 		strcpy(fw_image_name, omnivision_get_fw_image_name(lcd_id, FW_IMAGE_NAME));
 	}
-/*add by yating.zhu@tinno.com for select fw end*/
+/*add by yating.zhu@ontim.com for select fw end*/
 	if (zeroflash_hcd->fw_entry != NULL) {
 		release_firmware(zeroflash_hcd->fw_entry);
 		zeroflash_hcd->fw_entry = NULL;

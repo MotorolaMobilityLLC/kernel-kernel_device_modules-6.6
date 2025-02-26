@@ -1,4 +1,4 @@
-ifdef CONFIG_OEM_LAMU_TOUCHSCREEN
+ifdef CONFIG_OEM_LAGOS_TOUCHSCREEN
 	TP_OBJS += cts_driver.o
 	TP_OBJS += cts_core.o
 	TP_OBJS += cts_sfctrlv2.o
@@ -17,6 +17,6 @@ endif
 
 
 
-obj-$(CONFIG_OEM_LAMU_TOUCHSCREEN) += chipone_tddi.o
+obj-$(CONFIG_OEM_LAGOS_TOUCHSCREEN) += chipone_tddi.o
 chipone_tddi-y := $(TP_OBJS)
 

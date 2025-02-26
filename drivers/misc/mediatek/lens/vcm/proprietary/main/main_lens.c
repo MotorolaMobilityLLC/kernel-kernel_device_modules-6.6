@@ -139,20 +139,20 @@ static enum hrtimer_restart my_timer_func(struct hrtimer *timer)
 
 static int my_timer_init(void)
 {
-	printk("Lamu af Resonance scheme %s enter!\n", __func__);
+	printk("Lagos af Resonance scheme %s enter!\n", __func__);
 	hrtimer_init(&my_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	my_timer.function = my_timer_func;
-	printk("Lamu af Resonance scheme %s exit!\n", __func__);
+	printk("Lagos af Resonance scheme %s exit!\n", __func__);
 	return 0;
 }
 
 static void af_stop_vibrate_work(struct work_struct *work)
 {
 	spin_lock(&vibrate_lock);
-	printk("Lamu af Resonance scheme %s enter!\n", __func__);
+	printk("Lagos af Resonance scheme %s enter!\n", __func__);
 	camaf_power_off();
 	af_noise_start = 0;
-	printk("Lamu af Resonance scheme %s enter!\n", __func__);
+	printk("Lagos af Resonance scheme %s enter!\n", __func__);
 	spin_unlock(&vibrate_lock);
 }
 
@@ -162,7 +162,7 @@ static void af_noise_vibrate_work(struct work_struct *work)
 	int i=0;
 	int step = 1, temp1 = 512;
 
-	printk("Lamu af Resonance scheme %s starting...!\n", __func__);
+	printk("Lagos af Resonance scheme %s starting...!\n", __func__);
 	for(i = 0; i < 200; i++) {
 		if ((temp1 - step) > 400) {
 			step = 20;
@@ -180,7 +180,7 @@ static void af_noise_vibrate_work(struct work_struct *work)
 
 	mdelay(2);
 
-	printk("Lamu af Resonance scheme value : %d\n", AF_NOISE_ELIMINATION_POS);
+	printk("Lagos af Resonance scheme value : %d\n", AF_NOISE_ELIMINATION_POS);
 	s4AF_WriteReg(AF_NOISE_ELIMINATION_POS);
 
 	spin_lock(&vibrate_lock);
@@ -190,7 +190,7 @@ static void af_noise_vibrate_work(struct work_struct *work)
 			ktime_set(1000 / 1000,
 			(1000 % 1000) * 1000000),
 			HRTIMER_MODE_REL);
-	printk("Lamu af Resonance scheme %s stoping...!\n", __func__);
+	printk("Lagos af Resonance scheme %s stoping...!\n", __func__);
 	spin_unlock(&vibrate_lock);
 }
 
@@ -222,7 +222,7 @@ static int s4AF_WriteReg(u16 a_u2Data)
 static ssize_t af_noise_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
-	LOG_INF("Lamu af Resonance scheme show\n");
+	LOG_INF("Lagos af Resonance scheme show\n");
 	return scnprintf(buf, PAGE_SIZE,"0->off : 1->on\n");
 }
 
@@ -230,12 +230,12 @@ static ssize_t af_noise_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t size)
 {
 	int temp;
-	LOG_INF("Lamu af Resonance scheme store\n");
+	LOG_INF("Lagos af Resonance scheme store\n");
 
 	g_VibeInfoCnt = 11;
 	temp = simple_strtol(buf, NULL, 10);//char to int
 	if(temp == 0) {
-		LOG_INF("Lamu af Resonance scheme disable\n");
+		LOG_INF("Lagos af Resonance scheme disable\n");
 		spin_lock(&g_AF_SpinLock);
 		if (g_s4AF_Opened) {
 			spin_unlock(&g_AF_SpinLock);
@@ -248,7 +248,7 @@ static ssize_t af_noise_store(struct device *dev,
 		if(af_noise_start != 0x00) return size;
 		//camaf_power_off();
 	} else if ((temp == 1) || (temp == 2)) {
-		LOG_INF("Lamu af Resonance scheme enable\n");
+		LOG_INF("Lagos af Resonance scheme enable\n");
 		spin_lock(&g_AF_SpinLock);
 		if (g_s4AF_Opened) {
 			spin_unlock(&g_AF_SpinLock);
@@ -266,9 +266,9 @@ static ssize_t af_noise_store(struct device *dev,
 		af_noise_start = 0x55;
 		schedule_work(&vibrate_work);
 	} else {
-		LOG_INF("Lamu af Resonance scheme val is unknow\n");
+		LOG_INF("Lagos af Resonance scheme val is unknow\n");
 	}
-	LOG_INF("Lamu af Resonance scheme store...finish...\n");
+	LOG_INF("Lagos af Resonance scheme store...finish...\n");
 	return size;
 }
 static DEVICE_ATTR_RW(af_noise);

@@ -196,7 +196,7 @@ struct pe50_algo_data {
 	int pe50_max_ibat;
 	int pe50_therm_vol_thres;
 #endif
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 	bool first_plug_in;
 #endif
 /* TN End modified by xinjun.lu/860715 20240820 CR/EKLAMU-202 */
@@ -312,7 +312,7 @@ extern int pe50_hal_enable_chip(struct chg_alg_device *alg, enum chg_idx chgidx,
 extern int pe50_hal_enable_hz(struct chg_alg_device *alg, enum chg_idx chgidx,
 			      bool en);
 /* TN Begin modified by xinjun.lu/860715 20240912 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 extern int pe50_hal_enable_termination(struct chg_alg_device *alg, enum chg_idx chgidx,
 			      bool en);
 #endif
@@ -335,7 +335,7 @@ extern int pe50_hal_set_vbusovp_alarm(struct chg_alg_device *alg,
 extern int pe50_hal_reset_vbusovp_alarm(struct chg_alg_device *alg,
 					enum chg_idx chgidx);
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 extern int pe50_hal_enable_adc(struct chg_alg_device *alg, enum chg_idx chgidx, bool en);
 #endif
 /* TN End modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
@@ -344,7 +344,7 @@ extern int pe50_hal_get_adc(struct chg_alg_device *alg, enum chg_idx chgidx,
 extern int pe50_hal_get_soc(struct chg_alg_device *alg, u32 *soc);
 extern int pe50_hal_is_adapter_ready(struct chg_alg_device *alg);
 /* TN Begin modified by xinjun.lu/860715 20240828 CR/EKLAMU-202 */
-#if IS_ENABLED(CONFIG_OEM_TINNO_CHARGER)
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 extern int pe50_hal_set_cv(struct chg_alg_device *alg, enum chg_idx chgidx, u32 mv);
 #endif
 /* TN End modified by xinjun.lu/860715 20240828 CR/EKLAMU-202 */

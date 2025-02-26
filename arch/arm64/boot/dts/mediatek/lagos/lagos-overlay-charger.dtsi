@@ -125,7 +125,7 @@
 };
 
 &turbo_charger {
-	compatible = "tinno,turbo_charger";
+	compatible = "ontim,turbo_charger";
 	status = "okay";
 	gauge = <&mtk_gauge>;
 

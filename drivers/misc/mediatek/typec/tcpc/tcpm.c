@@ -17,7 +17,7 @@
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
 #if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
-#include "../../../../../oem/tinno_charger/typec/aw35615/platform_helpers.h"
+#include "../../../../../oem/ontim_charger/typec/aw35615/platform_helpers.h"
 static struct aw_tcpm_ops_ptr *aw_tcpm_ops;
 void tcpm_set_aw_pps_ops(struct aw_tcpm_ops_ptr *pps_ops)
 {

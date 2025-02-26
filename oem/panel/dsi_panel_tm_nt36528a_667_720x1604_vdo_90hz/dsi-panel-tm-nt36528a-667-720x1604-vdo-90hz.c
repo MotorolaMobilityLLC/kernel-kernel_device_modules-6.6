@@ -40,8 +40,8 @@
 #include "../../devinfo/dev_info.h"
 #endif
 
-#define TINNO_LCM_OEM_CONFIG
-#if defined(TINNO_LCM_OEM_CONFIG)
+#define ONTIM_LCM_OEM_CONFIG
+#if defined(ONTIM_LCM_OEM_CONFIG)
 int nvt_gesture_mode = 0;
 EXPORT_SYMBOL(nvt_gesture_mode);
 #endif
@@ -306,7 +306,7 @@ static int tianma_unprepare(struct drm_panel *panel)
 	ctx->error = 0;
 	ctx->prepared = false;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	//gesture_mode = fts_lcd_gesture_control();
 	if(nvt_gesture_mode && !in_esd_recovery_flg) {
 		pr_info("nt36528a Skip Power Control !\n");
@@ -380,7 +380,7 @@ static int tianma_prepare(struct drm_panel *panel)
 	if (ctx->prepared)
 		return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	//gesture_mode = fts_lcd_gesture_control();
 	if(nvt_gesture_mode && !in_esd_recovery_flg) {
 		udelay(10000);

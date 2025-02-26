@@ -38,8 +38,8 @@
 #include <dev_info.h>
 #endif*/
 
-#define TINNO_LCM_OEM_CONFIG
-#if defined(TINNO_LCM_OEM_CONFIG)
+#define ONTIM_LCM_OEM_CONFIG
+#if defined(ONTIM_LCM_OEM_CONFIG)
 #include <ilitek_v3.h>
 int gesture_mode = -1;
 #endif
@@ -242,7 +242,7 @@ static void ili_panel_init(struct ili *ctx)
 	udelay(10 * 1000);
 	devm_gpiod_put(ctx->dev, ctx->reset_gpio);
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	if (tp_probe_finshed)
 		ili_resume_by_ddi();
 #endif
@@ -298,7 +298,7 @@ static int ili_unprepare(struct drm_panel *panel)
 	ctx->error = 0;
 	ctx->prepared = false;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	gesture_mode = ili_lcd_gesture_control();
 	if(gesture_mode) {
 		pr_info("%s ili9883c Skip Power Control !\n", __func__);
@@ -373,7 +373,7 @@ static int ili_prepare(struct drm_panel *panel)
 	if (ctx->prepared)
 		return 0;
 
-#ifdef TINNO_LCM_OEM_CONFIG
+#ifdef ONTIM_LCM_OEM_CONFIG
 	gesture_mode = ili_lcd_gesture_control();
 	if(gesture_mode) {
 		udelay(10000);
