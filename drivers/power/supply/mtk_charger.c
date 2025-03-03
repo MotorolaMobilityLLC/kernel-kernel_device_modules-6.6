@@ -7217,6 +7217,10 @@ int notify_adapter_event(struct notifier_block *notifier,
 					pinfo->power_path_en = false;
 				}
 				pinfo->en_power_path = false;
+			} else {
+				if (!pinfo->mmi.adaptive_charging_disable_ichg && !pinfo->mmi.demo_discharging)
+					mtk_charger_force_disable_power_path(pinfo, CHG1_SETTING, false);
+				pinfo->en_power_path = true;
 			}
 			chr_err("mtk get sink vbus ma = %d, pp= %d\n", *(int *)val,
 			pinfo->power_path_en);
