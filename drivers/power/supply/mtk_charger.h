@@ -491,6 +491,7 @@ struct mmi_params {
 	unsigned int		active_fast_alg;
 	bool			enable_mux;
 	struct			mmi_mux_chan mux_channel;
+	struct			mmi_mux_chan chan_temp;
 	int			wls_switch_en;
 	int			wls_boost_en;
 	int			switch_enn_en;
