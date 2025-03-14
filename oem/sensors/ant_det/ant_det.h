@@ -11,6 +11,7 @@
 
 struct ant_det_data {
     int gpio;
+    int gpio1;
     int irq;
     struct delayed_work det_work;
     struct input_dev *input;
