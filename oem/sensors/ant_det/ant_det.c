@@ -107,14 +107,14 @@ static int ant_det_populate_dt_pinfo(struct platform_device *pdev)
 //	pr_err(" ant_det irq: %d\n", ant_pdata->irq);
 	ret = gpio_get_value(ant_pdata->gpio);
 	pr_err(" ant_det gpio_get_value: %d\n", ret);
-#if 0
-	ant_pdata->gpio = of_get_named_gpio(pdev->dev.of_node,
+#if 1
+	ant_pdata->gpio1 = of_get_named_gpio(pdev->dev.of_node,
 						"ontim,lna-en-gpio", 0);
-	if (!gpio_is_valid(ant_pdata->gpio)) {
-		pr_err( "ant_det gpio is not valid\n");
+	if (!gpio_is_valid(ant_pdata->gpio1)) {
+		pr_err( "ant_det gpio1 is not valid\n");
 		return -EINVAL;
 	} else
-		pr_err("ant_det gpio= %d", ant_pdata->gpio);
+		pr_err("ant_det gpio1= %d", ant_pdata->gpio1);
 #endif
 
 	return 0;
@@ -123,11 +123,14 @@ static int ant_det_populate_dt_pinfo(struct platform_device *pdev)
 static ssize_t gpio_level_show(const struct class *class,
 			       const struct class_attribute *attr, char *buf)
 {
-	int ret;
+	int ret, ret1;
 
 	ret = gpio_get_value(ant_pdata->gpio);
 	pr_info("get gpio level: %d\n", ret);
-	return sprintf(buf, "%d\n", ret);
+
+	ret1 = gpio_get_value(ant_pdata->gpio1);
+        pr_info("get gpio1 level: %d\n", ret1);
+	return sprintf(buf, "%d,%d\n", ret, ret1);
 	//return 0;
 }
 
