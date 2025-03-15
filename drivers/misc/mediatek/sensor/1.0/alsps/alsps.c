@@ -5,6 +5,7 @@
 
 #define pr_fmt(fmt) "<ALS/PS> " fmt
 
+#include <linux/gpio.h>
 #include "inc/alsps.h"
 #include "inc/aal_control.h"
 struct alsps_context *alsps_context_obj /* = NULL*/;
@@ -925,6 +926,9 @@ static int als_ps_probe(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 	pltfm_dev = pdev;
+
+	gpio_set_value( 665, 1);//gpio153512
+
 	return 0;
 }
 
