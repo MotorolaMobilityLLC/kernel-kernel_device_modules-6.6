@@ -2240,7 +2240,6 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/tinno_charger/typec/sc2150/sc2150.ko")
         mgk_64_device_modules.append("oem/tinno_charger/typec/cps8851/cps8851.ko")
         mgk_64_device_modules.append("oem/tinno_charger/typec/aw35615/aw35615.ko")
-        mgk_64_device_modules.append("oem/audiopa/fs1815/snd-soc-fs1815.ko")
         mgk_64_device_modules.append("oem/tinno_charger/qc_logic/z350/z350.ko")
         mgk_64_device_modules.append("oem/tinno_charger/qc_logic/wt6670f/wt6670f.ko")
         mgk_64_device_modules.append("oem/tinno_charger/charger_pump/cps2011s/cps2011s.ko")
@@ -2251,7 +2250,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/sensors/hx9031/hx9031_sar.ko")
         mgk_64_device_modules.append("oem/nfc/nxppn560/pn553_i2c.ko")
         mgk_64_device_modules.append("oem/sensors/ant_det/oem_antdet.ko")
-        mgk_64_device_modules.append("oem/audiopa_aw/snd-soc-aw87xxx.ko")
+        mgk_64_device_modules.append("oem/audio/aw87564/snd-soc-aw87xxx.ko")
         mgk_64_device_modules.append("oem/tinno_dre_mode/oem_dre_mode.ko")
 
     if "lagos_overlay.config" in DEFCONFIG_OVERLAYS:
@@ -2277,7 +2276,6 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/ontim_charger/typec/sc2150/sc2150.ko")
         mgk_64_device_modules.append("oem/ontim_charger/typec/cps8851/cps8851.ko")
         mgk_64_device_modules.append("oem/ontim_charger/typec/aw35615/aw35615.ko")
-        mgk_64_device_modules.append("oem/audiopa/fs1815/snd-soc-fs1815.ko")
         mgk_64_device_modules.append("oem/ontim_charger/qc_logic/z350/z350.ko")
         mgk_64_device_modules.append("oem/ontim_charger/qc_logic/wt6670f/wt6670f.ko")
         mgk_64_device_modules.append("oem/ontim_charger/charger_pump/cps2011s/cps2011s.ko")
@@ -2288,7 +2286,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/sensors/hx9031/hx9031_sar.ko")
         mgk_64_device_modules.append("oem/nfc/nxppn560/pn553_i2c.ko")
         mgk_64_device_modules.append("oem/sensors/ant_det/oem_antdet.ko")
-        mgk_64_device_modules.append("oem/audiopa_aw/snd-soc-aw87xxx.ko")
+        mgk_64_device_modules.append("oem/audio/aw87564/snd-soc-aw87xxx.ko")
         mgk_64_device_modules.append("oem/ontim_dre_mode/oem_dre_mode.ko")
 
 

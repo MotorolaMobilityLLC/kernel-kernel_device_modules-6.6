@@ -2,7 +2,7 @@
 /*
  * aw87xxx.c  aw87xxx pa module
  *
- * Copyright (c) 2021 AWINIC Technology CO., LTD
+ * Copyright (c) 2024 AWINIC Technology CO., LTD
  *
  * Author: Barry <zhaozhongbo@awinic.com>
  *
@@ -12,7 +12,6 @@
  * option) any later version.
  *
  */
-
 #include <linux/i2c.h>
 #include <sound/pcm.h>
 #include <sound/pcm_params.h>
@@ -58,7 +57,7 @@
  * aw87xxx marco
  ******************************************************************/
 #define AW87XXX_I2C_NAME	"aw87xxx_pa"
-#define AW87XXX_DRIVER_VERSION	"v2.14.0"
+#define AW87XXX_DRIVER_VERSION	"v4.0.0"
 #define AW87XXX_FW_BIN_NAME	"aw87xxx_acf.bin"
 
 /*************************************************************************
@@ -113,9 +112,8 @@ static void aw87xxx_update_voltage_max(struct aw87xxx *aw87xxx,
 
 	for (i = 0; i < data_container->len; i = i + 2) {
 		if (data_container->data[i] == vol_desc->addr) {
-			vol_desc->vol_max = data_container->data[i + 1];
-			AW_DEV_LOGD(aw87xxx->dev, "get voltage max = 0x%02x",
-			data_container->data[i + 1]);
+			vol_desc->vol_max = (data_container->data[i + 1] & (~vol_desc->mask)) >> vol_desc->start;
+			AW_DEV_LOGD(aw87xxx->dev, "get voltage max = 0x%02x", vol_desc->vol_max);
 			return;
 		}
 	}
@@ -371,15 +369,15 @@ int aw87xxx_set_boost_voltage(int dev_index, int status)
 			if (status == AW_VOLTAGE_HIGH) {
 				AW_DEV_LOGI(aw87xxx->dev, "set reg voltage max: 0x%02x = 0x%02x",
 					vol_desc->addr, vol_desc->vol_max);
-				ret = aw87xxx_dev_i2c_write_byte(&aw87xxx->aw_dev,
-					vol_desc->addr, vol_desc->vol_max);
+				ret = aw87xxx_dev_i2c_write_bits(&aw87xxx->aw_dev,
+					vol_desc->addr, vol_desc->mask, vol_desc->vol_max << vol_desc->start);
 				if (ret < 0)
 					return ret;
 			} else if (status == AW_VOLTAGE_LOW) {
 				AW_DEV_LOGI(aw87xxx->dev, "set reg voltage min: 0x%02x = 0x%02x",
 					vol_desc->addr, vol_desc->vol_min);
-				ret = aw87xxx_dev_i2c_write_byte(&aw87xxx->aw_dev,
-					vol_desc->addr, vol_desc->vol_min);
+				ret = aw87xxx_dev_i2c_write_bits(&aw87xxx->aw_dev,
+					vol_desc->addr, vol_desc->mask, vol_desc->vol_min << vol_desc->start);
 				if (ret < 0)
 					return ret;
 			} else {
@@ -427,6 +425,7 @@ int aw87xxx_get_boost_voltage(int dev_index, int *status)
 				if (ret < 0)
 					return ret;
 
+			reg_voltage_val = (reg_voltage_val & (~vol_desc->mask)) >> vol_desc->start;
 			if (reg_voltage_val ==  vol_desc->vol_max) {
 				*status = AW_VOLTAGE_HIGH;
 			} else if (reg_voltage_val ==  vol_desc->vol_min) {
@@ -712,7 +711,6 @@ static int aw87xxx_profile_switch_get(struct snd_kcontrol *kcontrol,
 			struct snd_ctl_elem_value *ucontrol)
 {
 	int index = 0;
-	char *profile;
 	struct aw87xxx *aw87xxx = (struct aw87xxx *)kcontrol->private_value;
 
 	if (aw87xxx == NULL) {
@@ -725,7 +723,6 @@ static int aw87xxx_profile_switch_get(struct snd_kcontrol *kcontrol,
 		return -EINVAL;
 	}
 
-	profile = aw87xxx->current_profile;
 	AW_DEV_LOGI(aw87xxx->dev, "current profile:[%s]",
 		aw87xxx->current_profile);
 
@@ -1280,9 +1277,7 @@ static ssize_t reg_show(struct device *dev,
 	struct aw_device *aw_dev = &aw87xxx->aw_dev;
 
 	mutex_lock(&aw87xxx->reg_lock);
-	for (i = 0; i < aw_dev->reg_max_addr; i++) {
-		if (!(aw_dev->reg_access[i] & AW_DEV_REG_RD_ACCESS))
-			continue;
+	for (i = 0; i <= aw_dev->reg_max_addr; i++) {
 		ret = aw87xxx_dev_i2c_read_byte(&aw87xxx->aw_dev, i, &reg_val);
 		if (ret < 0) {
 			len += snprintf(buf + len, PAGE_SIZE - len,
@@ -1310,7 +1305,7 @@ static ssize_t reg_store(struct device *dev,
 
 	mutex_lock(&aw87xxx->reg_lock);
 	if (sscanf(buf, "0x%x 0x%x", &databuf[0], &databuf[1]) == 2) {
-		if (databuf[0] >= aw87xxx->aw_dev.reg_max_addr) {
+		if (databuf[0] > aw87xxx->aw_dev.reg_max_addr) {
 			AW_DEV_LOGE(aw87xxx->dev, "set reg[0x%x] error,is out of reg_addr_max[0x%x]",
 				databuf[0], aw87xxx->aw_dev.reg_max_addr);
 			mutex_unlock(&aw87xxx->reg_lock);
@@ -1738,6 +1733,8 @@ static int aw87xxx_dtsi_parse(struct aw87xxx *aw87xxx,
 				AW_DEV_LOGE(aw87xxx->dev, "reset request failed");
 				return ret;
 			}
+
+			gpio_free(aw87xxx->aw_dev.rst_gpio);
 		}
 	}
 
@@ -1776,7 +1773,6 @@ static struct aw87xxx *aw87xxx_malloc_init(struct i2c_client *client)
 	aw87xxx->aw_dev.i2c_addr = client->addr;
 	aw87xxx->aw_dev.i2c = client;
 	aw87xxx->aw_dev.hwen_status = false;
-	aw87xxx->aw_dev.reg_access = NULL;
 	aw87xxx->aw_dev.hwen_status = AW_DEV_HWEN_INVALID;
 	aw87xxx->off_bin_status = AW87XXX_NO_OFF_BIN;
 	aw87xxx->codec = NULL;
@@ -1788,7 +1784,32 @@ static struct aw87xxx *aw87xxx_malloc_init(struct i2c_client *client)
 	return aw87xxx;
 }
 
+static void aw87xxx_check_rst(struct aw87xxx *new_dev)
+{
+	struct list_head *pos = NULL;
+	struct aw87xxx *aw87xxx = NULL;
+	bool host_checked = false;
+
+	list_for_each(pos, &g_aw87xxx_list) {
+		aw87xxx = list_entry(pos, struct aw87xxx, list);
+		if (aw87xxx->aw_dev.rst_gpio == new_dev->aw_dev.rst_gpio) {
+			if (!host_checked) {
+				host_checked = true;
+				new_dev->aw_dev.power_on_disabled = true;
+			} else {
+				aw87xxx->aw_dev.power_off_disabled = true;
+			}
+
+			aw87xxx->aw_dev.power_off_disabled = true;
+		}
+	}
+}
+
+#ifdef AW_KERNEL_VER_OVER_6_6_0
 static int aw87xxx_i2c_probe(struct i2c_client *client)
+#else
+static int aw87xxx_i2c_probe(struct i2c_client *client, const struct i2c_device_id *id)
+#endif
 {
 	struct device_node *dev_node = client->dev.of_node;
 	struct aw87xxx *aw87xxx = NULL;
@@ -1846,6 +1867,7 @@ static int aw87xxx_i2c_probe(struct i2c_client *client)
 	/*add device to total list */
 	mutex_lock(&g_aw87xxx_mutex_lock);
 	g_aw87xxx_dev_cnt++;
+	aw87xxx_check_rst(aw87xxx);
 	list_add(&aw87xxx->list, &g_aw87xxx_list);
 	mutex_unlock(&g_aw87xxx_mutex_lock);
 

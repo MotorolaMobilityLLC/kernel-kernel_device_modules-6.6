@@ -1,7 +1,8 @@
-/* SPDX-License-Identifier: GPL-2.0
+// SPDX-License-Identifier: GPL-2.0
+/*
  * aw87xxx_dsp.h
  *
- * Copyright (c) 2021 AWINIC Technology CO., LTD
+ * Copyright (c) 2024 AWINIC Technology CO., LTD
  *
  * Author: Barry <zhaozhongbo@awinic.com>
  *
@@ -9,15 +10,12 @@
  * under  the terms of  the GNU General  Public License as published by the
  * Free Software Foundation;  either version 2 of the  License, or (at your
  * option) any later version.
+ *
  */
-
 #ifndef __AW87XXX_DSP_H__
 #define __AW87XXX_DSP_H__
 
 #include "aw87xxx_device.h"
-
-/*#define AW_MTK_OPEN_DSP_PLATFORM*/
-/*#define AW_QCOM_OPEN_DSP_PLATFORM*/
 
 /*Note: The pord_ID is configured according to different platforms*/
 #define AW_DSP_SLEEP_TIME	(10)
