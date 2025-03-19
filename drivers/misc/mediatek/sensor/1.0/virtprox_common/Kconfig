@@ -1,8 +1,0 @@
-
-config VIRTPROX_COMMON
-	bool "virtprox_common for package"
-	help
-	  It support virtprox_common .
-	  If this option is set,
-	  it will support
-	  virtprox_common.
