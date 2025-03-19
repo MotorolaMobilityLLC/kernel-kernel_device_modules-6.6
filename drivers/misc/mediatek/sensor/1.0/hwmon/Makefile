@@ -1,3 +1,6 @@
+ifeq ($(CONFIG_VIRTPROX_COMMON), y)
+ccflags-y += -DCONFIG_VIRTPROX_COMMON
+endif
 
 ifneq ($CONFIG_MTK_SENSOR_SUPPORT), n)
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/sensor/1.0/hwmon/include

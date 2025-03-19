@@ -55,6 +55,9 @@ struct alspshub_ipi_data {
 	bool als_android_enable;
 	bool ps_android_enable;
 	struct wakeup_source *ps_wake_lock;
+	struct work_struct prox_notify_work;
+	struct notifier_block prox_notif;
+	int prox_state;
 };
 
 static struct alspshub_ipi_data *obj_ipi_data;
@@ -98,6 +101,51 @@ extern int rearals_factory_get_enable(void);
 extern int rearals_factory_get_data(int32_t sensor_data[3]);
 /* -20240617 wnn add mtk sensor 1.0 flicker support end */
 
+extern int prox_register_notifier(struct notifier_block *nb);
+extern int prox_unregister_notifier(struct notifier_block *nb);
+extern int virtprox_enable(int enable);
+
+static void prox_notify_callback_work(struct work_struct *work)
+{
+        struct alspshub_ipi_data *p_prox = container_of(work, struct alspshub_ipi_data, prox_notify_work);
+
+        pr_err("prox_notify_callback_work enter\n");
+
+	if(READ_ONCE(p_prox->ps_android_enable) == true) {
+                __pm_wakeup_event(p_prox->ps_wake_lock, msecs_to_jiffies(100));
+        	ps_report_interrupt_data(p_prox->prox_state);
+	}
+}
+
+static int prox_notify_callback(struct notifier_block *self,
+                unsigned long event, void *p)
+{
+        struct alspshub_ipi_data *p_prox = container_of(self, struct alspshub_ipi_data, prox_notif);
+
+        if (p_prox->prox_state == event) {
+                //pr_err("tp prox state not change\n");
+                return 0;
+        }
+        p_prox->prox_state = event;
+        schedule_work(&p_prox->prox_notify_work);
+
+        return 0;
+}
+
+static int prox_notify_init(struct alspshub_ipi_data *p_prox)
+{
+        int ret = 0;
+
+        INIT_WORK(&p_prox->prox_notify_work, prox_notify_callback_work);
+        p_prox->prox_notif.notifier_call = (notifier_fn_t)prox_notify_callback;
+        ret = prox_register_notifier(&p_prox->prox_notif);
+        if (ret) {
+                pr_err("Unable to register prox_notifier: %d\n", ret);
+                return -1;
+        }
+        p_prox->prox_state = -1;
+        return 0;
+}
 long alspshub_read_ps(u8 *ps)
 {
 	long res;
@@ -1062,7 +1110,11 @@ static int ps_enable_nodata(int en)
 		WRITE_ONCE(obj->ps_android_enable, true);
 	else
 		WRITE_ONCE(obj->ps_android_enable, false);
+#ifdef CONFIG_VIRTPROX_COMMON
+	res = virtprox_enable(en);
+#else
 	res = sensor_enable_to_hub(ID_PROXIMITY, en);
+#endif
 	if (res < 0) {
 		pr_err("als_enable_nodata is failed!!\n");
 		return -1;
@@ -1317,11 +1369,17 @@ static int alspshub_probe(struct platform_device *pdev)
 		goto exit_create_attr_failed;
 	}
 
+	err = prox_notify_init(obj);
+        if (err < 0) {
+                pr_err("error creating prox supply notify\n");
+                goto free_prox_notify;
+        }
 
 	alspshub_init_flag = 0;
 	pr_debug("%s: OK\n", __func__);
 	return 0;
 
+free_prox_notify:
 exit_create_attr_failed:
 	alspshub_delete_attr(&(alspshub_init_info.platform_diver_addr->driver));
 exit_kfree:
@@ -1340,6 +1398,8 @@ static int alspshub_remove(struct platform_device *pdev)
 			alspshub_init_info.platform_diver_addr;
 	struct alspshub_ipi_data *obj = obj_ipi_data;
 
+	if (obj)
+                prox_unregister_notifier(&obj->prox_notif);
 	if (obj)
 		wakeup_source_unregister(obj->ps_wake_lock);
 	err = alspshub_delete_attr(&paddr->driver);

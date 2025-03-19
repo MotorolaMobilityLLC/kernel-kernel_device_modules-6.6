@@ -715,6 +715,12 @@ void ilitek_plat_sleep_init(void)
 #endif
 }
 #endif/*SPRD_SYSFS_SUSPEND_RESUME*/
+extern void register_virtprox_enable_request(int (*enable_func)(int));
+int prox_enable(int enable)
+{
+	ILI_ERR("prox_enable = %d in tp\n", enable);
+	return 0;
+}
 
 static int ilitek_plat_probe(void)
 {
@@ -775,6 +781,7 @@ static int ilitek_plat_probe(void)
 #endif
 	ILI_INFO("ILITEK Driver loaded successfully!#");
 	lcd_ili_resume_by_ddi = ili_resume_by_ddi;
+	register_virtprox_enable_request(prox_enable);
 	return 0;
 }
 
