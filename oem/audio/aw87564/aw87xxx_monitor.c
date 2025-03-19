@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0
-/* aw87xxx_monitor.c
+/*
+ * aw87xxx_monitor.c
  *
- * Copyright (c) 2021 AWINIC Technology CO., LTD
+ * Copyright (c) 2024 AWINIC Technology CO., LTD
  *
  * Author: Barry <zhaozhongbo@awinic.com>
  *
@@ -9,6 +10,7 @@
  * under  the terms of  the GNU General  Public License as published by the
  * Free Software Foundation;  either version 2 of the  License, or (at your
  * option) any later version.
+ *
  */
 #include <linux/module.h>
 #include <linux/uaccess.h>
@@ -783,6 +785,7 @@ static int aw_monitor_get_sys_voltage(struct device *dev, int *value)
 	if (ret < 0)
 		return ret;
 
+	/* Taking the APQ8096/Mtk6765/SPRD platform as an example in the code, the returned voltage unit is um */
 	*value = voltage / 1000;
 
 	AW_DEV_LOGI(dev, "sys voltage: %d", *value);
@@ -2216,4 +2219,3 @@ void aw87xxx_monitor_exit(struct aw_monitor *monitor)
 				&aw_monitor_control_group);
 	}
 }
-

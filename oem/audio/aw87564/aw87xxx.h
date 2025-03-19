@@ -1,8 +1,8 @@
-/* SPDX-License-Identifier: GPL-2.0
- *
+// SPDX-License-Identifier: GPL-2.0
+/*
  * aw87xxx.h  aw87xxx pa module
  *
- * Copyright (c) 2021 AWINIC Technology CO., LTD
+ * Copyright (c) 2024 AWINIC Technology CO., LTD
  *
  * Author: Barry <zhaozhongbo@awinic.com>
  *
@@ -12,7 +12,6 @@
  * option) any later version.
  *
  */
-
 #ifndef __AW87XXX_H__
 #define __AW87XXX_H__
 #include <linux/version.h>
@@ -33,8 +32,8 @@
 #define AW87XXX_PRIVATE_KCONTROL_NUM	(3)
 #define AW87XXX_PUBLIC_KCONTROL_NUM	(3)
 
-#define AW_I2C_RETRIES			(2)
-#define AW_I2C_RETRY_DELAY		(1)
+#define AW_I2C_RETRIES			(5)
+#define AW_I2C_RETRY_DELAY		(2)
 #define AW_I2C_READ_MSG_NUM		(2)
 
 #define AW87XXX_FW_NAME_MAX		(64)
@@ -68,6 +67,9 @@
 #define AW_KERNEL_VER_OVER_6_1_0
 #endif
 
+#if KERNEL_VERSION(6, 6, 0) <= LINUX_VERSION_CODE
+#define AW_KERNEL_VER_OVER_6_6_0
+#endif
 
 #ifdef AW_KERNEL_VER_OVER_4_19_1
 typedef struct snd_soc_component aw_snd_soc_codec_t;
