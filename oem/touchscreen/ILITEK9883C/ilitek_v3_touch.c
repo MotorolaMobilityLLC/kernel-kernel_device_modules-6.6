@@ -1182,13 +1182,11 @@ void ili_touch_press(u16 x, u16 y, u16 pressure, u16 id)
 		input_mt_sync(ilits->input);
 	}
 }
-extern int prox_notifier_call(int prox_state);
+
 void ili_touch_release(u16 x, u16 y, u16 id)
 {
 	ILI_DBG("Touch Release: id = %d, x = %d, y = %d\n", id, x, y);
 
-	static int touch_count = 0;
-	static int reverse_flag = 0;
 	if (MT_B_TYPE) {
 		input_mt_slot(ilits->input, id);
 		input_mt_report_slot_state(ilits->input, MT_TOOL_FINGER, false);
@@ -1196,26 +1194,6 @@ void ili_touch_release(u16 x, u16 y, u16 id)
 		input_report_key(ilits->input, BTN_TOUCH, 0);
 		input_mt_sync(ilits->input);
 	}
-	touch_count += 1;
-	if(touch_count == 5)
-	{
-		if(reverse_flag == 0)
-		{
-			ILI_ERR("%s: 1 \n", __func__);
-			reverse_flag = 1;
-			prox_notifier_call(1);
-		}
-		else if(reverse_flag == 1)
-		{
-			ILI_ERR("%s: 0 \n", __func__);
-			reverse_flag = 0;
-                        prox_notifier_call(0);
-		}
-
-	}
-        if (touch_count >= 5) {
-            touch_count = 0;
-        }
 }
 
 void ili_touch_release_all_point(void)
