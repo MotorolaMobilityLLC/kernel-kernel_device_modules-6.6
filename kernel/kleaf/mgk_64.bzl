@@ -1872,7 +1872,6 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("drivers/misc/mediatek/sensor/1.0/magnetometer/mag_common.ko")
         mgk_64_device_modules.append("drivers/misc/mediatek/sensor/1.0/accelerometer/accelhub/accelhub.ko")
         mgk_64_device_modules.append("drivers/misc/mediatek/sensor/1.0/hwmon/hwmon.ko")
-        mgk_64_device_modules.append("drivers/misc/mediatek/sensor/1.0/virtprox_common/virtprox_common.ko")
 
         mgk_64_device_modules.append("drivers/misc/mediatek/smi/mtk-smi-bwc.ko")
 

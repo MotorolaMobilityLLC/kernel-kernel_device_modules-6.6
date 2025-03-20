@@ -3,7 +3,6 @@ ifeq ($(subst $(quote),,$(CONFIG_MTK_SENSOR_ARCHITECTURE)), 1.0)
 obj-$(CONFIG_CUSTOM_KERNEL_SENSORHUB_1_0)	+= sensorHub/
 obj-$(CONFIG_MTK_HWMON)	    += hwmon/
 obj-y += sensor_probe/
-obj-$(CONFIG_VIRTPROX_COMMON) += virtprox_common/
 obj-$(CONFIG_CUSTOM_KERNEL_ALSPS) += alsps/
 ifeq ($(CONFIG_CUSTOM_KERNEL_ACCELGYRO),y)
 obj-y += accelgyro/
