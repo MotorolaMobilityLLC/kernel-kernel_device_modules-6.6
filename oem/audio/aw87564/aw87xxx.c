@@ -970,6 +970,35 @@ static int aw87xxx_hal_monitor_time_get(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+static int aw87xxx_mode_switch_put(struct snd_kcontrol *kcontrol,
+			struct snd_ctl_elem_value *ucontrol)
+{
+	int ret = 0;
+	char *profile_name = NULL;
+	int index = ucontrol->value.integer.value[0];
+	struct aw87xxx *aw87xxx = (struct aw87xxx *)kcontrol->private_value;
+	struct acf_bin_info *acf_info = NULL;
+
+	if (aw87xxx == NULL) {
+		AW_LOGE("get struct aw87xxx failed");
+		return -EINVAL;
+	}
+
+	acf_info = &aw87xxx->acf_info;
+
+	profile_name = aw87xxx_acf_get_prof_name_form_index(aw87xxx->dev, acf_info, index);
+	if (!profile_name) {
+		AW_DEV_LOGE(aw87xxx->dev, "not found profile name,index=[%d]",
+				index);
+		return -EINVAL;
+	}
+	aw87xxx->mode_profile = profile_name;
+
+	AW_DEV_LOGI(aw87xxx->dev, "set profile [%s]", profile_name);
+
+	return ret;
+}
+
 static int aw87xxx_kcontrol_dynamic_create(struct aw87xxx *aw87xxx,
 						void *codec)
 {
@@ -1035,6 +1064,21 @@ static int aw87xxx_kcontrol_dynamic_create(struct aw87xxx *aw87xxx,
 	aw87xxx_kcontrol[2].put = aw87xxx_monitor_switch_put;
 	aw87xxx_kcontrol[2].private_value = (unsigned long)aw87xxx;
 
+	kctl_name[3] = devm_kzalloc(aw87xxx->dev, AW_NAME_BUF_MAX,
+			GFP_KERNEL);
+	if (kctl_name[3] == NULL)
+		return -ENOMEM;
+
+	snprintf(kctl_name[3], AW_NAME_BUF_MAX, "aw87xxx_mode_switch_%d",
+			aw87xxx->dev_index);
+
+	aw87xxx_kcontrol[3].name = kctl_name[3];
+	aw87xxx_kcontrol[3].iface = SNDRV_CTL_ELEM_IFACE_MIXER;
+	aw87xxx_kcontrol[3].info = aw87xxx_profile_switch_info;
+	aw87xxx_kcontrol[3].get = aw87xxx_profile_switch_get;
+	aw87xxx_kcontrol[3].put = aw87xxx_mode_switch_put;
+	aw87xxx_kcontrol[3].private_value = (unsigned long)aw87xxx;
+
 	ret = aw_componet_codec_ops.add_codec_controls(aw87xxx->codec,
 				aw87xxx_kcontrol, kcontrol_num);
 	if (ret < 0) {
@@ -1043,10 +1087,11 @@ static int aw87xxx_kcontrol_dynamic_create(struct aw87xxx *aw87xxx,
 		return ret;
 	}
 
-	AW_DEV_LOGI(aw87xxx->dev, "add codec controls[%s,%s,%s]",
+	AW_DEV_LOGI(aw87xxx->dev, "add codec controls[%s,%s,%s,%s]",
 		aw87xxx_kcontrol[0].name,
 		aw87xxx_kcontrol[1].name,
-		aw87xxx_kcontrol[2].name);
+		aw87xxx_kcontrol[2].name,
+		aw87xxx_kcontrol[3].name);
 
 	return 0;
 }
@@ -1156,6 +1201,20 @@ int aw87xxx_add_codec_controls(void *codec)
 }
 EXPORT_SYMBOL(aw87xxx_add_codec_controls);
 
+void aw87xxx_get_mode_profile(int dev_index, char **profile_name)
+{
+	struct list_head *pos = NULL;
+	struct aw87xxx *aw87xxx = NULL;
+
+	list_for_each(pos, &g_aw87xxx_list) {
+		aw87xxx = list_entry(pos, struct aw87xxx, list);
+		if (aw87xxx->dev_index == dev_index) {
+			*profile_name = aw87xxx->mode_profile;
+		}
+	}
+
+}
+EXPORT_SYMBOL(aw87xxx_get_mode_profile);
 
 /****************************************************************************
  *
@@ -1777,6 +1836,7 @@ static struct aw87xxx *aw87xxx_malloc_init(struct i2c_client *client)
 	aw87xxx->off_bin_status = AW87XXX_NO_OFF_BIN;
 	aw87xxx->codec = NULL;
 	aw87xxx->current_profile = aw87xxx->prof_off_name;
+	aw87xxx->mode_profile = "None";
 
 	mutex_init(&aw87xxx->reg_lock);
 
