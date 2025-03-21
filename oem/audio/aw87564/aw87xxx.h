@@ -29,7 +29,7 @@
 #define AW87XXX_NO_OFF_BIN		(0)
 #define AW87XXX_OFF_BIN_OK		(1)
 
-#define AW87XXX_PRIVATE_KCONTROL_NUM	(3)
+#define AW87XXX_PRIVATE_KCONTROL_NUM	(4)
 #define AW87XXX_PUBLIC_KCONTROL_NUM	(3)
 
 #define AW_I2C_RETRIES			(5)
@@ -126,6 +126,7 @@ struct aw87xxx {
 	char fw_name[AW87XXX_FW_NAME_MAX];
 	int32_t dev_index;
 	char *current_profile;
+	char *mode_profile;
 	char prof_off_name[AW_PROFILE_STR_MAX];
 	uint32_t off_bin_status;
 	struct device *dev;
