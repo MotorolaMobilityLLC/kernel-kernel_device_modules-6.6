@@ -1,0 +1,7 @@
+ifdef CONFIG_OEM_LAGOS_PANEL
+	PANEL_TXD_ILI79505_OBJS += dsi-panel-txd-ili79505-688-720x1640-vdo-120hz.o
+endif
+
+obj-$(CONFIG_OEM_LAGOS_PANEL) += dsi_panel_txd_ili79505_688_720x1640_vdo_120hz.o
+dsi_panel_txd_ili79505_688_720x1640_vdo_120hz-y := $(PANEL_TXD_ILI79505_OBJS)
+
