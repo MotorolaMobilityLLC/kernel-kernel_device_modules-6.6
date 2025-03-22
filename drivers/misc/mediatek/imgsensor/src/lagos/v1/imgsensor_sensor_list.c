@@ -51,6 +51,21 @@ struct IMGSENSOR_INIT_FUNC_LIST kdSensorList[MAX_NUM_OF_SUPPORT_SENSOR] = {
 	SENSOR_DRVNAME_GC05A2_MIPI_RAW,
 	GC05A2_MIPI_RAW_SensorInit},
 #endif
+#if defined(SC1320CS_MIPI_RAW)
+	{SC1320CS_SENSOR_ID,
+	SENSOR_DRVNAME_SC1320CS_MIPI_RAW,
+	SC1320CS_MIPI_RAW_SensorInit},
+#endif
+#if defined(GC13A0_MIPI_RAW)
+	{GC13A0_SENSOR_ID,
+	SENSOR_DRVNAME_GC13A0_MIPI_RAW,
+	GC13A0_MIPI_RAW_SensorInit},
+#endif
+#if defined(MT815_MIPI_RAW)
+        {MT815_SENSOR_ID,
+        SENSOR_DRVNAME_MT815_MIPI_RAW,
+        MT815_MIPI_RAW_SensorInit},
+#endif
 	/*lagos*/
 
 	/*  ADD sensor driver before this line */

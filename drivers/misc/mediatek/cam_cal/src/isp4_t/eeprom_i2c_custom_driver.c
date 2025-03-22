@@ -33,9 +33,9 @@ static DEFINE_SPINLOCK(g_spinLock);
 static struct i2c_client *g_pstI2CclientG;
 
 extern struct gc08a8_otp_t gc08a8_otp_info;
-extern struct gc05a2_otp_t gc05a2_otp_info;
+//extern struct gc05a2_otp_t gc05a2_otp_info;
 extern struct sc820cs_otp_t sc820cs_otp_info;
-extern struct gc08a8spy_otp_t gc08a8spy_otp_info;
+//extern struct gc08a8spy_otp_t gc08a8spy_otp_info;
 
 struct gc08a8_otp_t {
 	u8  module_flag;
@@ -92,7 +92,7 @@ struct sc520cs_otp_t {
     u8  lsc_param[1868];
     u8  lscChksum;
 };
-extern struct sc520cs_otp_t sc520cs_otp_info;
+//extern struct sc520cs_otp_t sc520cs_otp_info;
 /************************************************************
  * I2C read function (Custom)
  * Customer's driver can put on here
@@ -297,7 +297,7 @@ unsigned int sc820cs_sunwin_read_region(struct i2c_client *client, unsigned int 
     }
     return size;
 }
-
+#if 0
 unsigned int gc05a2sub_read_region(struct i2c_client *client, unsigned int addr,
                                 unsigned char *data, unsigned int size)
 {
@@ -501,3 +501,4 @@ unsigned int gc08a8spy_read_region(struct i2c_client *client, unsigned int addr,
     }
     return size;
 }
+#endif

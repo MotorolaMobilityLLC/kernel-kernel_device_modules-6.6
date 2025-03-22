@@ -4,33 +4,33 @@
  */
 /* CAMERA GPIO standardization */
 &pio {
-	camera0_mclk_2mA: camera0_mclk_2mA@gpio99 {
+	camera0_mclk_2mA: camera0_mclk_2mA@gpio108 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO99__FUNC_CMMCLK0>;
+			pinmux = <PINMUX_GPIO108__FUNC_CMMCLK2>;
 			drive-strength = <MTK_DRIVE_2mA>;
 		};
 	};
-	camera0_mclk_4mA: camera0_mclk_4mA@gpio99 {
+	camera0_mclk_4mA: camera0_mclk_4mA@gpio108 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO99__FUNC_CMMCLK0>;
+			pinmux = <PINMUX_GPIO108__FUNC_CMMCLK2>;
 			drive-strength = <MTK_DRIVE_4mA>;
 		};
 	};
-	camera0_mclk_6mA: camera0_mclk_6mA@gpio99 {
+	camera0_mclk_6mA: camera0_mclk_6mA@gpio108 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO99__FUNC_CMMCLK0>;
+			pinmux = <PINMUX_GPIO108__FUNC_CMMCLK2>;
 			drive-strength = <MTK_DRIVE_6mA>;
 		};
 	};
-	camera0_mclk_8mA: camera0_mclk_8mA@gpio99 {
+	camera0_mclk_8mA: camera0_mclk_8mA@gpio108 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO99__FUNC_CMMCLK0>;
+			pinmux = <PINMUX_GPIO108__FUNC_CMMCLK2>;
 			drive-strength = <7>;
 		};
 	};
-	camera0_mclk_off: camera0_mclk_gpio_mode@gpio99 {
+	camera0_mclk_off: camera0_mclk_gpio_mode@gpio108 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO99__FUNC_GPIO99>;
+			pinmux = <PINMUX_GPIO108__FUNC_GPIO108>;
 			drive-strength = <MTK_DRIVE_4mA>;
 		};
 	};
@@ -65,7 +65,7 @@
 			drive-strength = <MTK_DRIVE_4mA>;
 		};
 	};
-
+	/*
 	camera2_mclk_2mA: camera2_mclk_2mA@gpio108 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO108__FUNC_CMMCLK2>;
@@ -96,30 +96,32 @@
 			drive-strength = <MTK_DRIVE_4mA>;
 		};
 	};
-	camera0_rst_low: camera0_rst_output_low@gpio101 {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO101__FUNC_GPIO101>;
-			output-low;
-		};
-	};
-	camera0_rst_high: camera0_rst_output_high@gpio101 {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO101__FUNC_GPIO101>;
-			output-high;
-		};
-	};
-	camera1_rst_low: camera1_rst_output_low@gpio109 {
+	*/
+	camera0_rst_low: camera0_rst_output_low@gpio109 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO109__FUNC_GPIO109>;
 			output-low;
 		};
 	};
-	camera1_rst_high: camera1_rst_output_high@gpio109 {
+	camera0_rst_high: camera0_rst_output_high@gpio109 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO109__FUNC_GPIO109>;
 			output-high;
 		};
 	};
+	camera1_rst_low: camera1_rst_output_low@gpio100 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO100__FUNC_GPIO100>;
+			output-low;
+		};
+	};
+	camera1_rst_high: camera1_rst_output_high@gpio100 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO100__FUNC_GPIO100>;
+			output-high;
+		};
+	};
+	/*
 	camera2_rst_low: camera2_rst_output_low@gpio102 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO102__FUNC_GPIO102>;
@@ -132,18 +134,20 @@
 			output-high;
 		};
 	};
-	camera1_vcamd_off: camera1_vcamd_output_low@gpio178 {
+	*/
+	camera1_vcamd_off: camera1_vcamd_output_low@gpio97 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO178__FUNC_GPIO178>;
+			pinmux = <PINMUX_GPIO97__FUNC_GPIO97>;
 			output-low;
 		};
 	};
-	camera1_vcamd_on: camera1_vcamd_output_high@gpio178 {
+	camera1_vcamd_on: camera1_vcamd_output_high@gpio97 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO178__FUNC_GPIO178>;
+			pinmux = <PINMUX_GPIO97__FUNC_GPIO97>;
 			output-high;
 		};
 	};
+	/*
 	camera2_vcamd_off: camera2_vcamd_output_low@gpio178 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO178__FUNC_GPIO178>;
@@ -156,6 +160,7 @@
 			output-high;
 		};
 	};
+	*/
 	camera_pins_default: camdefault {
 	};
 
@@ -165,60 +170,42 @@
 	pinctrl-names = "default",
 			"cam0_rst0", "cam0_rst1",
 			"cam1_rst0", "cam1_rst1",
-			"cam2_rst0", "cam2_rst1",
 			"cam1_vcamd_on",
 			"cam1_vcamd_off",
-			"cam2_vcamd_on",
-			"cam2_vcamd_off",
 			"cam0_mclk_off",
 			"cam0_mclk_2mA", "cam0_mclk_4mA",
 			"cam0_mclk_6mA", "cam0_mclk_8mA",
 			"cam1_mclk_off",
 			"cam1_mclk_2mA", "cam1_mclk_4mA",
-			"cam1_mclk_6mA", "cam1_mclk_8mA",
-			"cam2_mclk_off",
-			"cam2_mclk_2mA", "cam2_mclk_4mA",
-			"cam2_mclk_6mA", "cam2_mclk_8mA";
+			"cam1_mclk_6mA", "cam1_mclk_8mA";
 
 	pinctrl-0 = <&camera_pins_default>;
 	pinctrl-1 = <&camera0_rst_low>;
 	pinctrl-2 = <&camera0_rst_high>;
 	pinctrl-3 = <&camera1_rst_low>;
 	pinctrl-4 = <&camera1_rst_high>;
-	pinctrl-5 = <&camera2_rst_low>;
-	pinctrl-6 = <&camera2_rst_high>;
-	pinctrl-7 = <&camera1_vcamd_on>;
-	pinctrl-8 = <&camera1_vcamd_off>;
-	pinctrl-9 = <&camera2_vcamd_on>;
-	pinctrl-10 = <&camera2_vcamd_off>;
-	pinctrl-11 = <&camera0_mclk_off>;
-	pinctrl-12 = <&camera0_mclk_2mA>;
-	pinctrl-13 = <&camera0_mclk_4mA>;
-	pinctrl-14 = <&camera0_mclk_6mA>;
-	pinctrl-15 = <&camera0_mclk_8mA>;
-	pinctrl-16 = <&camera1_mclk_off>;
-	pinctrl-17 = <&camera1_mclk_2mA>;
-	pinctrl-18 = <&camera1_mclk_4mA>;
-	pinctrl-19 = <&camera1_mclk_6mA>;
-	pinctrl-20 = <&camera1_mclk_8mA>;
-	pinctrl-21 = <&camera2_mclk_off>;
-	pinctrl-22 = <&camera2_mclk_2mA>;
-	pinctrl-23 = <&camera2_mclk_4mA>;
-	pinctrl-24 = <&camera2_mclk_6mA>;
-	pinctrl-25 = <&camera2_mclk_8mA>;
-	cam0_vcama-supply = <&mt_pmic_vcama1_ldo_reg>;
+	pinctrl-5 = <&camera1_vcamd_on>;
+	pinctrl-6 = <&camera1_vcamd_off>;
+	pinctrl-7 = <&camera0_mclk_off>;
+	pinctrl-8 = <&camera0_mclk_2mA>;
+	pinctrl-9 = <&camera0_mclk_4mA>;
+	pinctrl-10 = <&camera0_mclk_6mA>;
+	pinctrl-11 = <&camera0_mclk_8mA>;
+	pinctrl-12 = <&camera1_mclk_off>;
+	pinctrl-13 = <&camera1_mclk_2mA>;
+	pinctrl-14 = <&camera1_mclk_4mA>;
+	pinctrl-15 = <&camera1_mclk_6mA>;
+	pinctrl-16 = <&camera1_mclk_8mA>;
+	cam0_vcama-supply = <&mt_pmic_vcama2_ldo_reg>;
 	cam0_vcamd-supply = <&mt_pmic_vcamd_ldo_reg>;
-	cam1_vcama-supply = <&mt_pmic_vcama2_ldo_reg>;
-	cam2_vcama-supply = <&mt_pmic_vcama2_ldo_reg>;
+	cam1_vcama-supply = <&mt_pmic_vcama1_ldo_reg>;
 	cam0_vcamio-supply = <&mt_pmic_vcamio_ldo_reg>;
 	cam1_vcamio-supply = <&mt_pmic_vcamio_ldo_reg>;
-	cam2_vcamio-supply = <&mt_pmic_vcamio_ldo_reg>;
 	status = "okay";
     pmic = <&main_pmic>;
 
-    cam0_enable_sensor = "s5kjnssq_mipi_raw";
-    cam1_enable_sensor = "sc820cs_mipi_raw gc08a8_mipi_raw gc08a8spy_mipi_raw ov08d10_mipi_raw";
-    cam2_enable_sensor = "sc520cs_mipi_raw gc05a2_mipi_raw";
+    cam0_enable_sensor = "gc13a0_mipi_raw sc1320cs_mipi_raw";
+    cam1_enable_sensor = "sc820cs_mipi_raw gc08a8_mipi_raw mt815_mipi_raw";
 };
 /* CAMERA GPIO end */
 
