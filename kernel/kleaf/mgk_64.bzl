@@ -2220,10 +2220,10 @@ def get_overlay_modules_list():
     if "lamu_overlay.config" in DEFCONFIG_OVERLAYS:
         mgk_64_device_modules.append("oem/devinfo/oem_devinfo.ko")
         mgk_64_device_modules.append("oem/panel/ocp2131_i2c.ko")
+        mgk_64_device_modules.append("oem/panel/dsi_panel_txd_ili79505_688_720x1640_vdo_120hz/dsi_panel_txd_ili79505_688_720x1640_vdo_120hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_boe_icnl9922c_672_1080x2400_vdo_60hz/dsi_panel_boe_icnl9922c_672_1080x2400_vdo_60hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_tm_td4376_672_1080x2400_vdo_60hz/dsi_panel_tm_td4376_672_1080x2400_vdo_60hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_djn_nt36672s_672_1080x2400_vdo_60hz/dsi_panel_djn_nt36672s_672_1080x2400_vdo_60hz.ko")
-        mgk_64_device_modules.append("oem/panel/dsi_panel_txd_ili9883c_667_720x1604_vdo_90hz/dsi_panel_txd_ili9883c_667_720x1604_vdo_90hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_tm_nt36528a_667_720x1604_vdo_90hz/dsi_panel_tm_nt36528a_667_720x1604_vdo_90hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_djn_td4160_667_720x1604_vdo_90hz/dsi_panel_djn_td4160_667_720x1604_vdo_90hz.ko")
         mgk_64_device_modules.append("oem/touchscreen/chipone_tddi/chipone_tddi.ko")
@@ -2256,10 +2256,10 @@ def get_overlay_modules_list():
     if "lagos_overlay.config" in DEFCONFIG_OVERLAYS:
         mgk_64_device_modules.append("oem/devinfo/oem_devinfo.ko")
         mgk_64_device_modules.append("oem/panel/ocp2131_i2c.ko")
+        mgk_64_device_modules.append("oem/panel/dsi_panel_txd_ili79505_688_720x1640_vdo_120hz/dsi_panel_txd_ili79505_688_720x1640_vdo_120hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_boe_icnl9922c_672_1080x2400_vdo_60hz/dsi_panel_boe_icnl9922c_672_1080x2400_vdo_60hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_tm_td4376_672_1080x2400_vdo_60hz/dsi_panel_tm_td4376_672_1080x2400_vdo_60hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_djn_nt36672s_672_1080x2400_vdo_60hz/dsi_panel_djn_nt36672s_672_1080x2400_vdo_60hz.ko")
-        mgk_64_device_modules.append("oem/panel/dsi_panel_txd_ili9883c_667_720x1604_vdo_90hz/dsi_panel_txd_ili9883c_667_720x1604_vdo_90hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_tm_nt36528a_667_720x1604_vdo_90hz/dsi_panel_tm_nt36528a_667_720x1604_vdo_90hz.ko")
         mgk_64_device_modules.append("oem/panel/dsi_panel_djn_td4160_667_720x1604_vdo_90hz/dsi_panel_djn_td4160_667_720x1604_vdo_90hz.ko")
         mgk_64_device_modules.append("oem/touchscreen/chipone_tddi/chipone_tddi.ko")

@@ -6,8 +6,8 @@
         pn560: pn560@29 {
                 compatible = "nxp,sn-nci";
                 reg = <0x29>;
-                nxp,sn-irq = <&pio 5 0>;
-                nxp,sn-ven-rstn = <&pio 1  0>;
+                nxp,sn-irq = <&pio 9 0>;
+                nxp,sn-ven-rstn = <&pio 159  0>;
                 status = "okay";
         };
 };
