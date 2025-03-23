@@ -36,4 +36,8 @@
 		status = "okay";
 	};
 };
+
+&accdet {
+	accdet-mic-vol = <7>;
+};
 /*[TN.NJDC] audio overlay file.end*/
