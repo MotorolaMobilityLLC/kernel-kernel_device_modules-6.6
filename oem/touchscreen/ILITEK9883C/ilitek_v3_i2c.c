@@ -43,7 +43,7 @@ static int dma_i2c_alloc(struct i2c_client *client)
 {
 	if (client != NULL) {
 		client->dev.coherent_dma_mask = DMA_BIT_MASK(32);
-		ilitek_dma_va = (u8 *)dmam_alloc_coherent(client->dev, DMA_VA_BUFFER, &ilitek_dma_pa, GFP_KERNEL);
+		ilitek_dma_va = (u8 *)dmam_alloc_coherent(&client->dev, DMA_VA_BUFFER, &ilitek_dma_pa, GFP_KERNEL);
 		if (ERR_ALLOC_MEM(ilitek_dma_va)) {
 			ILI_ERR("Allocate DMA I2C Buffer failed\n");
 			return -ENOMEM;
@@ -103,11 +103,11 @@ static int core_i2c_write(void *buf, int len)
 		msgs[0].len = len + 1;
 	}
 
-	if (i2c_transfer(ilits->i2c->adapter, msgs, 1) != 1)
-		ret = -1;
-
 	if (!atomic_read(&ilits->ice_stat))
 		 mdelay(1);
+
+	if (i2c_transfer(ilits->i2c->adapter, msgs, 1) != 1)
+		ret = -1;
 
 	ipio_kfree((void **)&mpbuf);
 	return ret;
@@ -215,18 +215,29 @@ static int ili_i2c_pll_clk_wakeup(void)
 
 static int ili_i2c_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_irq, bool i2c_irq)
 {
-	int ret = 0, operate = -1;
+	int ret = 0, operate = -1;	
 
 	if (wlen > 0) {
 		if (ERR_ALLOC_MEM(txbuf)) {
 			ILI_ERR("txbuf is null\n");
 			return -ENOMEM;
 		}
+
+		if (wlen > TR_BUF_SIZE) {
+			ILI_ERR("wlen is too large\n");
+			return -ENOMEM;
+		}
+		
 	}
 
 	if (rlen > 0) {
 		if (ERR_ALLOC_MEM(rxbuf)) {
 			ILI_ERR("rxbuf is null\n");
+			return -ENOMEM;
+		}
+
+		if (rlen > TR_BUF_SIZE) {
+			ILI_ERR("wlen is too large\n");
 			return -ENOMEM;
 		}
 	}
@@ -273,7 +284,7 @@ static int ili_i2c_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_ir
 				break;
 			}
 		} else {
-			msleep(1);
+			mdelay(1);
 		}
 
 		ret = ilitek_i2c_read(rxbuf, rlen);
@@ -326,11 +337,20 @@ int ili_core_spi_setup(int num)
 	return 0;
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6,3,0)
 static int ilitek_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *id)
+#else
+static int ilitek_i2c_probe(struct i2c_client *i2c)
+#endif
 {
 	struct touch_bus_info *info =
 		container_of(to_i2c_driver(i2c->dev.driver),
 			struct touch_bus_info, bus_driver);
+#if SUSPEND_RESUME_SUPPORT
+#if QCOM_PANEL_SUSPEND_RESUME | (defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK))
+	int ret = 0;
+#endif
+#endif
 
 	ILI_INFO("ilitek i2c probe\n");
 
@@ -338,6 +358,17 @@ static int ilitek_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *
 		ILI_ERR("i2c client is NULL\n");
 		return -ENODEV;
 	}
+
+#if SUSPEND_RESUME_SUPPORT
+#if QCOM_PANEL_SUSPEND_RESUME | (defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK))
+	ret = ili_v3_drm_check_dt(i2c->dev.of_node);
+	if (ret < 0) {
+		ILI_ERR("[ili_v3_drm_check_dt] parse drm-panel fail");
+		/*retry*/
+		return -EPROBE_DEFER;
+	}
+#endif
+#endif
 
 	if (i2c->addr != TDDI_I2C_ADDR) {
 		i2c->addr = TDDI_I2C_ADDR;
@@ -391,11 +422,8 @@ static int ilitek_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *
 	else
 		ilits->reset = TP_HW_RST_ONLY;
 
-#if ENABLE_CASCADE
-	ilits->rst_edge_delay = 60;
-#else
-	ilits->rst_edge_delay = 40;
-#endif
+	ilits->rst_edge_delay = 65;
+
 #if GENERIC_KERNEL_IMAGE
 	ilits->fw_open = REQUEST_FIRMWARE;
 #else
@@ -421,6 +449,7 @@ static int ilitek_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *
 	ilits->compress_handonly_disable = ENABLE;
 	ilits->compress_penonly_disable = ENABLE;
 	ilits->ice_mode_ctrl = ili_ice_mode_ctrl_by_mode_i2c;
+	ilits->fw_update_stat = FW_UPDATE_PASS;
 #if ENABLE_CASCADE
 	ilits->skip_sync_cmd = DISABLE;
 #endif
@@ -449,16 +478,24 @@ static int ilitek_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *
 	ilits->ges_sym.alphabet_two_line_2_bottom = ALPHABET_TWO_LINE_2_BOTTOM;
 	ilits->ges_sym.alphabet_F = ALPHABET_F;
 	ilits->ges_sym.alphabet_AT = ALPHABET_AT;
+	ilits->ges_sym.single_tap = SINGLE_TAP;
 #endif
 
 	return info->hwif->plat_probe();
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6,1,0)
 static int ilitek_i2c_remove(struct i2c_client *i2c)
 {
 	ILI_INFO();
 	return 0;
 }
+#else
+static void ilitek_i2c_remove(struct i2c_client *i2c)
+{
+	ILI_INFO();
+}
+#endif
 
 static const struct i2c_device_id tp_i2c_id[] = {
 	{TDDI_DEV_ID, 0},

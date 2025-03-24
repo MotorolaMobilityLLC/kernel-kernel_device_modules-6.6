@@ -22,10 +22,6 @@
 #include "firmware/ilitek_v3_fw.h"
 #include "ilitek_v3.h"
 
-#if IS_ENABLED(CONFIG_OEM_DEVINFO)
-#include "../../devinfo/dev_info.h"
-#endif
-
 /* Debug level */
 bool debug_en = DEBUG_OUTPUT;
 EXPORT_SYMBOL(debug_en);
@@ -44,20 +40,14 @@ static int ilitek_charger_notifier_callback(struct notifier_block *nb, unsigned 
 	struct power_supply *psy = NULL;
 	union power_supply_propval prop;
 
-	if (ilits->fw_update_stat != 100)
-		return 0;
-
-	psy = power_supply_get_by_name("primary_chg");
-	if (IS_ERR_OR_NULL(psy)) {
-		ILI_ERR("get primary_chg psy failed\n");
-	}
+	psy = power_supply_get_by_name("usb");
 	if (!psy) {
 		ILI_ERR("Couldn't get usbpsy\n");
 		return -EINVAL;
 	}
-	if (!strcmp(psy->desc->name, "primary_chg")) {
+	if (!strcmp(psy->desc->name, "usb")) {
 		if (psy && val == POWER_SUPPLY_PROP_STATUS) {
-			ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_ONLINE, &prop);
+			ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_PRESENT, &prop);
 			if (ret < 0) {
 				ILI_ERR("Couldn't get POWER_SUPPLY_PROP_ONLINE rc=%d\n", ret);
 				return ret;
@@ -78,6 +68,9 @@ static int ilitek_charger_notifier_callback(struct notifier_block *nb, unsigned 
 static void ilitek_update_charger(struct work_struct *work)
 {
 	int ret = 0;
+	if (ilits->fw_update_stat != 100)
+		return;
+
 	mutex_lock(&ilits->touch_mutex);
 	ret = ili_ic_func_ctrl("plug", !ilits->usb_plug_status);/* plug in */
 	if (ret < 0) {
@@ -88,7 +81,6 @@ static void ilitek_update_charger(struct work_struct *work)
 void ilitek_plat_charger_init(void)
 {
 	int ret = 0;
-	ilits->usb_plug_status = 2;
 	ilits->charger_notify_wq = create_singlethread_workqueue("ili_charger_wq");
 	if (!ilits->charger_notify_wq) {
 		ILI_ERR("allocate ili_charger_notify_wq failed\n");
@@ -276,6 +268,36 @@ static unsigned char *ili_knuckle_roi_rawdata(void)
 }
 #endif
 
+void get_mp_info_log(char *input, int len, int error_code)
+{
+	/*
+	get mp log string by error_code
+	*/
+
+	if (error_code < 0)
+	{
+		error_code = -error_code;
+	}
+
+	if (error_code == EMP_MODE) {
+		snprintf(input, len, "%s\n", "Failed to switch MP mode, abort!");
+	} else if (error_code == EMP_FW_PROC) {
+		snprintf(input, len, "%s\n", "FW still upgrading, abort!");
+	} else if (error_code == EMP_FORMUL_NULL) {
+		snprintf(input, len, "%s\n", "MP formula is null, abort!");
+	} else if (error_code == EMP_INI) {
+		snprintf(input, len, "%s\n", "Not found ini file, abort!");
+	} else if (error_code == EMP_NOMEM) {
+		snprintf(input, len, "%s\n", "Failed to allocated memory, abort!");
+	} else if (error_code == EMP_PROTOCOL) {
+		snprintf(input, len, "%s\n", "Protocol version isn't matched, abort!");
+	} else if (error_code == EMP_TIMING_INFO) {
+		snprintf(input, len, "%s\n", "Failed to get timing info, abort!");
+	} else if (error_code == EMP_PARA_NULL) {
+		snprintf(input, len, "%s\n", "Failed to get mp parameter, abort!");
+	}
+}
+
 int ili_mp_test_handler(char *apk, bool lcm_on)
 {
 	int ret = 0;
@@ -295,10 +317,11 @@ int ili_mp_test_handler(char *apk, bool lcm_on)
 			goto out;
 		}
 	}
-
+	ilits->wait_int_timeout = MP_INT_TIMEOUT;
 	ret = ili_mp_test_main(apk, lcm_on);
 
 out:
+	ilits->wait_int_timeout = AP_INT_TIMEOUT;
 	/*
 	 * If there's running mp test with lcm off, we suspose that
 	 * users will soon call resume from suspend. TP mode will be changed
@@ -394,11 +417,28 @@ int ili_switch_tp_mode(u8 mode)
 int ili_gesture_recovery(void)
 {
 	int ret = 0;
+	int recover_cnt = 0, max_retry_cnt = 4;
 
 	atomic_set(&ilits->esd_stat, START);
 
-	ILI_INFO("Doing gesture recovery\n");
-	ret = ilits->ges_recover();
+	do
+	{
+		recover_cnt ++;
+		ILI_INFO("Doing gesture recovery....%d's\n", recover_cnt);
+		ret = ilits->ges_recover();
+
+		if (ret < 0)		
+			ret = -ret;
+		if (ret == EFW_GESRUN_FAIL) {
+			/*Reset if gesture run check fail*/
+			if (ilits->cascade_info_block.nNum != 0) {
+				if (ili_cascade_reset_ctrl(ilits->reset, false) < 0)
+					ILI_ERR("TP cascade reset failed while erasing data\n");
+			} else {
+				ili_reset_ctrl(ilits->reset);
+			}
+		}
+	} while (ret == EFW_GESRUN_FAIL && recover_cnt < max_retry_cnt);
 
 	atomic_set(&ilits->esd_stat, END);
 	return ret;
@@ -640,8 +680,6 @@ int ili_sleep_handler(int mode)
 			ili_switch_tp_mode(P5_X_FW_GESTURE_MODE);
 			enable_irq_wake(ilits->irq_num);
 			ili_irq_enable();
-			if (ili_write_reg() < 0)
-				ILI_ERR("Write gesture cmd fail in TP suspend\n");
 		} else {
 			if (ili_ic_func_ctrl("sleep", DEEP_SLEEP_IN) < 0)
 				ILI_ERR("Write deep sleep in cmd failed\n");
@@ -720,13 +758,14 @@ int ili_fw_upgrade_handler(void *data)
 #if KERNEL_VERSION(4, 1, 0) <= LINUX_VERSION_CODE
 		/* add_for_charger_start */
 		if (ilits->actual_tp_mode != P5_X_FW_TEST_MODE) {
-			if ((ilits->usb_plug_status) != 2){
+			if(ilits->usb_plug_status != 2){
 				ret = ili_ic_func_ctrl("plug", !ilits->usb_plug_status);/* plug in */
 				if (ret < 0) {
 					ILI_ERR("Write plug in failed\n");
 				}
 			}
 		}
+
 		/*  add_for_charger_end  */
 #endif
 #endif
@@ -739,6 +778,7 @@ int ili_fw_upgrade_handler(void *data)
 		ili_input_register();
 
 		if (ilits->PenType == POSITION_PEN_TYPE_ON) {
+			ILI_INFO("Registre stylus to input subsystem\n");
 			ili_input_pen_register();
 		}
 		ili_wq_ctrl(WQ_ESD, ENABLE);
@@ -752,6 +792,7 @@ int ili_fw_upgrade_handler(void *data)
 int ili_set_tp_data_len(int format, bool send, u8 *data)
 {
 	u8 cmd[12] = {0}, ctrl = 0, debug_ctrl = 0, data_type = 0;
+	u8 lengthH = 0, lengthL = 0;
 	u16 self_key = 2;
 	int ret = 0, tp_mode = ilits->actual_tp_mode, len = 0, geture_info_length = 0, demo_mode_packet_len = 0;
 
@@ -771,26 +812,65 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 		} else {
 			demo_mode_packet_len = P5_X_DEMO_MODE_PACKET_LEN;
 		}
-	} else if (ilits->rib.nCustomerType != ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
-		geture_info_length = P5_X_GESTURE_INFO_LENGTH;
-		demo_mode_packet_len = P5_X_5B_LOW_RESOLUTION_LENGTH + P5_X_CUSTOMER_LENGTH;
-	} else if (ilits->rib.nCustomerType != ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
-		geture_info_length = P5_X_GESTURE_INFO_LENGTH_HIGH_RESOLUTION;
-		demo_mode_packet_len = P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION + P5_X_CUSTOMER_LENGTH;
 	} else if (ilits->rib.nCustomerType == ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
 		geture_info_length = P5_X_GESTURE_INFO_LENGTH_HIGH_RESOLUTION;
 		demo_mode_packet_len = P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION;
-	}
-
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+		geture_info_length = P5_X_GESTURE_INFO_LENGTH;
+		demo_mode_packet_len = P5_X_5B_LOW_RESOLUTION_LENGTH + P5_X_CUSTOMER_AXIS_LENGTH;
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+		geture_info_length = P5_X_GESTURE_INFO_LENGTH_HIGH_RESOLUTION;
+		demo_mode_packet_len = P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION + P5_X_CUSTOMER_AXIS_LENGTH;
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+		geture_info_length = P5_X_GESTURE_INFO_LENGTH;
+		demo_mode_packet_len = P5_X_5B_LOW_RESOLUTION_LENGTH + P5_X_CUSTOMER_ALS_LENGTH;
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+		geture_info_length = P5_X_GESTURE_INFO_LENGTH_HIGH_RESOLUTION;
+		demo_mode_packet_len = P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION + P5_X_CUSTOMER_ALS_LENGTH;
+	} 
 	switch (format) {
 	case DATA_FORMAT_DEMO:
-		if (ilits->PenType == POSITION_PEN_TYPE_ON) {
-			ilits->touch_num = MAX_TOUCH_NUM + MAX_PEN_NUM;
-			ilits->pen_info.report_type = P5_X_HAND_PEN_TYPE;
-			ilits->pen_info.pen_data_mode = HAND_PEN_DEMO_MODE;
-			len = demo_mode_packet_len + P5_X_PEN_DATA_LEN;
+		/* no support new demo info case */
+		if (ilits->rib.nDemoPacketID == 0xFF && ilits->rib.nDemoFingerType == 0x7 &&
+			ilits->rib.nDemoCustomerType == 0x7 && ilits->rib.nDemoPenType == 0x3 ) {
+			if (ilits->PenType == POSITION_PEN_TYPE_ON) {
+				ilits->touch_num = MAX_TOUCH_NUM + MAX_PEN_NUM;
+				ilits->pen_info.report_type = P5_X_HAND_PEN_TYPE;
+				ilits->pen_info.pen_data_mode = HAND_PEN_DEMO_MODE;
+				len = demo_mode_packet_len + P5_X_PEN_DATA_LEN;
+			} else {
+				len = demo_mode_packet_len;
+			}
 		} else {
-			len = demo_mode_packet_len;
+			switch (ilits->rib.nDemoPacketID) {
+			case P5_X_DEMO_FINGER_PACKET_ID:
+				if (ilits->rib.nDemoFingerType == 0x03 && ilits->rib.nDemoPenType == 0x1) {
+					len = P5_X_DEMO_81_LENGTH_SIMPLE;
+				} else if (ilits->rib.nDemoFingerType == 0x05 && ilits->rib.nDemoPenType == 0x0) {
+					len = P5_X_DEMO_81_LENGTH_ABUNDANT;
+				} else {
+					ILI_ERR("Unknow TP data format\n");
+					return -1;
+				}
+				ilits->touch_num = MAX_TOUCH_NUM + MAX_PEN_NUM;
+				ilits->pen_info.report_type = P5_X_HAND_PEN_TYPE;
+				ilits->pen_info.pen_data_mode = HAND_PEN_DEMO_MODE;
+				break;
+			case P5_X_DEMO_PACKET_ID:
+			case P5_X_DEMO_HIGH_RESOLUTION_PACKET_ID:
+				if (ilits->PenType == POSITION_PEN_TYPE_ON) {
+					ilits->touch_num = MAX_TOUCH_NUM + MAX_PEN_NUM;
+					ilits->pen_info.report_type = P5_X_HAND_PEN_TYPE;
+					ilits->pen_info.pen_data_mode = HAND_PEN_DEMO_MODE;
+					len = demo_mode_packet_len + P5_X_PEN_DATA_LEN;
+				} else {
+					len = demo_mode_packet_len;
+				}
+				break;
+			default:
+				ILI_ERR("Unknow TP data format\n");
+				return -1;
+			}
 		}
 		ctrl = DATA_FORMAT_DEMO_CMD;
 		break;
@@ -822,8 +902,10 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 			len += (2 * ilits->xch_num * ilits->ych_num) + (ilits->stx * 2) + (ilits->srx * 2) + (2 * self_key) + 16;
 		}
 
-		if (ilits->rib.nCustomerType != ilits->customertype_off) {
-			len += P5_X_CUSTOMER_LENGTH;
+		if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS) {
+			len += P5_X_CUSTOMER_AXIS_LENGTH;
+		} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS) {
+			len += P5_X_CUSTOMER_ALS_LENGTH;
 		}
 
 		len += P5_X_INFO_CHECKSUM_LENGTH;
@@ -856,8 +938,10 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 			len += (2 * ilits->xch_num * ilits->ych_num) + (ilits->stx * 2) + (ilits->srx * 2) + (2 * self_key) + 16;
 		}
 
-		if (ilits->rib.nCustomerType != ilits->customertype_off) {
-			len += P5_X_CUSTOMER_LENGTH;
+		if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS) {
+			len += P5_X_CUSTOMER_AXIS_LENGTH;
+		} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS) {
+			len += P5_X_CUSTOMER_ALS_LENGTH;
 		}
 
 		len += P5_X_INFO_CHECKSUM_LENGTH;
@@ -898,10 +982,14 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 	case DATA_FORMAT_DEBUG_LITE_ROI:
 		debug_ctrl = DATA_FORMAT_DEBUG_LITE_ROI_CMD;
 		ctrl = DATA_FORMAT_DEBUG_LITE_CMD;
+		lengthH = data[1];
+		lengthL = data[2];
 		break;
 	case DATA_FORMAT_DEBUG_LITE_WINDOW:
 		debug_ctrl = DATA_FORMAT_DEBUG_LITE_WINDOW_CMD;
 		ctrl = DATA_FORMAT_DEBUG_LITE_CMD;
+		lengthH = data[1];
+		lengthL = data[2];
 		break;
 	case DATA_FORMAT_DEBUG_LITE_AREA:
 		if (data == NULL) {
@@ -917,6 +1005,8 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 			cmd[5] = data[2];
 			cmd[6] = data[3];
 			cmd[7] = data[4];
+			lengthH = data[5];
+			lengthL = data[6];
 		} else {
 			cmd[3] = data[0];
 			cmd[4] = data[1];
@@ -929,6 +1019,18 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 		debug_ctrl = DATA_FORMAT_DEBUG_LITE_PEN_CMD;
 		ctrl = DATA_FORMAT_DEBUG_LITE_CMD;
 		break;
+	case DATA_FORMAT_DEBUG_LITE_PEN_AREA:
+		debug_ctrl = DATA_FORMAT_DEBUG_LITE_PEN_AREA_CMD;
+		ctrl = DATA_FORMAT_DEBUG_LITE_CMD;
+		cmd[4] = data[1];
+		cmd[5] = data[2];
+		cmd[6] = data[3];
+		cmd[7] = data[4];
+		cmd[8] = data[5];
+		cmd[9] = data[6];
+		cmd[10] = data[7];
+		cmd[11] = data[8];
+		break;
 #endif
 	default:
 		ILI_ERR("Unknow TP data format\n");
@@ -936,17 +1038,28 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 	}
 
 	if (ctrl == DATA_FORMAT_DEBUG_LITE_CMD) {
-		if (format == DATA_FORMAT_DEBUG_LITE_PEN)
+		if (format == DATA_FORMAT_DEBUG_LITE_PEN || format == DATA_FORMAT_DEBUG_LITE_PEN_AREA)
 			len = P5_X_DEBUG_LITE_PEN_LENGTH;
-		else
+		else {
 			len = P5_X_DEBUG_LITE_LENGTH;
+#if (TDDI_INTERFACE == BUS_I2C)
+			if (((lengthH << 8) | lengthL) > 300)
+				len = ((lengthH << 8) | lengthL);
+#endif
+		}
 
 		if (ilits->chip->core_ver >= CORE_VER_1700) {
 			cmd[0] = P5_X_NEW_CONTROL_FORMAT;
 			cmd[1] = ctrl;
 			cmd[2] = data_type;
 			cmd[3] = debug_ctrl;
-			ret = ilits->wrapper(cmd, 11, NULL, 0, ON, OFF);
+#if (TDDI_INTERFACE == BUS_I2C)
+			if (((lengthH << 8) | lengthL) > 300) {
+				cmd[10] = lengthH;
+				cmd[11] = lengthL;
+			}
+#endif
+			ret = ilits->wrapper(cmd, 12, NULL, 0, ON, OFF);
 		} else {
 			cmd[0] = P5_X_MODE_CONTROL;
 			cmd[1] = ctrl;
@@ -991,7 +1104,7 @@ int ili_set_tp_data_len(int format, bool send, u8 *data)
 				if (ilits->gesture_load_code == false) {
 					ret = ili_ic_func_ctrl("lpwg", 0x21);
 				}
-			} else {		
+			} else {
 				if (ilits->prox_face_mode == PROXIMITY_SUSPEND_RESUME) {
 				ilits->prox_face_gesture= true;
 				if (ili_ic_func_ctrl("proximity", 0x00) < 0) {
@@ -1039,8 +1152,10 @@ int ili_set_pen_data_len(u8 header, u8 ctrl, u8 type)
 			ilits->cdc_data_len = (ilits->stx + ilits->srx) * 2;
 			len += ilits->cdc_data_len + P5_X_PEN_DATA_LEN;
 
-			if (ilits->rib.nCustomerType != ilits->customertype_off) {
-				len += P5_X_CUSTOMER_LENGTH;
+			if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS) {
+				len += P5_X_CUSTOMER_AXIS_LENGTH;
+			} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS) {
+				len += P5_X_CUSTOMER_ALS_LENGTH;
 			}
 
 			if (type == P5_X_FW_RAW_DATA_MODE ) {
@@ -1064,14 +1179,16 @@ int ili_set_pen_data_len(u8 header, u8 ctrl, u8 type)
 			ilits->cdc_data_len = (ilits->xch_num * ilits->ych_num * 2) + ((ilits->stx + ilits->srx) * 2) + (2 * self_key);
 			len += ilits->cdc_data_len;
 
-			if (ilits->rib.nCustomerType != ilits->customertype_off) {
-				len += P5_X_CUSTOMER_LENGTH;
+			if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS) {
+				len += P5_X_CUSTOMER_AXIS_LENGTH;
+			} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS) {
+				len += P5_X_CUSTOMER_ALS_LENGTH;
 			}
 
 			if (ilits->PenType == POSITION_PEN_TYPE_ON) {
 				len += P5_X_PEN_DATA_LEN;
 			}
-			
+
 			if (!ilits->compress_handonly_disable) {
 				len = COMPRESS_PACKET_LEN;
 			}
@@ -1139,15 +1256,15 @@ int ili_report_handler(void)
 
 	if (ilits->tr_buf[0] == P5_X_DEMO_PROXIMITY_ID) {
 		if (ilits->prox_face_mode == PROXIMITY_SUSPEND_RESUME) {
-		ili_report_proximity_mode(ilits->tr_buf, 1);
+			ili_report_proximity_mode(ilits->tr_buf, 1);
 		} else if (ilits->prox_face_mode == PROXIMITY_BACKLIGHT) {
-		if (ilits->tr_buf[1] == PROXIMITY_NEAR_STATE_1 || ilits->tr_buf[1] == PROXIMITY_NEAR_STATE_2 || ilits->tr_buf[1] == PROXIMITY_NEAR_STATE_3) {
-			ILI_DBG("proxmity face status : Near, cmd : %X\n", ilits->tr_buf[1]);
-		} else if(ilits->tr_buf[1] == PROXIMITY_FAR_STATE_5) {
-			ILI_DBG("proxmity face status : Far, cmd : %X\n", ilits->tr_buf[1]);
-		} else {	
-			ILI_DBG("proxmity face status : Ignore, cmd : %X\n", ilits->tr_buf[1]);
-		}
+			if (ilits->tr_buf[1] == PROXIMITY_NEAR_STATE_1 || ilits->tr_buf[1] == PROXIMITY_NEAR_STATE_2 || ilits->tr_buf[1] == PROXIMITY_NEAR_STATE_3) {
+				ILI_DBG("proxmity face status : Near, cmd : %X\n", ilits->tr_buf[1]);
+			} else if(ilits->tr_buf[1] == PROXIMITY_FAR_STATE_5) {
+				ILI_DBG("proxmity face status : Far, cmd : %X\n", ilits->tr_buf[1]);
+			} else {
+				ILI_DBG("proxmity face status : Ignore, cmd : %X\n", ilits->tr_buf[1]);
+			}
 		}
 		goto out;
 	}
@@ -1192,10 +1309,7 @@ int ili_report_handler(void)
 	trdata = ilits->tr_buf;
 	pid = trdata[0];
 	ILI_DBG("Packet ID = %x\n", pid);
-	if(pid == P5_X_DEBUG_INFO_PACKET_ID){
-		ili_report_touch_debug_info(trdata);
-		goto out;
-	}
+
 	if (checksum != pack_checksum && pid != P5_X_I2CUART_PACKET_ID) {
 		ILI_ERR("Checksum Error (0x%X)! Pack = 0x%X, len = %d\n", checksum, pack_checksum, rlen);
 		debug_en = DEBUG_ALL;
@@ -1214,6 +1328,10 @@ int ili_report_handler(void)
 	case P5_X_DEMO_PACKET_ID:
 		ili_report_ap_mode(trdata, rlen);
 		break;
+	case P5_X_DEMO_FINGER_PACKET_ID:
+	case P5_X_DEMO_PEN_PACKET_ID:
+		ili_report_separating_finger_pen_ap_mode(trdata, rlen);
+		break;
 	case P5_X_DEBUG_PACKET_ID:
 		ili_report_debug_mode(trdata, rlen);
 		break;
@@ -1223,6 +1341,13 @@ int ili_report_handler(void)
 			ili_report_pen_ap_mode(trdata, rlen);
 		} else {
 			ili_report_ap_mode(trdata, rlen);
+		}
+		break;
+	case P5_X_DEBUG_LITE_A9_PACKET_ID:
+		if (trdata[4] == 0x01 || trdata[4] == 0x02 || trdata[4] == 0x03) {
+			ili_report_debug_lite_mode(trdata, rlen);
+		} else {
+			ILI_ERR("This packet ID is %x, but Virtual Key is not valid\n", pid);
 		}
 		break;
 	case P5_X_DEBUG_HIGH_RESOLUTION_PACKET_ID:
@@ -1251,7 +1376,11 @@ int ili_report_handler(void)
 	default:
 		ILI_ERR("Unknown packet id, %x\n", pid);
 #if (TDDI_INTERFACE == BUS_I2C)
-		msleep(50);
+		#if ENABLE_CASCADE
+			msleep(ilits->rst_edge_delay + 85);
+		#else
+			msleep(ilits->rst_edge_delay);
+		#endif
 
 		if (ilits->cascade_info_block.nNum != 0) {
 			ilits->slave_wr_ctrl = 1;
@@ -1262,8 +1391,8 @@ int ili_report_handler(void)
 		ili_ic_get_pc_counter(DO_I2C_RECOVER);
 
 		if ((ilits->actual_tp_mode == P5_X_FW_GESTURE_MODE) && ilits->fw_latch != 0) {
-			ILI_ERR("I2C esd_gesture\n");
-			ili_touch_esd_gesture_flash();
+			ILI_ERR("I2C esd_gesture recovery by FW\n");
+			/*ili_gesture_recovery();*/
 		}
 		if (ilits->fw_latch != 0) {
 			msleep(50);
@@ -1475,22 +1604,6 @@ static void ili_update_tp_module_info(void)
 	ilits->tp_module = module;
 }
 
-#if IS_ENABLED(CONFIG_OEM_DEVINFO)
-	static int ili_get_tp_info(char *buf, void *arg0)
-	{
-		if ((ilits->chip->fw_ver & 0xFF) == 0) {
-		return sprintf(buf, "%s-%s-%s-0X%02x\n",
-				"TXD", "ILITEK", "ILI79505",
-				(ilits->chip->fw_ver >> 8) & 0xFF);
-		} else {
-		return sprintf(buf, "%s-%s-%s-0X%02x.%x\n",
-				"TXD", "ILITEK", "ILI79505",
-				(ilits->chip->fw_ver >> 8) &
-				0xFF, ilits->chip->fw_ver & 0xFF);
-		}
-	}
-#endif
-
 int ili_tddi_init(void)
 {
 #if (BOOT_FW_UPDATE | HOST_DOWN_LOAD)
@@ -1521,15 +1634,16 @@ int ili_tddi_init(void)
 	ili_ic_init();
 	ilitek_tddi_wq_init();
 
+	ilits->demo_debug_info[0] = ili_demo_debug_info_id0;
+	ilits->tp_data_format = DATA_FORMAT_DEMO;
+	ilits->boot = false;
+	ilits->PenType = POSITION_PEN_TYPE_OFF;
+
 	/* Must do hw reset once in first time for work normally if tp reset is avaliable */
 #if !TDDI_RST_BIND
 	if (ili_reset_ctrl(ilits->reset) < 0)
 		ILI_ERR("TP Reset failed during init\n");
 #endif
-
-	ilits->demo_debug_info[0] = ili_demo_debug_info_id0;
-	ilits->tp_data_format = DATA_FORMAT_DEMO;
-	ilits->boot = false;
 
 	/*
 	 * This status of ice enable will be reset until process of fw upgrade runs.
@@ -1560,10 +1674,6 @@ int ili_tddi_init(void)
 	ili_update_tp_module_info();
 
 	ili_node_init();
-
-
-	touch_info_node_init();
-
 
 	ili_fw_read_flash_info(OFF);
 
@@ -1597,9 +1707,8 @@ int ili_tddi_init(void)
 	ILI_INFO("Registre touch to input subsystem\n");
 	ili_input_register();
 
-	if (ilits->PenType == POSITION_PEN_TYPE_ON) {
-		ili_input_pen_register();
-	}
+	ili_input_pen_register();
+
 	ili_wq_ctrl(WQ_ESD, ENABLE);
 	ili_wq_ctrl(WQ_BAT, ENABLE);
 	ilits->boot = true;
@@ -1614,10 +1723,6 @@ int ili_tddi_init(void)
 		ILI_ERR("wakeup source request failed\n");
 
 	ili_ic_edge_palm_para_init();
-
-#if IS_ENABLED(CONFIG_OEM_DEVINFO)
- 		FULL_PRODUCT_DEVICE_CB(ID_TP, ili_get_tp_info, NULL);
-#endif
 
 	return 0;
 }

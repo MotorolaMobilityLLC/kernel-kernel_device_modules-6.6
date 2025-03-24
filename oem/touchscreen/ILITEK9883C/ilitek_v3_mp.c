@@ -38,7 +38,7 @@
 #define NORMAL_CSV_FAIL_NAME	"mp_fail"
 #define NORMAL_CSV_WARNING_NAME	"mp_warning"
 
-#define CSV_FILE_SIZE		(1 * M)
+#define CSV_FILE_SIZE		(3 * M)
 
 #define PARSER_MAX_CFG_BUF		(512 * 3)
 #define PARSER_MAX_KEY_NUM		(600 * 3)
@@ -147,6 +147,8 @@ enum mp_test_catalog {
 	PIN_TEST = 10,
 	TIPRING_RAW = 11,
 	TIPRING_P2P = 12,
+	RAW_ADAPTABILITY = 13,
+	PEAK_TO_PEAK_TEST_I = 14,
 };
 
 enum mp_tipring_type {
@@ -193,12 +195,13 @@ static struct shor_test_para {
 
 static struct core_mp_test_data {
 	u32 chip_pid;
-	u16 chip_id;
+	u32 chip_id;
 	u8 chip_type;
 	u8 chip_ver;
 	u32 fw_ver;
 	u32 protocol_ver;
 	u32 core_ver;
+	u8 *product_id;
 	char ini_date[128];
 	char ini_ver[64];
 	int no_bk_shift;
@@ -222,6 +225,9 @@ static struct core_mp_test_data {
 	int ych_len;
 	int nPxRaw;
 	int nPyRaw;
+	int nPenX_MP_Len;
+	int nPenChipnum;
+	int nPenSamplenum;
 	int stx_len;
 	int srx_len;
 	int key_len;
@@ -296,6 +302,7 @@ struct mp_test_items {
 	u8  int_pulse_test;
 	s32 *result_buf;
 	s32 *buf;
+	s32 *diff_buf;
 	s32 *max_buf;
 	s32 *min_buf;
 	s32 *bench_mark_max;
@@ -306,7 +313,7 @@ struct mp_test_items {
 	int (*do_test)(int index);
 };
 
-#define MP_TEST_ITEM	55
+#define MP_TEST_ITEM	60
 static struct mp_test_items tItems[MP_TEST_ITEM] = {
 	{.desp = "baseline data(bg)", .catalog = MUTUAL_TEST, .cmd = CMD_MUTUAL_BG, .lcm = ON},
 	{.desp = "untouch signal data(bg-raw-4096) - mutual", .catalog = MUTUAL_TEST, .cmd = CMD_MUTUAL_SIGNAL, .lcm = ON},
@@ -342,6 +349,7 @@ static struct mp_test_items tItems[MP_TEST_ITEM] = {
 	/* Following is the new test items for protocol 5.4.0 above */
 	{.desp = "pin test ( int and rst )", .catalog = PIN_TEST, .cmd = CMD_PIN_TEST, .lcm = ON},
 	{.desp = "noise peak to peak(with panel)", .catalog = PEAK_TO_PEAK_TEST, .lcm = ON},
+	{.desp = "noise peak to peak(with panel) i", .catalog = PEAK_TO_PEAK_TEST_I, .lcm = ON},
 	{.desp = "noise peak to peak(ic only)", .catalog = PEAK_TO_PEAK_TEST, .cmd = CMD_PEAK_TO_PEAK, .lcm = ON},
 	{.desp = "open test(integration)_sp", .catalog = OPEN_TEST, .lcm = ON},
 	{.desp = "raw data(no bk)", .catalog = MUTUAL_TEST, .cmd = CMD_MUTUAL_NO_BK, .lcm = ON},
@@ -352,15 +360,20 @@ static struct mp_test_items tItems[MP_TEST_ITEM] = {
 	{.desp = "doze raw data", .catalog = MUTUAL_TEST, .lcm = ON},
 	{.desp = "doze peak to peak", .catalog = PEAK_TO_PEAK_TEST, .lcm = ON},
 	{.desp = "open test_c", .catalog = OPEN_TEST, .lcm = ON},
-	{.desp = "touch deltac", .catalog = MUTUAL_TEST, .lcm = ON},
+	/*{.desp = "touch deltac", .catalog = MUTUAL_TEST, .lcm = ON}, */
 	{.desp = "pen tipring raw test", .catalog = TIPRING_RAW, .lcm = ON},
 	{.desp = "pen tipring p2p test", .catalog = TIPRING_P2P, .lcm = ON},
 	{.desp = "open test_c (openx enable)", .catalog = OPEN_TEST, .lcm = ON},
+	{.desp = "raw adaptability x", .catalog = RAW_ADAPTABILITY, .lcm = ON},
+	{.desp = "raw adaptability y", .catalog = RAW_ADAPTABILITY, .lcm = ON},
+	{.desp = "freqpoint_noise_p2p_1", .catalog = PEAK_TO_PEAK_TEST, .lcm = ON},
+	{.desp = "freqpoint_noise_p2p_2", .catalog = PEAK_TO_PEAK_TEST, .lcm = ON},
 	/* LCM OFF TEST */
 	{.desp = "raw data(have bk) (lcm off)", .catalog = MUTUAL_TEST, .lcm = OFF},
 	{.desp = "raw data(no bk) (lcm off)", .catalog = MUTUAL_TEST, .lcm = OFF},
 	{.desp = "noise peak to peak(with panel) (lcm off)", .catalog = PEAK_TO_PEAK_TEST, .lcm = OFF},
 	{.desp = "noise peak to peak(ic only) (lcm off)", .catalog = PEAK_TO_PEAK_TEST, .lcm = OFF},
+	{.desp = "noise peak to peak(with panel) i (lcm off)", .catalog = PEAK_TO_PEAK_TEST_I, .lcm = OFF},
 	{.desp = "raw data_td (lcm off)", .catalog = MUTUAL_TEST, .lcm = OFF},
 	{.desp = "peak to peak_td (lcm off)", .catalog = PEAK_TO_PEAK_TEST, .lcm = OFF},
 	{.desp = "pen tipring raw test (lcm off)", .catalog = TIPRING_RAW, .lcm = OFF},
@@ -373,7 +386,9 @@ static struct run_index {
 } ri;
 
 static s32 *frame_buf;
+static int frame_buf_len;
 static s32 **frm_buf;
+static s32 **multi_frm_buf;
 static s32 *key_buf;
 static s32 *frame1_cbk700, *frame1_cbk250, *frame1_cbk200;
 static s32 *cap_dac, *cap_raw;
@@ -634,7 +649,7 @@ static int parser_get_u8_array(char *key, u8 *buf, u16 base, int len)
 	return conut;
 }
 
-static int parser_get_u32_array(char *key, u32 *buf, u16 base, int len)
+static int parser_get_u32_array(char *key, u32 *buf, u16 base, int len, const char *delimiter)
 {
 	char *s = key;
 	char *pToken;
@@ -654,7 +669,7 @@ static int parser_get_u32_array(char *key, u32 *buf, u16 base, int len)
 	 *	parsed as an octal number. Otherwise it will be parsed as a decimal.
 	 */
 	if (isspace_t((int)(unsigned char)*s) == 0) {
-		while ((pToken = strsep(&s, ";")) != NULL) {
+		while ((pToken = strsep(&s, delimiter)) != NULL) {
 			ret = kstrtol(pToken, base, &s_to_long);
 			if (ret == 0)
 				buf[conut] = s_to_long;
@@ -732,7 +747,7 @@ static char *parser_ini_str_trim_r(char *buf)
 		goto copy;
 	}
 
-	y = kzalloc(len, GFP_KERNEL);
+	y = kzalloc(len + 1, GFP_KERNEL);
 	if (ERR_ALLOC_MEM(y)) {
 		ILI_ERR("Failed to allocate tmp buf\n");
 		return empty;
@@ -749,6 +764,7 @@ copy:
 		strncpy(tmp, (buf + i), (len - i));
 
 	strncpy(buf, tmp, len);
+	buf[len] = '\0';
 	ipio_kfree((void **)&y);
 	return buf;
 }
@@ -784,7 +800,7 @@ static int parser_get_ini_phy_data(char *data, int fsize)
 		goto out;
 	}
 
-	memset(seq_item, 0, MP_TEST_ITEM * PARSER_MAX_KEY_NAME_LEN * sizeof(char));
+	memset(seq_item, 0, sizeof(seq_item) * sizeof(char));
 
 	while (true) {
 		empty_section = 0;
@@ -823,23 +839,25 @@ static int parser_get_ini_phy_data(char *data, int fsize)
 					goto out;
 				}
 
-				if (scount > MAX_SECTION_NUM) {
+				if (scount >= MAX_SECTION_NUM) {
 					ILI_ERR("seq_item is over than its define (%d), abort\n", scount);
 					ret = INI_ERR_OUT_OF_LINE;
 					goto out;
 				}
 
 				ini_buf[n - 1] = 0x00;
-				strncpy((char *)tmpSectionName, ini_buf + 1, (PARSER_MAX_CFG_BUF + 1) * sizeof(char));
+				strncpy((char *)tmpSectionName, ini_buf + 1, (PARSER_MAX_CFG_BUF) * sizeof(char));
+				tmpSectionName[PARSER_MAX_CFG_BUF - 1] = '\0';
 				strncpy(seq_item[scount], tmpSectionName, PARSER_MAX_KEY_NAME_LEN);
-				scount++;
 				ILI_DBG("Section Name: %s, Len: %d, offset = %d\n", seq_item[scount], n - 2, offset);
+				scount++;
 				continue;
 			}
 		}
 
 		/* copy section's name without square brackets to its real buffer */
-		strncpy(ini_info[g_ini_items].section_name, tmpSectionName, (PARSER_MAX_KEY_NAME_LEN * sizeof(char)));
+		strncpy(ini_info[g_ini_items].section_name, tmpSectionName, sizeof(ini_info[g_ini_items].section_name) - 1);
+		ini_info[g_ini_items].section_name[sizeof(ini_info[g_ini_items].section_name) - 1] = '\0';
 		ini_info[g_ini_items].section_len = strlen(tmpSectionName);
 
 		isEqualSign = 0;
@@ -871,7 +889,9 @@ static int parser_get_ini_phy_data(char *data, int fsize)
 			} else if (strstr(ini_info[g_ini_items].section_name, PRECOMMAND_KEY_NAME) != NULL) {
 				isEqualSign = -1;
 				ini_info[g_ini_items].key_name_len = strlen(ini_info[g_ini_items].section_name);
-				strncpy(ini_info[g_ini_items].key_name, ini_info[g_ini_items].section_name, (PARSER_MAX_KEY_NAME_LEN * sizeof(char)));
+				strncpy(ini_info[g_ini_items].key_name, ini_info[g_ini_items].section_name, (PARSER_MAX_KEY_NAME_LEN * sizeof(char))- 1);
+				ini_info[g_ini_items].key_name[(PARSER_MAX_KEY_NAME_LEN * sizeof(char))- 1] = '\0';
+
 				ini_info[g_ini_items].key_val_len = n;
 			} else {
 				continue;
@@ -1266,7 +1286,7 @@ static void mp_print_csv_header(char *csv, int *csv_len, int *csv_line, int file
 	/* header must has 19 line*/
 	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "==============================================================================\n");
 	tmp_line++;
-	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "ILITek C-TP Utility V%s	%x : Driver Sensor Test\n", DRIVER_VERSION, core_mp.chip_pid);
+	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "ILITek C-TP Utility V%s	%s%02X%02X : Driver Sensor Test\n", DRIVER_VERSION, core_mp.product_id, core_mp.chip_type, core_mp.chip_ver);
 	tmp_line++;
 	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "Confidentiality Notice:\n");
 	tmp_line++;
@@ -1276,7 +1296,7 @@ static void mp_print_csv_header(char *csv, int *csv_len, int *csv_line, int file
 	tmp_line++;
 	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "==============================================================================\n");
 	tmp_line++;
-	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "Firmware Version ,0x%x\n", core_mp.fw_ver);
+	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "Firmware AP Version ,0x%x\n", core_mp.fw_ver);
 	tmp_line++;
 	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "Panel information ,XCH=%d, YCH=%d\n", core_mp.xch_len, core_mp.ych_len);
 	tmp_len += snprintf(csv + tmp_len, (file_size - tmp_len), "INI Release Version ,%s\n", core_mp.ini_ver);
@@ -1484,7 +1504,7 @@ static void mp_compare_tip_ring_cdc_show_result(int index, s32 *tmp, char *csv,
 		goto out;
 	}
 	if (trtype == TIPRING_X) {
-		row = core_mp.xch_len;
+		row = core_mp.nPenX_MP_Len;
 		col = core_mp.nPxRaw * 2;
 		typeshift = 0;
 	} else {
@@ -1510,9 +1530,15 @@ static void mp_compare_tip_ring_cdc_show_result(int index, s32 *tmp, char *csv,
 		tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), "	 Y_%d  ,", (y+1));
 
 		for (x = 0; x < row; x++) {
-			int shift = typeshift + y * row + x;
-			if ((tmp[shift] <= max_ts[shift] && tmp[shift] >= min_ts[shift]) || (type != TYPE_JUGE)) {
-				if ((tmp[shift] == INT_MAX || tmp[shift] == INT_MIN) && (type == TYPE_BENCHMARK)) {
+			int nDataShift = 0, shift = 0;
+			shift = typeshift + y * row + x;
+			if (trtype == TIPRING_X)
+				nDataShift = shift;
+			else
+				nDataShift = typeshift + x * col + y;
+
+			if (type == TYPE_BENCHMARK) {
+				if (tmp[shift] == INT_MAX || tmp[shift] == INT_MIN) {
 					DUMP("%s", "BYPASS,");
 					tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), "BYPASS,");
 				} else {
@@ -1520,14 +1546,19 @@ static void mp_compare_tip_ring_cdc_show_result(int index, s32 *tmp, char *csv,
 					tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), " %7d, ", tmp[shift]);
 				}
 			} else {
-				if (tmp[shift] > max_ts[shift]) {
-					DUMP(" *%7d ", tmp[shift]);
-					tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), "*%7d,", tmp[shift]);
+				if ((tmp[nDataShift] <= max_ts[shift] && tmp[nDataShift] >= min_ts[shift]) || (type != TYPE_JUGE)) {
+					DUMP(" %7d ", tmp[nDataShift]);
+					tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), " %7d, ", tmp[nDataShift]);
 				} else {
-					DUMP(" #%7d ", tmp[shift]);
-					tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), "#%7d,", tmp[shift]);
+					if (tmp[nDataShift] > max_ts[shift]) {
+						DUMP(" *%7d ", tmp[nDataShift]);
+						tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), "*%7d,", tmp[nDataShift]);
+					} else {
+						DUMP(" #%7d ", tmp[nDataShift]);
+						tmp_len += snprintf(csv + tmp_len, (file_zise - tmp_len), "#%7d,", tmp[nDataShift]);
+					}
+					mp_result = MP_DATA_FAIL;
 				}
-				mp_result = MP_DATA_FAIL;
 			}
 		}
 		DUMP("\n");
@@ -1607,7 +1638,7 @@ static int full_open_rate_compare(s32 *full_open, s32 *cbk, int x, int y, s32 in
 static s32 open_sp_formula(int dac, int raw, int tvch, int tvcl)
 {
 	s32 ret = 0;
-	u16 id = core_mp.chip_id;
+	u32 id = core_mp.chip_id;
 
 	if (id == ILI9881_CHIP) {
 		ret = ((dac * 10000 * 161 / 100) - (16384 / 2 - raw) * 20000 * 7 / 16384 * 36 / 10) / (tvch - tvcl) / 2;
@@ -1621,7 +1652,7 @@ static s32 open_c_formula(int inCap1DAC, int inCap1Raw, int accuracy)
 {
 	s32 inCap1Value = 0;
 
-	u16 id = core_mp.chip_id;
+	u32 id = core_mp.chip_id;
 	u8 type = core_mp.chip_type;
 
 	int inFoutRange = 16384;
@@ -1638,7 +1669,8 @@ static s32 open_c_formula(int inCap1DAC, int inCap1Raw, int accuracy)
 
 	if (inVbk == 0) {
 		if ((id == ILI7807_CHIP && ((type == ILI_S) || (type == ILI_V)))
-				|| (id == ILI9882_CHIP && type == ILI_T))
+				|| (id == ILI9882_CHIP && type == ILI_T)
+				|| (id == ILI77600_CHIP && type == ILI_A))
 			inVbk = 42;
 		else
 			inVbk = 39;
@@ -1679,6 +1711,11 @@ static s32 open_c_formula(int inCap1DAC, int inCap1Raw, int accuracy)
 				inCbk_step = 42;
 				inCint = 70;
 			}
+		} else if (id == ILI77600_CHIP) {
+			if (type == ILI_A) {
+				inCbk_step = 33;
+				inCint = 70;
+			}
 		}
 	}
 
@@ -1716,7 +1753,7 @@ static void allnode_open_cdc_result(int index, int *buf, int *dac, int *raw)
 
 static int codeToOhm(s32 *ohm, s32 *Code, u16 *v_tdf, u16 *h_tdf)
 {
-	u16 id = core_mp.chip_id;
+	u32 id = core_mp.chip_id;
 	u8 type = core_mp.chip_type;
 
 	int inTVCH = short_para.tvch;
@@ -1768,9 +1805,14 @@ static int codeToOhm(s32 *ohm, s32 *Code, u16 *v_tdf, u16 *h_tdf)
 				inRinternal = 2000;
 				inCint = 69;
 			}
-		}  else if (id == ILI9883_CHIP) {
+		} else if (id == ILI9883_CHIP) {
 			if (type == ILI_A) {
 				inRinternal = 2000;
+				inCint = 70;
+			}
+		} else if (id == ILI77600_CHIP) {
+			if (type == ILI_A) {
+				inRinternal = 1900;
 				inCint = 70;
 			}
 		}
@@ -1919,7 +1961,7 @@ out:
 	return ret;
 }
 
-static int mp_cdc_get_pv5_4_command(u8 *cmd, int len, int index)
+static int mp_cdc_get_pv5_4_command(u8 *cmd, int len, int index, int frm_idx)
 {
 	int slen = 0;
 	char str[128] = {0};
@@ -1927,6 +1969,13 @@ static int mp_cdc_get_pv5_4_command(u8 *cmd, int len, int index)
 
 	if (core_mp.td_retry && (ipio_strcmp(key, "peak to peak_td (lcm off)") == 0))
 		key = "peak to peak_td (lcm off)_2";
+
+	/* for P2P I after first frame cmd*/
+	if (frm_idx > 0 && tItems[index].catalog == PEAK_TO_PEAK_TEST_I && tItems[index].lcm == ON) {
+		key = "noise peak to peak(with panel) i_2";
+	} else if (frm_idx > 0 && tItems[index].catalog == PEAK_TO_PEAK_TEST_I && tItems[index].lcm == OFF) {
+		key = "noise peak to peak(with panel) i (lcm off)_2";
+	}
 
 	slen = parser_get_int_data("pv5_4 command", key, str, sizeof(str));
 	if (slen < 0)
@@ -1938,13 +1987,13 @@ static int mp_cdc_get_pv5_4_command(u8 *cmd, int len, int index)
 	return 0;
 }
 
-static int mp_cdc_init_cmd_common(u8 *cmd, int len, int index)
+static int mp_cdc_init_cmd_common(u8 *cmd, int len, int index, int frm_idx)
 {
 	int ret = 0;
 
 	if (core_mp.protocol_ver >= PROTOCOL_VER_540) {
 		core_mp.cdc_len = 15;
-		return mp_cdc_get_pv5_4_command(cmd, len, index);
+		return mp_cdc_get_pv5_4_command(cmd, len, index, frm_idx);
 	}
 
 	cmd[0] = P5_X_SET_CDC_INIT;
@@ -2101,7 +2150,7 @@ out:
 
 static int allnode_peak_to_peak_cdc_data(int index)
 {
-	int i, k, ret = 0, len = 0, rd_frame_num = 1, cmd_len = 0, precmd_len = 0;
+	int i, k, fidx = 0 , ret = 0, len = 0, rd_frame_num = 1, cmd_len = 0, precmd_len = 0;
 	u8 cmd[15] = {0};
 	u8 precmd[256] = {0};
 	u8 *ori = NULL;
@@ -2151,36 +2200,80 @@ static int allnode_peak_to_peak_cdc_data(int index)
 		}
 	}
 
-	/*Pre-Command Init*/
-	if (tItems[index].pre_cmd_en) {
-		memset(precmd, 0xFF, sizeof(precmd));
-		precmd_len = parser_ini_precmd(tItems[index].desp, precmd);
-
-		ili_dump_data(precmd, 16, precmd_len, 0, "PreCommand");
-
-		/*ini file no pre-command, disable precommand*/
-		if (precmd_len < 13)
-			tItems[index].pre_cmd_en = DISABLE;
+	if (tItems[index].catalog == PEAK_TO_PEAK_TEST_I) {
+		if (multi_frm_buf == NULL) {
+			multi_frm_buf = (s32 **)kzalloc(tItems[index].frame_count * sizeof(s32 *), GFP_KERNEL);
+			if (ERR_ALLOC_MEM(multi_frm_buf)) {
+				ILI_ERR("Failed to allocate multi_frm_buf mem (%ld)\n", PTR_ERR(multi_frm_buf));
+				ret = -EMP_NOMEM;
+				goto out;
+			}
+			for (i = 0; i < tItems[index].frame_count; i++) {
+				multi_frm_buf[i] = (s32 *)kzalloc(core_mp.frame_len * sizeof(s32), GFP_KERNEL);
+				if (ERR_ALLOC_MEM(multi_frm_buf)) {
+					ILI_ERR("Failed to allocate multi_frm_buf[%d] mem (%ld)\n", i, PTR_ERR(multi_frm_buf));
+					ret = -EMP_NOMEM;
+					goto out;
+				}
+			}
+		}
 	}
 
-	/* CDC init */
-	if (mp_cdc_init_cmd_common(cmd, sizeof(cmd), index) < 0) {
-		ILI_ERR("Failed to get cdc command\n");
-		ret = -EMP_CMD;
-		goto out;
-	}
+	if (tItems[index].catalog != PEAK_TO_PEAK_TEST_I)
+		fidx =  tItems[index].frame_count-1;
 
-	ili_dump_data(cmd, 8, core_mp.cdc_len, 0, "Mutual CDC command");
-
-	for (k = 0; k < rd_frame_num; k++) {
-		if (k == 0)
-			cmd_len = core_mp.cdc_len;
-		else
-			cmd_len = 0;
+	for (; fidx < tItems[index].frame_count; fidx++) {
+		/* Init ori data avoid ori data pollution */
 		memset(ori, 0, len);
-		/* Get original frame(cdc) data */
+
+		/*Pre-Command Init*/
+		if (tItems[index].pre_cmd_en) {
+			memset(precmd, 0xFF, sizeof(precmd));
+			precmd_len = parser_ini_precmd(tItems[index].desp, precmd);
+
+			ili_dump_data(precmd, 16, precmd_len, 0, "PreCommand");
+
+			/*ini file no pre-command, disable precommand*/
+			if (precmd_len < 13)
+				tItems[index].pre_cmd_en = DISABLE;
+		}
+
+		/* CDC init */
+		if (mp_cdc_init_cmd_common(cmd, sizeof(cmd), index , fidx) < 0) {
+			ILI_ERR("Failed to get cdc command\n");
+			ret = -EMP_CMD;
+			goto out;
+		}
+
+		ili_dump_data(cmd, 8, core_mp.cdc_len, 0, "Mutual CDC command");
+
+		for (k = 0; k < rd_frame_num; k++) {
+			if (k == 0)
+				cmd_len = core_mp.cdc_len;
+			else
+				cmd_len = 0;
+			memset(ori, 0, len);
+			/* Get original frame(cdc) data */
 #if (ENGINEER_FLOW)
-		if (!ilits->eng_flow) {
+			if (!ilits->eng_flow) {
+				if (tItems[index].pre_cmd_en) {
+					if (precommd(cmd, cmd_len, precmd, precmd_len, ori, len, ON, ON) < 0) {
+						goto out;
+					}
+				} else {
+					if (ilits->wrapper(cmd, cmd_len, ori, len, ON, ON) < 0) {
+						ILI_ERR("Failed to get cdc data\n");
+						ret = -EMP_GET_CDC;
+						goto out;
+					}
+				}
+			} else {
+				msleep(200);
+				if (ilits->wrapper(cmd, cmd_len, ori, len, OFF, OFF) < 0) {
+					ILI_ERR("Failed to get cdc data\n");
+				}
+			}
+#else
 			if (tItems[index].pre_cmd_en) {
 				if (precommd(cmd, cmd_len, precmd, precmd_len, ori, len, ON, ON) < 0) {
 					goto out;
@@ -2192,50 +2285,42 @@ static int allnode_peak_to_peak_cdc_data(int index)
 					goto out;
 				}
 			}
-		} else {
-			msleep(200);
-			if (ilits->wrapper(cmd, cmd_len, ori, len, OFF, OFF) < 0) {
-				ILI_ERR("Failed to get cdc data\n");
-			}
-		}
-#else
-		if (tItems[index].pre_cmd_en) {
-			if (precommd(cmd, cmd_len, precmd, precmd_len, ori, len, ON, ON) < 0) {
-				goto out;
-			}
-		} else {
-			if (ilits->wrapper(cmd, cmd_len, ori, len, ON, ON) < 0) {
-				ILI_ERR("Failed to get cdc data\n");
-				ret = -EMP_GET_CDC;
-				goto out;
-			}
-		}
 #endif
 
-		ili_dump_data(ori, 8, len, 0, "Mutual CDC original");
+			ili_dump_data(ori, 8, len, 0, "Mutual CDC original");
 
-		/* Convert original data to the physical one in each node */
-		for (i = 0; i < (len / 2 - 1); i++) {
-			/* H byte + L byte */
-			s32 tmp = (ori[(2 * i) + 1] << 8) + ori[(1 + (2 * i)) + 1];
+			/* Convert original data to the physical one in each node */
+			for (i = 0; i < (len / 2 - 1); i++) {
+				/* H byte + L byte */
+				s32 tmp = (ori[(2 * i) + 1] << 8) + ori[(1 + (2 * i)) + 1];
 
-			if ((tmp & 0x8000) == 0x8000)
-				frm_buf[k][i] = tmp - 65536;
-			else
-				frm_buf[k][i] = tmp;
+				if ((tmp & 0x8000) == 0x8000)
+					frm_buf[k][i] = tmp - 65536;
+				else
+					frm_buf[k][i] = tmp;
 
-			/* multiple case frame3 = frame1 - frame2 */
-			if (tItems[index].bch_mrk_multi && rd_frame_num == k + 1)
-				frm_buf[k+1][i] = frm_buf[k-1][i] - frm_buf[k][i];
-		}
+				if (tItems[index].catalog == PEAK_TO_PEAK_TEST_I) {
+					if ((tmp & 0x8000) == 0x8000)
+						multi_frm_buf[fidx][i] = tmp-65536;
+					else
+						multi_frm_buf[fidx][i] = tmp;
+				}
+
+				/* multiple case frame3 = frame1 - frame2 */
+				if (tItems[index].bch_mrk_multi && rd_frame_num == k + 1)
+					frm_buf[k+1][i] = frm_buf[k-1][i] - frm_buf[k][i];
+				}
+			}
 	}
 
-	if (tItems[index].bch_mrk_multi) {
-		ili_dump_data(frm_buf[0], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[0]/frame1");
-		ili_dump_data(frm_buf[1], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[1]/frame2");
-		ili_dump_data(frm_buf[2], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[2]/frame3");
-	} else {
-		ili_dump_data(frm_buf[0], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[0]/frame1");
+	if (tItems[index].catalog != PEAK_TO_PEAK_TEST_I) {
+		if (tItems[index].bch_mrk_multi) {
+			ili_dump_data(frm_buf[0], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[0]/frame1");
+			ili_dump_data(frm_buf[1], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[1]/frame2");
+			ili_dump_data(frm_buf[2], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[2]/frame3");
+		} else {
+			ili_dump_data(frm_buf[0], 32, (len / 2 - 1), core_mp.xch_len, "Mutual CDC combined[0]/frame1");
+		}
 	}
 
 out:
@@ -2251,10 +2336,35 @@ static int allnode_mutual_cdc_data(int index)
 	u8 precmd[256] = {0};
 	u8 *ori = NULL;
 
+	if (frame_buf_len != core_mp.frame_len)	{
+		ipio_kfree((void **)&frame_buf);/*free memory before allocate*/
+		frame_buf_len = core_mp.frame_len;
+	}
+
+	if (frame_buf == NULL) {
+		ILI_DBG("Create frame buffer, size: %d\n", frame_buf_len);
+		frame_buf = kcalloc(frame_buf_len, sizeof(s32), GFP_KERNEL);
+		if (ERR_ALLOC_MEM(frame_buf)) {
+			ILI_ERR("Failed to allocate FrameBuffer mem (%ld)\n", PTR_ERR(frame_buf));
+			ret = -EMP_NOMEM;
+			goto out;
+		}
+	} else {
+		memset(frame_buf, 0x0, frame_buf_len);
+	}
+
 	if (tItems[index].catalog == TIPRING_RAW) {
 		cdc_len = core_mp.tipring_len;
 	} else {
 		cdc_len = core_mp.frame_len;
+	}
+	
+	if (tItems[index].catalog == RAW_ADAPTABILITY) {
+		if (core_mp.nPenChipnum == 0xFF || core_mp.nPenChipnum == 0) {
+			ILI_ERR("The pen_chip_num is invalid , value = (%x)\n", core_mp.nPenChipnum);
+			ret = -EMP_INVAL;
+			goto out;
+		}
 	}
 
 	/* Multipling by 2 is due to the 16 bit in each node */
@@ -2283,7 +2393,7 @@ static int allnode_mutual_cdc_data(int index)
 	memset(cmd, 0xFF, sizeof(cmd));
 
 	/* CDC init */
-	if (mp_cdc_init_cmd_common(cmd, sizeof(cmd), index) < 0) {
+	if (mp_cdc_init_cmd_common(cmd, sizeof(cmd), index , 0) < 0) {
 		ILI_ERR("Failed to get cdc command\n");
 		ret = -EMP_CMD;
 		goto out;
@@ -2332,17 +2442,6 @@ static int allnode_mutual_cdc_data(int index)
 #endif
 
 	ili_dump_data(ori, 8, len, 0, "Mutual CDC original");
-
-	if (frame_buf == NULL) {
-		frame_buf = kcalloc(core_mp.frame_len, sizeof(s32), GFP_KERNEL);
-		if (ERR_ALLOC_MEM(frame_buf)) {
-			ILI_ERR("Failed to allocate FrameBuffer mem (%ld)\n", PTR_ERR(frame_buf));
-			ret = -EMP_NOMEM;
-			goto out;
-		}
-	} else {
-		memset(frame_buf, 0x0, core_mp.frame_len);
-	}
 
 	/* Convert original data to the physical one in each node */
 	for (i = 0; i < cdc_len; i++) {
@@ -2431,6 +2530,65 @@ static void compare_MaxMin_result(int index, s32 *data)
 	}
 
 }
+static int compare_s32(const void *a, const void *b) 
+{
+    s32 val1 = *(const s32 *)a;
+    s32 val2 = *(const s32 *)b;
+    return (val1 > val2) - (val1 < val2);
+}
+static void swap_s32(s32 *a, s32 *b) 
+{
+    s32 temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+static void quicksort(void *base, size_t num, size_t size, int (*compar)(const void *, const void *)) 
+{
+	s32 pivot, *arr;
+	size_t left,right;
+
+    arr = (s32 *)base;
+    left = 0;
+	right = num - 1;
+    pivot = arr[num / 2];
+
+    if (num < 2) return;
+
+    while (left <= right) {
+        while (compar(&arr[left], &pivot) < 0) left++;   
+        while (compar(&arr[right], &pivot) > 0) right--; 
+        
+        if (left <= right) {  
+            swap_s32(&arr[left], &arr[right]);  
+            left++;
+            if (right > 0) right--; 
+        }
+    }
+    if (right > 0) quicksort(arr, right + 1, size, compar);
+    quicksort(arr + left, num - left, size, compar);
+}
+static void trimmed_mean_process_frames(int index, int frame_count, int cdc_len, s32 lower_percentage, s32 high_percentage)
+{
+	int i, j, lower_bound, upper_bound;
+	s32 min_val,max_val;
+	s32 *sorted_values;
+
+	lower_bound = (frame_count * lower_percentage) / 100;
+	upper_bound = frame_count - (frame_count * high_percentage) / 100;
+
+    sorted_values = vmalloc(frame_count * sizeof(s32));
+    for(j = 0; j < cdc_len; j++) {
+        for (i = 0; i < frame_count; i++) 
+            sorted_values[i] = tItems[index].buf[i * cdc_len + j];
+        quicksort(sorted_values, frame_count, sizeof(s32), compare_s32);
+
+        min_val = sorted_values[lower_bound];
+        max_val = sorted_values[upper_bound - 1];
+        tItems[index].diff_buf[j] = (int)(max_val - min_val);
+    }
+    ipio_vfree((void **)&sorted_values);
+}
 
 static int create_mp_test_frame_buffer(int index, int frame_count)
 {
@@ -2496,6 +2654,7 @@ static int create_mp_test_frame_buffer(int index, int frame_count)
 	} else {
 		if (tItems[index].buf == NULL) {
 			tItems[index].buf = vmalloc(frame_count * core_mp.frame_len * sizeof(s32));
+			memset(tItems[index].buf, 0, frame_count * core_mp.frame_len * sizeof(s32));
 			if (ERR_ALLOC_MEM(tItems[index].buf)) {
 				ILI_ERR("Failed to allocate buf mem\n");
 				ipio_kfree((void **)&tItems[index].buf);
@@ -2508,6 +2667,15 @@ static int create_mp_test_frame_buffer(int index, int frame_count)
 			if (ERR_ALLOC_MEM(tItems[index].result_buf)) {
 				ILI_ERR("Failed to allocate result_buf mem\n");
 				ipio_kfree((void **)&tItems[index].result_buf);
+				return -ENOMEM;
+			}
+		}
+
+		if (tItems[index].diff_buf == NULL) {
+			tItems[index].diff_buf = kcalloc(core_mp.frame_len, sizeof(s32), GFP_KERNEL);
+			if (ERR_ALLOC_MEM(tItems[index].diff_buf)) {
+				ILI_ERR("Failed to allocate diff_buf mem\n");
+				ipio_kfree((void **)&tItems[index].diff_buf);
 				return -ENOMEM;
 			}
 		}
@@ -2803,7 +2971,7 @@ out:
 	return ret;
 }
 
-static int  peak_to_peak_test(int index)
+static int peak_to_peak_test(int index)
 {
 	int i = 0, j = 0, x = 0, y = 0, ret = 0, cdc_len = 0;
 	char benchmark_str[128] = {0};
@@ -2816,7 +2984,10 @@ static int  peak_to_peak_test(int index)
 	ILI_DBG("index = %d, desp = %s bch_mrk_frm_num = %d, cdc len = %d\n"
 		, index, tItems[index].desp, tItems[index].bch_mrk_frm_num, cdc_len);
 
-	ret = create_mp_test_frame_buffer(index, tItems[index].bch_mrk_frm_num);
+	if(tItems[index].catalog == PEAK_TO_PEAK_TEST_I)
+		ret = create_mp_test_frame_buffer(index, tItems[index].frame_count);
+	else
+		ret = create_mp_test_frame_buffer(index, tItems[index].bch_mrk_frm_num);
 	if (ret < 0) {
 		ret = -EMP_NOMEM;
 		goto out;
@@ -2825,7 +2996,7 @@ static int  peak_to_peak_test(int index)
 	if (tItems[index].spec_option == BENCHMARK) {
 		if (tItems[index].catalog == TIPRING_P2P) {
 			for (i = 0; i < tItems[index].bch_mrk_frm_num; i++) {
-				if (tItems[index].bch_mrk_multi){
+				if (tItems[index].bch_mrk_multi) {
 					parser_ini_benchmark(tItems[index].bch_mrk_max[i], tItems[index].bch_mrk_min[i], tItems[index].type_option,
 						tItems[index].desp, core_mp.nPxRaw_tipring_len, get_csv_frame_name(BENCHMARK_KEY_NAME, i + 1));
 
@@ -2874,17 +3045,24 @@ static int  peak_to_peak_test(int index)
 		ILI_ERR("Failed to initialise CDC data, %d\n", ret);
 		goto out;
 	}
-	for (i = 0; i < tItems[index].bch_mrk_frm_num; i++) {
-		for (j = 0; j < cdc_len; j++)
-			tItems[index].buf[i * cdc_len + j] = frm_buf[i][j];
-
-		compare_MaxMin_result(index, &tItems[index].buf[i * cdc_len]);
+	if (tItems[index].catalog == PEAK_TO_PEAK_TEST_I) {	
+		for (i = 0; i < tItems[index].frame_count; i++) {
+			for (j = 0; j < cdc_len; j++)
+				tItems[index].buf[i * cdc_len + j] = multi_frm_buf[i][j];
+			compare_MaxMin_result(index, &tItems[index].buf[i * cdc_len]);
+		}
+		trimmed_mean_process_frames(index,tItems[index].frame_count,cdc_len,tItems[index].lowest_percentage,tItems[index].highest_percentage);
+	} else {
+		for (i = 0; i < tItems[index].bch_mrk_frm_num; i++) {
+			for (j = 0; j < cdc_len; j++)
+				tItems[index].buf[i * cdc_len + j] = frm_buf[i][j];
+			compare_MaxMin_result(index, &tItems[index].buf[i * cdc_len]);
+		}
 	}
 
 out:
 	return ret;
 }
-
 
 static int open_test_sp(int index)
 {
@@ -3343,8 +3521,8 @@ static int st_test(int index)
 
 int ili_parsing_sram_param(void)
 {
-	char str[100] = {0};
-	int i, ret = 0;
+	char str[100] = {0}, str_tmp[100] = {0};
+	int i, j, ret = 0;
 
 	memset(&ilits->sram_para, 0x0, sizeof(ilits->sram_para));
 
@@ -3375,16 +3553,14 @@ int ili_parsing_sram_param(void)
 		goto out;
 	}
 
-	parser_get_int_data("sram test", "check fail bus enable", str, sizeof(str));
-	ilits->sram_para.check_failbus = ili_katoi(str);
 
 	parser_get_int_data("sram test", "max addr", str, sizeof(str));
-	parser_get_u32_array(str, &ilits->sram_para.MaxAddr, 16, sizeof(ilits->sram_para.MaxAddr));
+	parser_get_u32_array(str, &ilits->sram_para.MaxAddr, 16, sizeof(ilits->sram_para.MaxAddr)/sizeof(u32), ";");
 
 	parser_get_int_data("sram test", "min addr", str, sizeof(str));
-	parser_get_u32_array(str, &ilits->sram_para.MinAddr, 16, sizeof(ilits->sram_para.MinAddr));
+	parser_get_u32_array(str, &ilits->sram_para.MinAddr, 16, sizeof(ilits->sram_para.MinAddr)/sizeof(u32), ";");
 
-	ILI_INFO("Free Run TPU Clock EN : %s, Sram Group EN : %s, Check Fail Bus EN : %s\n", ilits->sram_para.tpu_clock_en ? "ENABLE" : "DISABLE", ilits->sram_para.sram_group_en ? "ENABLE" : "DISABLE", ilits->sram_para.check_failbus ? "ENABLE" : "DISABLE");
+	ILI_INFO("Free Run TPU Clock EN : %s, Sram Group EN : %s\n", ilits->sram_para.tpu_clock_en ? "ENABLE" : "DISABLE", ilits->sram_para.sram_group_en ? "ENABLE" : "DISABLE");
 	ILI_INFO("MaxAddr = 0x%X, MinAddr = 0x%X\n", ilits->sram_para.MaxAddr, ilits->sram_para.MinAddr);
 
 	if (ilits->sram_para.sram_group_en == ENABLE) {
@@ -3392,21 +3568,48 @@ int ili_parsing_sram_param(void)
 		ilits->sram_para.group_num = parser_sramtest_group(str, ilits->sram_para.strSramPartialArea);
 
 		parser_get_int_data("sram test", "group write addr", str, sizeof(str));
-		parser_get_u32_array(str, &ilits->sram_para.write_addr, 16, sizeof(ilits->sram_para.write_addr));
+		strcpy(str_tmp, str);
+		ilits->sram_para.write_setting_num = parser_sramtest_group(str, ilits->sram_para.write_info);
+		parser_get_u32_array(str_tmp, ilits->sram_para.write_addr, 16, SRAM_TEST_SETTING_LEN, ";");
 
 		parser_get_int_data("sram test", "group write", str, sizeof(str));
-		parser_get_u32_array(str, ilits->sram_para.SramPartialAreaTest_en, 16, sizeof(ilits->sram_para.SramPartialAreaTest_en));
+		parser_sramtest_group(str, ilits->sram_para.write_info);//[0]=0x291,0x111,0x222  [1]=
+		for (i = 0; i < ilits->sram_para.group_num; i++) {
+			parser_get_u32_array(ilits->sram_para.write_info[i], ilits->sram_para.SramPartialAreaTest_en[i], 16, SRAM_TEST_SETTING_LEN, ",");
+		}
+
+		parser_get_int_data("sram test", "group write len", str, sizeof(str));
+		parser_get_u32_array(str, ilits->sram_para.write_addr_len, 10, SRAM_TEST_SETTING_LEN, ";");
+
 
 		parser_get_int_data("sram test", "group read addr", str, sizeof(str));
-		parser_get_u32_array(str, &ilits->sram_para.read_addr, 16, sizeof(ilits->sram_para.read_addr));
+		strcpy(str_tmp, str);
+		ilits->sram_para.read_setting_num = parser_sramtest_group(str, ilits->sram_para.read_info);
+		parser_get_u32_array(str_tmp, ilits->sram_para.read_addr, 16, SRAM_TEST_SETTING_LEN, ";");
 
 		parser_get_int_data("sram test", "group result", str, sizeof(str));
-		parser_get_u32_array(str, ilits->sram_para.SramResult, 16, sizeof(ilits->sram_para.SramResult));
+		parser_sramtest_group(str, ilits->sram_para.read_info);//[0]=0x291,0x111,0x222  [1]=
+		for (i = 0; i < ilits->sram_para.group_num; i++) {
+			parser_get_u32_array(ilits->sram_para.read_info[i], ilits->sram_para.SramResult[i], 16, SRAM_TEST_SETTING_LEN, ",");
+		}
 
-		ILI_INFO("Group Number : %d, Write Addr = 0x%X, Read Addr = 0x%X\n", ilits->sram_para.group_num, ilits->sram_para.write_addr, ilits->sram_para.read_addr);
+		ILI_INFO("Group Number : %d\n", ilits->sram_para.group_num);
 
-		for( i = 0; i < ilits->sram_para.group_num; i++) {
-			ILI_INFO("Sram Partial Area : %s, Sram Partial Area Test en = 0x%X, Sram Result = 0x%X\n", ilits->sram_para.strSramPartialArea[i], ilits->sram_para.SramPartialAreaTest_en[i], ilits->sram_para.SramResult[i]);
+		for (i = 0; i < ilits->sram_para.write_setting_num; i++) {
+			ILI_INFO("write_addr[%d] = 0x%X, write_addr_len = %d\n", i, ilits->sram_para.write_addr[i], ilits->sram_para.write_addr_len[i]);
+		}
+		
+		for (i = 0; i < ilits->sram_para.read_setting_num; i++) {
+			ILI_INFO("read_addr[%d] = 0x%X\n", i, ilits->sram_para.read_addr[i]);
+		}
+
+		for (j = 0; j < ilits->sram_para.group_num; j++) {
+			for (i = 0; i < ilits->sram_para.write_setting_num; i++) {
+				ILI_INFO("Sram Partial Area Test en = 0x%X\n", ilits->sram_para.SramPartialAreaTest_en[j][i]);
+			}
+			for (i = 0; i < ilits->sram_para.read_setting_num; i++) {
+				ILI_INFO("Sram Result = 0x%X\n", ilits->sram_para.SramResult[j][i]);
+			}
 		}
 	}
 
@@ -3546,6 +3749,7 @@ out:
 static void mp_compare_cdc_result(int index, s32 *tmp, s32 *max_ts, s32 *min_ts, int *result)
 {
 	int i, cdclen;
+	int x, y, shift;
 
 	if (tItems[index].catalog == TIPRING_RAW || tItems[index].catalog == TIPRING_P2P)
 		cdclen = core_mp.tipring_len;
@@ -3561,6 +3765,22 @@ static void mp_compare_cdc_result(int index, s32 *tmp, s32 *max_ts, s32 *min_ts,
 	if (tItems[index].catalog == SHORT_TEST) {
 		for (i = 0; i < core_mp.frame_len; i++) {
 			if (tmp[i] < min_ts[i]) {
+				*result = MP_DATA_FAIL;
+				return;
+			}
+		}
+	} else if (tItems[index].catalog == TIPRING_RAW || tItems[index].catalog == TIPRING_P2P) {
+		for (i = 0; i < cdclen; i++) {
+			if (i < core_mp.nPxRaw_tipring_len) {
+				shift = i;
+			} else {
+				x = (i - core_mp.nPxRaw_tipring_len) % (2 * core_mp.nPyRaw);
+				y = (i - core_mp.nPxRaw_tipring_len) / (2 * core_mp.nPyRaw);
+				shift = core_mp.nPxRaw_tipring_len + x * core_mp.ych_len + y;
+			}
+
+			if (tmp[shift] > max_ts[i] || tmp[shift] < min_ts[i]) {
+				ILI_DBG("Fail No.%d: max=%d, val=%d, min=%d\n", i, max_ts[i], tmp[shift], min_ts[i]);
 				*result = MP_DATA_FAIL;
 				return;
 			}
@@ -3598,7 +3818,7 @@ static int mp_compare_test_result(int index)
 		goto out;
 	}
 
-	if (tItems[index].catalog == TIPRING_RAW)
+	if (tItems[index].catalog == TIPRING_RAW || tItems[index].catalog == TIPRING_P2P)
 		cdclen = core_mp.tipring_len;
 	else
 		cdclen = core_mp.frame_len;
@@ -3634,7 +3854,7 @@ static int mp_compare_test_result(int index)
 		}
 
 		if (tItems[index].spec_option == BENCHMARK) {
-			if (tItems[index].catalog == PEAK_TO_PEAK_TEST || tItems[index].catalog == TIPRING_P2P) {
+			if (tItems[index].catalog == PEAK_TO_PEAK_TEST || tItems[index].catalog == PEAK_TO_PEAK_TEST_I || tItems[index].catalog == TIPRING_P2P) {
 				for (i = 0; i < cdclen; i++) {
 					max_threshold[i] = tItems[index].bch_mrk_max[0][i];
 					min_threshold[i] = tItems[index].bch_mrk_min[0][i];
@@ -3664,9 +3884,11 @@ static int mp_compare_test_result(int index)
 		}
 
 		/* general result */
-		if (tItems[index].trimmed_mean && tItems[index].catalog != PEAK_TO_PEAK_TEST) {
+		if (tItems[index].trimmed_mean && tItems[index].catalog != PEAK_TO_PEAK_TEST && tItems[index].catalog != PEAK_TO_PEAK_TEST_I) {
 			mp_test_data_sort_average(tItems[index].buf, index, tItems[index].result_buf);
 			mp_compare_cdc_result(index, tItems[index].result_buf, max_threshold, min_threshold, &test_result);
+		} else if (tItems[index].catalog == PEAK_TO_PEAK_TEST_I ) {
+			mp_compare_cdc_result(index, tItems[index].diff_buf, max_threshold, min_threshold, &test_result);
 		} else {
 			if (tItems[index].bch_mrk_multi) {
 				for (i = 0; i < tItems[index].bch_mrk_frm_num; i++) {
@@ -3690,6 +3912,15 @@ out:
 			}
 		kfree(frm_buf);
 		frm_buf = NULL;
+	}
+	if (multi_frm_buf != NULL) {
+		for (i = 0; i < tItems[index].frame_count; i++)
+			if (multi_frm_buf[i] != NULL) {
+				kfree(multi_frm_buf[i]);
+				multi_frm_buf[i] = NULL;
+			}
+		kfree(multi_frm_buf);
+		multi_frm_buf = NULL;
 	}
 	if (ilits->eng_flow == true) {
 		test_result = MP_DATA_PASS;
@@ -3718,6 +3949,7 @@ static int mp_show_result(bool lcm_on)
 	int ret = MP_DATA_PASS, seq;
 	int i, x, y, j, csv_len = 0, pass_item_count = 0, line_count = 0, get_frame_cont = 1;
 	s32 *max_threshold = NULL, *min_threshold = NULL;
+	int threshold_buf_size = 0;
 	char *csv = NULL;
 	char *ret_pass_name = NULL, *ret_fail_name = NULL;
 #if (!GENERIC_KERNEL_IMAGE)
@@ -3734,14 +3966,6 @@ static int mp_show_result(bool lcm_on)
 		goto fail_open;
 	}
 
-	max_threshold = kcalloc(core_mp.frame_len, sizeof(s32), GFP_KERNEL);
-	min_threshold = kcalloc(core_mp.frame_len, sizeof(s32), GFP_KERNEL);
-	if (ERR_ALLOC_MEM(max_threshold) || ERR_ALLOC_MEM(min_threshold)) {
-		ILI_ERR("Failed to allocate threshold FRAME buffer\n");
-		ret = -EMP_NOMEM;
-		goto fail_open;
-	}
-
 	if (parser_get_ini_key_value("pv5_4 command", "date", core_mp.ini_date) < 0)
 		ipio_memcpy(core_mp.ini_date, "Unknown", strlen("Unknown"), strlen("Unknown"));
 	if (parser_get_ini_key_value("pv5_4 command", "version", core_mp.ini_ver) < 0)
@@ -3752,6 +3976,11 @@ static int mp_show_result(bool lcm_on)
 	for (seq = 0; seq < ri.count; seq++) {
 		i = ri.index[seq];
 		get_frame_cont = 1;
+
+		core_mp.xch_len = ilits->xch_num;
+		core_mp.ych_len = ilits->ych_num;
+
+		//ILI_DBG("Desp of %d is %s \n", seq, tItems[i].desp);
 
 		if (tItems[i].item_result == MP_DATA_PASS) {
 			pr_info("\n[%s],OK \n\n", tItems[i].desp);
@@ -3773,7 +4002,7 @@ static int mp_show_result(bool lcm_on)
 
 		mp_print_csv_cdc_cmd(csv, &csv_len, i, CSV_FILE_SIZE);
 
-		pr_info("Frame count = %d\n", tItems[i].frame_count);
+		pr_info("Item : %s, Frame count = %d\n", tItems[i].desp, tItems[i].frame_count);
 		csv_len += snprintf(csv + csv_len, (CSV_FILE_SIZE - csv_len), "Frame count = %d\n", tItems[i].frame_count);
 
 		if (tItems[i].trimmed_mean && tItems[i].catalog != PEAK_TO_PEAK_TEST) {
@@ -3783,10 +4012,45 @@ static int mp_show_result(bool lcm_on)
 			pr_info("highest percentage = %d\n", tItems[i].highest_percentage);
 			csv_len += snprintf(csv + csv_len, (CSV_FILE_SIZE - csv_len), "highest percentage = %d\n", tItems[i].highest_percentage);
 		}
+		
+		if (tItems[i].catalog == RAW_ADAPTABILITY) {
+			if (core_mp.nPenChipnum == 0xFF || core_mp.nPenChipnum == 0) {
+				ILI_INFO("Pen chip num is not invalid!!\n");
+				continue;
+			}
+			
+			if(ipio_strcmp(tItems[i].desp, "raw adaptability y") == 0) {
+				core_mp.xch_len = core_mp.nPyRaw * core_mp.nPenChipnum;
+			} else {
+				core_mp.ych_len = core_mp.nPxRaw * core_mp.nPenChipnum;
+			}
+		}
+
+		core_mp.frame_len = core_mp.xch_len * core_mp.ych_len;
+
+		if (threshold_buf_size != core_mp.frame_len) {
+			threshold_buf_size = core_mp.frame_len;
+			/*free memory before allocate*/
+			ipio_kfree((void **)&max_threshold);
+			ipio_kfree((void **)&min_threshold);
+		}
+
+		if (max_threshold == NULL || min_threshold == NULL) {
+			ILI_DBG("Create threshold buf, size is %d\n", threshold_buf_size);
+
+			max_threshold = kcalloc(threshold_buf_size, sizeof(s32), GFP_KERNEL);
+			min_threshold = kcalloc(threshold_buf_size, sizeof(s32), GFP_KERNEL);
+
+			if (ERR_ALLOC_MEM(max_threshold) || ERR_ALLOC_MEM(min_threshold)) {
+				ILI_ERR("Failed to allocate threshold FRAME buffer\n");
+				ret = -EMP_NOMEM;
+				goto fail_open;
+			}
+		}
 
 		/* Show result of benchmark max and min */
 		if (tItems[i].spec_option == BENCHMARK) {
-			if (tItems[i].catalog == PEAK_TO_PEAK_TEST) {
+			if (tItems[i].catalog == PEAK_TO_PEAK_TEST || tItems[i].catalog == PEAK_TO_PEAK_TEST_I) {
 				for (j = 0; j < core_mp.frame_len; j++) {
 					max_threshold[j] = tItems[i].bch_mrk_max[0][j];
 					min_threshold[j] = tItems[i].bch_mrk_min[0][j];
@@ -3939,12 +4203,19 @@ static int mp_show_result(bool lcm_on)
 				get_frame_cont = tItems[i].bch_mrk_frm_num;
 
 			for (j = 0; j < get_frame_cont; j++) {
-				mp_compare_tip_ring_cdc_show_result(i,&tItems[i].buf[(j * core_mp.tipring_len)], csv, &csv_len, TYPE_NO_JUGE,
+				mp_compare_tip_ring_cdc_show_result(i,&tItems[i].buf[(j * core_mp.tipring_len)], csv, &csv_len, TYPE_JUGE,
 						max_threshold, min_threshold, get_csv_frame_name("Frame ", j + 1), CSV_FILE_SIZE, TIPRING_X);
 			}
 			for (j = 0; j < get_frame_cont; j++) {
-				mp_compare_tip_ring_cdc_show_result(i,&tItems[i].buf[(j * core_mp.tipring_len)], csv, &csv_len, TYPE_NO_JUGE,
+				mp_compare_tip_ring_cdc_show_result(i,&tItems[i].buf[(j * core_mp.tipring_len)], csv, &csv_len, TYPE_JUGE,
 						max_threshold, min_threshold, get_csv_frame_name("Frame ", get_frame_cont + j + 1), CSV_FILE_SIZE, TIPRING_Y);
+			}
+		} else if (tItems[i].catalog == PEAK_TO_PEAK_TEST_I) {
+			mp_compare_cdc_show_result(i, tItems[i].diff_buf, csv, &csv_len, TYPE_JUGE, max_threshold, min_threshold, "Trimmed Mean", CSV_FILE_SIZE);
+			get_frame_cont = tItems[i].frame_count;
+			/* for noise P2P I multiframe */
+			for (j = 0; j < get_frame_cont; j++) {
+				mp_compare_cdc_show_result(i, &tItems[i].buf[(j*core_mp.frame_len)], csv, &csv_len, TYPE_NO_JUGE, max_threshold, min_threshold, get_csv_frame_name("Frame ", j + 1), CSV_FILE_SIZE);
 			}
 		} else {
 			/* general result */
@@ -3955,7 +4226,6 @@ static int mp_show_result(bool lcm_on)
 					mp_compare_cdc_show_result(i, tItems[i].max_buf, csv, &csv_len, TYPE_JUGE, max_threshold, min_threshold, "Max Hold", CSV_FILE_SIZE);
 					mp_compare_cdc_show_result(i, tItems[i].min_buf, csv, &csv_len, TYPE_JUGE, max_threshold, min_threshold, "Min Hold", CSV_FILE_SIZE);
 				}
-
 			}
 			if (tItems[i].catalog != PEAK_TO_PEAK_TEST)
 				get_frame_cont = tItems[i].frame_count;
@@ -4097,6 +4367,7 @@ static void ilitek_tddi_mp_init_item(void)
 	memset(&open_para, 0, sizeof(open_para));
 	memset(&short_para, 0, sizeof(short_para));
 
+	core_mp.product_id = ilits->chip->product_id;
 	core_mp.chip_pid = ilits->chip->pid;
 	core_mp.chip_id = ilits->chip->id;
 	core_mp.chip_type = ilits->chip->type;
@@ -4110,11 +4381,18 @@ static void ilitek_tddi_mp_init_item(void)
 	core_mp.ych_len = ilits->ych_num;
 
 	if (ilits->PenType == POSITION_PEN_TYPE_ON) {
+		if (ilits->pen_info_block.nPenX_MP == 0xFF || ilits->pen_info_block.nPenX_MP == 0)
+			core_mp.nPenX_MP_Len = core_mp.xch_len;
+		else
+			core_mp.nPenX_MP_Len = ilits->pen_info_block.nPenX_MP;
+
 		core_mp.nPxRaw = ilits->pen_info_block.nPxRaw;
 		core_mp.nPyRaw = ilits->pen_info_block.nPyRaw;
-		core_mp.nPxRaw_tipring_len = 2 * core_mp.nPxRaw * core_mp.xch_len;
+		core_mp.nPxRaw_tipring_len = 2 * core_mp.nPxRaw * core_mp.nPenX_MP_Len;
 		core_mp.nPyRaw_tipring_len = 2 * core_mp.nPyRaw * core_mp.ych_len;
 		core_mp.tipring_len = core_mp.nPxRaw_tipring_len + core_mp.nPyRaw_tipring_len;
+		core_mp.nPenChipnum = ilits->pen_info_block.nPenChipnum;
+		core_mp.nPenSamplenum = ilits->pen_info_block.nPenSamplenum;
 	}
 
 	core_mp.frame_len = core_mp.xch_len * core_mp.ych_len;
@@ -4134,8 +4412,8 @@ static void ilitek_tddi_mp_init_item(void)
 	ILI_INFO("============== TP & Panel info ================\n");
 	ILI_INFO("Driver version = %s\n", DRIVER_VERSION);
 	ILI_INFO("TP Module = %s\n", ilits->md_name);
-	ILI_INFO("CHIP = 0x%x\n", core_mp.chip_pid);
-	ILI_INFO("Firmware version = %x\n", core_mp.fw_ver);
+	ILI_INFO("CHIP = 0x%s%02X%02X\n", core_mp.product_id, core_mp.chip_type, core_mp.chip_ver);
+	ILI_INFO("Firmware AP Version = %x\n", core_mp.fw_ver);
 	ILI_INFO("Protocol version = %x\n", core_mp.protocol_ver);
 	ILI_INFO("Core version = %x\n", core_mp.core_ver);
 	ILI_INFO("Read CDC Length = %d\n", core_mp.cdc_len);
@@ -4216,6 +4494,8 @@ static void ilitek_tddi_mp_init_item(void)
 			tItems[i].do_test = st_test;
 		} else if (tItems[i].catalog == PEAK_TO_PEAK_TEST) {
 			tItems[i].do_test = peak_to_peak_test;
+		} else if (tItems[i].catalog == PEAK_TO_PEAK_TEST_I) {
+			tItems[i].do_test = peak_to_peak_test;
 		} else if (tItems[i].catalog == SHORT_TEST) {
 			tItems[i].do_test = mutual_test;
 		} else if (tItems[i].catalog == PIN_TEST) {
@@ -4224,6 +4504,8 @@ static void ilitek_tddi_mp_init_item(void)
 			tItems[i].do_test = mutual_test;
 		} else if (tItems[i].catalog == TIPRING_P2P) {
 			tItems[i].do_test = peak_to_peak_test;
+		} else if (tItems[i].catalog == RAW_ADAPTABILITY) {
+			tItems[i].do_test = mutual_test;
 		}
 
 		tItems[i].result = kmalloc(16, GFP_KERNEL);
@@ -4281,8 +4563,12 @@ static void mp_p2p_td_retry_after_ra_fail(int p2p_td)
 static void mp_test_run(int index)
 {
 	int i = index, j;
+	int test_result = 0;
 	char str[512] = {0};
 
+	core_mp.xch_len = ilits->xch_num;
+	core_mp.ych_len = ilits->ych_num;
+	core_mp.frame_len = core_mp.xch_len * core_mp.ych_len;
 
 	/* Get parameters from ini */
 	parser_get_int_data(tItems[i].desp, "spec option", str, sizeof(str));
@@ -4371,6 +4657,15 @@ static void mp_test_run(int index)
 		tItems[i].min2 = ili_katoi(str);
 	}
 
+	if (tItems[i].catalog == RAW_ADAPTABILITY) {
+		if (ipio_strcmp(tItems[index].desp, "raw adaptability y") == 0) {
+			core_mp.xch_len = core_mp.nPyRaw * core_mp.nPenChipnum;
+		} else {
+			core_mp.ych_len = core_mp.nPxRaw * core_mp.nPenChipnum;
+		}
+		core_mp.frame_len = core_mp.xch_len * core_mp.ych_len;
+	}	
+
 	/* Get pin test delay time */
 	if (tItems[i].catalog == PEAK_TO_PEAK_TEST) {
 		if (tItems[i].max_min_mode == 1 && tItems[i].spec_option == 1) {
@@ -4404,9 +4699,14 @@ static void mp_test_run(int index)
 		ILI_DBG("max1 = %d, max2 = %d, min1 = %d, min2 = %d\n", tItems[i].max1, tItems[i].max2, tItems[i].min1, tItems[i].min2);
 
 	ILI_INFO("Run MP Test Item : %s\n", tItems[i].desp);
-	tItems[i].do_test(i);
+	test_result = tItems[i].do_test(i);
 
-	mp_compare_test_result(i);
+	if(test_result < 0){
+		tItems[index].item_result = MP_DATA_FAIL;
+		ILI_INFO("Run MP Test Item Fail : %s\n", tItems[i].desp);
+	} else {
+		mp_compare_test_result(i);
+	}
 
 	/* P2P TD retry after RA sample failed. */
 	if (ipio_strcmp(tItems[i].desp, "peak to peak_td (lcm off)") == 0 &&
@@ -4474,11 +4774,20 @@ static void mp_test_free(void)
 			ipio_kfree((void **)&tItems[i].result);
 			ipio_kfree((void **)&tItems[i].result_buf);
 			ipio_kfree((void **)&tItems[i].max_buf);
+			ipio_kfree((void **)&tItems[i].diff_buf);
 			ipio_kfree((void **)&tItems[i].min_buf);
 			ipio_vfree((void **)&tItems[i].buf);
 		}
+		if (multi_frm_buf != NULL && tItems[i].catalog == PEAK_TO_PEAK_TEST_I) {
+			for (j = 0; j < tItems[i].frame_count; j++)
+				if (multi_frm_buf[j] != NULL) {
+					kfree(multi_frm_buf[j]);
+					multi_frm_buf[j] = NULL;
+				}
+			kfree(multi_frm_buf);
+			multi_frm_buf = NULL;
+		}
 	}
-
 	ipio_kfree((void **)&frame1_cbk700);
 	ipio_kfree((void **)&frame1_cbk250);
 	ipio_kfree((void **)&frame1_cbk200);

@@ -22,15 +22,14 @@
 
 #include "ilitek_v3.h"
 
-#if IS_ENABLED(CONFIG_DRM_MEDIATEK_V2)
-#include "../../../drivers/gpu/drm/mediatek/mediatek_v2/mtk_disp_notify.h"
-#include "../../../drivers/gpu/drm/mediatek/mediatek_v2/mtk_panel_ext.h"
-#endif
-
 #define DTS_INT_GPIO	"touch,irq-gpio"
 #define DTS_RESET_GPIO	"touch,reset-gpio"
 #define DTS_OF_NAME	"tchip,ilitek"
-extern void (*lcd_ili_resume_by_ddi)(void);
+
+#ifdef CONFIG_AMLOGIC_LEGACY_EARLY_SUSPEND
+#include <linux/amlogic/pm.h>
+static struct early_suspend suspend_handler;
+#endif
 
 void ili_tp_reset(void)
 {
@@ -89,8 +88,6 @@ void ili_input_register(void)
 
 	/* Gesture keys register */
 	input_set_capability(ilits->input, EV_KEY, KEY_POWER);
-	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_TAP2);
-	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_TAP1);
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_UP);
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_DOWN);
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_LEFT);
@@ -106,8 +103,6 @@ void ili_input_register(void)
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_F);
 
 	__set_bit(KEY_GESTURE_POWER, ilits->input->keybit);
-	__set_bit(KEY_GESTURE_TAP2, ilits->input->keybit);
-	__set_bit(KEY_GESTURE_TAP1, ilits->input->keybit);
 	__set_bit(KEY_GESTURE_UP, ilits->input->keybit);
 	__set_bit(KEY_GESTURE_DOWN, ilits->input->keybit);
 	__set_bit(KEY_GESTURE_LEFT, ilits->input->keybit);
@@ -132,6 +127,7 @@ void ili_input_register(void)
 
 void ili_input_pen_register(void)
 {
+#if ENABLE_PEN_MODE
 	ilits->input_pen = input_allocate_device();
 	if (ERR_ALLOC_MEM(ilits->input_pen)) {
 		ILI_ERR("Failed to allocate touch input device\n");
@@ -169,6 +165,7 @@ void ili_input_pen_register(void)
 	}
 	ILI_INFO("Input Pen device for Single Touch\n");
 	ILI_DBG("Input pen Register.\n");
+#endif
 }
 
 #if REGULATOR_POWER
@@ -227,7 +224,6 @@ static void ilitek_plat_regulator_power_init(void)
 static int ilitek_plat_gpio_register(void)
 {
 	int ret = 0;
-	//u32 flag;
 	struct device_node *dev_node = ilits->dev->of_node;
 
 	ilits->tp_int = of_get_named_gpio(dev_node, DTS_INT_GPIO, 0);
@@ -406,54 +402,6 @@ int ili_irq_register(int type)
 	return ret;
 }
 
-#if IS_ENABLED(CONFIG_DRM_MEDIATEK_V2)
-static int ts_mtk_drm_notifier_callback(struct notifier_block *nb,
-					unsigned long event, void *data)
-{
-    if (data) {
-#if IS_ENABLED(CONFIG_DRM_MEDIATEK_V2)
-        const unsigned long event_enum[2] = {MTK_DISP_EARLY_EVENT_BLANK, MTK_DISP_EVENT_BLANK};
-        const int blank_enum[2] = {MTK_DISP_BLANK_POWERDOWN, MTK_DISP_BLANK_UNBLANK};
-        int blank_value = *((int *)data);
-#elif IS_ENABLED(CONFIG_FB)
-        const unsigned long event_enum[2] = {FB_EARLY_EVENT_BLANK, FB_EVENT_BLANK};
-        const int blank_enum[2] = {FB_BLANK_POWERDOWN, FB_BLANK_UNBLANK};
-        int blank_value = *((int *)(((struct fb_event *)data)->data));
-#endif
-        ILI_INFO("notifier,event:%lu,blank:%d", event, blank_value);
-        if ((blank_enum[1] == blank_value) && (event_enum[1] == event)) {
-		if (ili_sleep_handler(TP_RESUME) < 0)
-			ILI_ERR("TP resume failed\n");
-        } else if ((blank_enum[0] == blank_value) && (event_enum[0] == event)) {
-		if (ili_sleep_handler(TP_DEEP_SLEEP) < 0)
-			ILI_ERR("TP suspend failed\n");
-        } else {
-            ILI_INFO("notifier,event:%lu,blank:%d, not care", event, blank_value);
-        }
-    } else {
-        ILI_ERR("callback *data is null");
-        return -EINVAL;
-    }
-    return 0;
-}
-extern void (*lcd_esd_resume)(bool);
-void lcd_esd_resume_interface(bool enable)
-{
-	if(!enable)
-		ili_sleep_handler(TP_DEEP_SLEEP);
-	else
-		ili_sleep_handler(TP_RESUME);
-}
-static void ilitek_mtk_drm_sleep_init(void)
-{
-	ilits->disp_notifier.notifier_call = ts_mtk_drm_notifier_callback;
-	ILI_INFO("\n");
-	if (mtk_disp_notifier_register("ILI_TOUCH", &ilits->disp_notifier)) {
-		ILI_ERR("Failed to register disp notifier client!!\n");
-	}
-	lcd_esd_resume = lcd_esd_resume_interface;
-}
-#endif
 #if SPRD_SYSFS_SUSPEND_RESUME
 static ssize_t ts_suspend_show(struct device *dev, struct device_attribute *attr, char *buf)
 {
@@ -514,12 +462,146 @@ int ili_sysfs_remove_device(struct device *dev)
 	return 0;
 }
 #elif SUSPEND_RESUME_SUPPORT
+#if MTK_DISP_SUSPEND_RESUME
+static int ts_mtk_drm_notifier_callback(struct notifier_block *nb,
+					unsigned long event, void *data)
+{
+	int *blank = (int *)data;
 
+	ILI_INFO("mtk disp notifier event:%lu, blank:%d\n", event, *blank);
+
+	switch (event) {
+	case MTK_DISP_EARLY_EVENT_BLANK://0x00
+		if (*blank == MTK_DISP_BLANK_POWERDOWN) {
+			if (ili_sleep_handler(TP_DEEP_SLEEP) < 0)
+				ILI_ERR("TP suspend failed\n");
+		}
+
+		break;
+
+	case MTK_DISP_EVENT_BLANK://0x01
+		if (*blank == MTK_DISP_BLANK_UNBLANK) {
+			if (ili_sleep_handler(TP_RESUME) < 0)
+				ILI_ERR("TP suspend failed\n");
+		}
+		break;
+
+	default:
+		ILI_ERR("nuknown event :%lu\n", event);
+		break;
+	}
+
+	return 0;
+}
+
+
+static void ilitek_mtk_drm_sleep_init(void)
+{
+	ilits->disp_notifier.notifier_call = ts_mtk_drm_notifier_callback;
+	ILI_INFO("Init mtk drm notifier\n");
+	if (mtk_disp_notifier_register("ILI_TOUCH", &ilits->disp_notifier)) {
+		ILI_ERR("Failed to register disp notifier client!!\n");
+	}
+}
+
+#elif QCOM_PANEL_SUSPEND_RESUME
+static struct drm_panel *active_panel;
+
+int ili_v3_drm_check_dt(struct device_node *np)
+{
+	int i = 0;
+	int count = 0;
+	struct device_node *node = NULL;
+	struct drm_panel *panel = NULL;
+
+	count = of_count_phandle_with_args(np, "panel", NULL);
+	if (count <= 0) {
+		ILI_ERR("find drm_panel count(%d) fail", count);
+		return 0;
+	}
+	ILI_INFO("find drm_panel count(%d) ", count);
+	for (i = 0; i < count; i++) {
+		node = of_parse_phandle(np, "panel", i);
+		ILI_INFO("node%p", node);
+		panel = of_drm_find_panel(node);
+		ILI_INFO("panel%p ", panel);
+
+		of_node_put(node);
+		if (!IS_ERR(panel)) {
+			ILI_INFO("find drm_panel successfully");
+			active_panel = panel;
+			return 0;
+		}
+	}
+
+	ILI_ERR("no find drm_panel");
+	return PTR_ERR(panel);
+}
+
+static void ilitek_panel_notifier_callback(enum panel_event_notifier_tag tag,
+		 struct panel_event_notification *notification, void *client_data)
+{
+
+	if (!notification) {
+		ILI_ERR("Invalid notification\n");
+		return;
+	}
+
+	ILI_INFO("Notification type:%d, early_trigger:%d\n",
+			notification->notif_type,
+			notification->notif_data.early_trigger);
+
+	switch (notification->notif_type) {
+	case DRM_PANEL_EVENT_UNBLANK:
+		if (notification->notif_data.early_trigger)
+			ILI_INFO("resume notification pre commit\n");
+		else
+			ili_sleep_handler(TP_RESUME);
+		break;
+
+	case DRM_PANEL_EVENT_BLANK:
+		if (notification->notif_data.early_trigger)
+			ili_sleep_handler(TP_DEEP_SLEEP);
+		else
+			ILI_INFO("suspend notification post commit\n");
+		break;
+
+	case DRM_PANEL_EVENT_BLANK_LP:
+		ILI_INFO("received lp event\n");
+		break;
+
+	case DRM_PANEL_EVENT_FPS_CHANGE:
+		ILI_INFO("shashank:Received fps change old fps:%d new fps:%d\n",
+				notification->notif_data.old_fps,
+				notification->notif_data.new_fps);
+		break;
+	default:
+		ILI_INFO("notification serviced :%d\n",
+				notification->notif_type);
+		break;
+	}
+}
+
+static void ilitek_qcom_panel_sleep_init(struct device_node *dp)
+{
+	void *cookie = NULL;
+
+	cookie = panel_event_notifier_register(PANEL_EVENT_NOTIFICATION_PRIMARY,
+			PANEL_EVENT_NOTIFIER_CLIENT_PRIMARY_TOUCH, active_panel,
+			&ilitek_panel_notifier_callback, ilits);
+	if (!cookie) {
+		ILI_ERR("Failed to register for panel events\n");
+		return;
+	}
+
+	ilits->notifier_cookie = cookie;
+}
+#else
 #if defined(CONFIG_FB) || defined(CONFIG_DRM_MSM)
 #if defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK)
 static struct drm_panel *active_panel;
 
-static int ili_v3_drm_check_dt(struct device_node *np)
+int ili_v3_drm_check_dt(struct device_node *np)
 {
 	int i = 0;
 	int count = 0;
@@ -666,21 +748,9 @@ static int ilitek_plat_notifier_fb(struct notifier_block *self, unsigned long ev
 	return NOTIFY_OK;
 }
 #endif/*defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK)*/
-#else
-/*static void ilitek_plat_early_suspend(struct early_suspend *h)
-{
-	if (ili_sleep_handler(TP_DEEP_SLEEP) < 0)
-		ILI_ERR("TP suspend failed\n");
-}
-
-static void ilitek_plat_late_resume(struct early_suspend *h)
-{
-	if (ili_sleep_handler(TP_RESUME) < 0)
-		ILI_ERR("TP resume failed\n");
-}*/
 #endif/*defined(CONFIG_FB) || defined(CONFIG_DRM_MSM)*/
 
-void ilitek_plat_sleep_init(void)
+static void ilitek_plat_sleep_init(void)
 {
 #if defined(CONFIG_FB) || defined(CONFIG_DRM_MSM)
 	ILI_INFO("Init notifier_fb struct\n");
@@ -706,40 +776,37 @@ void ilitek_plat_sleep_init(void)
 #endif /* CONFIG_PLAT_SPRD */
 #endif /* CONFIG_DRM_MSM */
 #endif/*defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK)*/
-#else
-/*	ILI_INFO("Init eqarly_suspend struct\n");
-	ilits->early_suspend.suspend = ilitek_plat_early_suspend;
-	ilits->early_suspend.resume = ilitek_plat_late_resume;
-	ilits->early_suspend.level = EARLY_SUSPEND_LEVEL_BLANK_SCREEN + 1;
-	register_early_suspend(&ilits->early_suspend);*/
 #endif
 }
+#endif	/* MTK_DISP_SUSPEND_RESUME */
 #endif/*SPRD_SYSFS_SUSPEND_RESUME*/
+
+#ifdef CONFIG_AMLOGIC_LEGACY_EARLY_SUSPEND
+static void ilitek_early_suspend(struct early_suspend *h)
+{
+	ILI_INFO("EARLY SUSPEND");
+	if (ili_sleep_handler(TP_DEEP_SLEEP) < 0)
+		ILI_ERR("TP suspend failed\n");
+
+}
+static void ilitek_late_resume(struct early_suspend *h)
+{
+	ILI_INFO("LATE RESUME");
+	if (ili_sleep_handler(TP_RESUME) < 0)
+		ILI_ERR("TP resume failed\n");
+}
+#endif
 
 static int ilitek_plat_probe(void)
 {
-#if SUSPEND_RESUME_SUPPORT
-#if defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK)
-	int ret = 0;
-#endif
-#endif
-	ILI_INFO("platform probe\n");
 
+	ILI_INFO("platform probe\n");
 #if CHARGER_NOTIFIER_CALLBACK
 	ilits->usb_plug_status = 2;
 #endif
 
 #if REGULATOR_POWER
 	ilitek_plat_regulator_power_init();
-#endif
-
-#if SUSPEND_RESUME_SUPPORT
-#if defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK)
-	ret = ili_v3_drm_check_dt(ilits->dev->of_node);
-	if (ret) {
-		ILI_ERR("[ili_v3_drm_check_dt] parse drm-panel fail");
-	}
-#endif
 #endif
 
 	if (ilitek_plat_gpio_register() < 0)
@@ -753,16 +820,19 @@ static int ilitek_plat_probe(void)
 		ili_dev_remove(DISABLE);
 		return -ENODEV;
 	}
+
 #if SPRD_SYSFS_SUSPEND_RESUME
 	ili_sysfs_add_device(ilits->dev);
 	if (sysfs_create_link(NULL, &ilits->dev->kobj, "touchscreen") < 0)
 		ILI_INFO("Failed to create link!\n");
 #elif SUSPEND_RESUME_SUPPORT
+#if MTK_DISP_SUSPEND_RESUME
+	ilitek_mtk_drm_sleep_init();
+#elif QCOM_PANEL_SUSPEND_RESUME
+	ilitek_qcom_panel_sleep_init(ilits->dev->of_node);
+#else
 	ilitek_plat_sleep_init();
 #endif
-#if IS_ENABLED(CONFIG_DRM_MEDIATEK_V2)
-	ilitek_mtk_drm_sleep_init();
-	ILI_INFO("Init mtk drm notifier\n");
 #endif
 	ilits->pm_suspend = false;
 	init_completion(&ilits->pm_completion);
@@ -773,8 +843,15 @@ static int ilitek_plat_probe(void)
 	/* add_for_charger_end */
 #endif
 #endif
+
+#ifdef CONFIG_AMLOGIC_LEGACY_EARLY_SUSPEND
+	suspend_handler.level = EARLY_SUSPEND_LEVEL_BLANK_SCREEN - 19;
+	suspend_handler.suspend = ilitek_early_suspend;
+	suspend_handler.resume = ilitek_late_resume;
+	register_early_suspend(&suspend_handler);
+#endif
+
 	ILI_INFO("ILITEK Driver loaded successfully!#");
-	lcd_ili_resume_by_ddi = ili_resume_by_ddi;
 	return 0;
 }
 
@@ -803,10 +880,14 @@ static int ilitek_plat_remove(void)
 	ILI_INFO("remove plat dev\n");
 #if SPRD_SYSFS_SUSPEND_RESUME
 	ili_sysfs_remove_device(ilits->dev);
-#endif
-#if IS_ENABLED(CONFIG_DRM_MEDIATEK_V2)
+#elif SUSPEND_RESUME_SUPPORT
+#if MTK_DISP_SUSPEND_RESUME
 	if (mtk_disp_notifier_unregister(&ilits->disp_notifier))
 		ILI_ERR("[DRM]Error occurred while unregistering disp_notifier.\n");
+#elif QCOM_PANEL_SUSPEND_RESUME
+	if (active_panel && ilits->notifier_cookie)
+		panel_event_notifier_unregister(ilits->notifier_cookie);
+#endif
 #endif
 	ili_dev_remove(ENABLE);
 	return 0;
@@ -842,7 +923,7 @@ static struct ilitek_hwif_info hwif = {
 
 static int __init ilitek_plat_dev_init(void)
 {
-	ILI_INFO("ILITEK TP driver init for MTK\n");
+	ILI_INFO("ILITEK TP driver init for QCOM\n");
 	if (ili_dev_init(&hwif) < 0) {
 		ILI_ERR("Failed to register i2c/spi bus driver\n");
 		return -ENODEV;
@@ -857,10 +938,11 @@ static void __exit ilitek_plat_dev_exit(void)
 }
 
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
-#if defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK)
+#if QCOM_PANEL_SUSPEND_RESUME | (defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK))
 late_initcall(ilitek_plat_dev_init);
 #else
-module_init(ilitek_plat_dev_init);
+//imodule_init(ilitek_plat_dev_init);
+late_initcall(ilitek_plat_dev_init);
 #endif
 module_exit(ilitek_plat_dev_exit);
 MODULE_AUTHOR("ILITEK");

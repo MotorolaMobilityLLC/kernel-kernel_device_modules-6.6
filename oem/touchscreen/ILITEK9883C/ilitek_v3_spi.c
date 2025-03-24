@@ -280,6 +280,11 @@ int ili_spi_write_then_read_direct(struct spi_device *spi,
 	case SPI_WRITE:
 		xfer.len = n_tx;
 		xfer.tx_buf = txbuf;
+		if (n_tx <= SPI_TX_BUF_SIZE) {
+			memset(ilits->spi_tx, 0x0, SPI_TX_BUF_SIZE);
+			memcpy(ilits->spi_tx, txbuf, n_tx);
+			xfer.tx_buf = ilits->spi_tx;
+		}
 		spi_message_add_tail(&xfer, &message);
 		status = spi_sync(spi, &message);
 		break;
@@ -374,12 +379,13 @@ static int ili_spi_pll_clk_wakeup(void)
 
 	wlen += index;
 
+	mdelay(1);
 	ILI_INFO("Write dummy to wake up spi pll clk\n");
 	if (ilits->spi_write_then_read(ilits->spi, wdata, wlen, NULL, 0) < 0) {
 		ILI_INFO("spi slave write error\n");
 		return -1;
 	}
-	mdelay(1);
+
 	return 0;
 }
 
@@ -398,7 +404,7 @@ static int ili_spi_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_ir
 		}
 
 		/* 3 bytes data consist of length and header */
-		if ((wlen + 4) > sizeof(wdata)) {
+		if (((wlen + 4) > sizeof(wdata)) || (wlen > (UINT_MAX - 4))) {
 			ILI_ERR("WARNING! wlen(%d) > wdata(%d), using wdata length to transfer\n", wlen, (int)sizeof(wdata));
 			wlen = sizeof(wdata) - 4;
 		}
@@ -472,11 +478,11 @@ static int ili_spi_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_ir
 			ili_dump_data(wdata, 8, wlen, 0, "mp cdc cmd with checksum");
 		}
 
-		ret = ilits->spi_write_then_read(ilits->spi, wdata, wlen, txbuf, 0);
 		if (!ice) {
 			ILI_DBG("send cmd delay 1ms\n");
 			mdelay(1);
 		}
+		ret = ilits->spi_write_then_read(ilits->spi, wdata, wlen, txbuf, 0);
 
 		if (ret < 0) {
 			ILI_INFO("spi-wrapper write error\n");
@@ -501,8 +507,8 @@ static int ili_spi_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_ir
 			if (ret < 0)
 				ILI_ERR("spi-wrapper mp pre cmd error\n");
 
+			mdelay(1);
 			wdata[0] = SPI_READ;
-
 			ret = ilits->spi_write_then_read(ilits->spi, wdata, 1, rxbuf, rlen);
 			if (ret < 0)
 				ILI_ERR("spi-wrapper read error\n");
@@ -510,7 +516,6 @@ static int ili_spi_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_ir
 			break;
 		}
 		#endif
-			//break;
 	case SPI_READ:
 		if (!ice && spi_irq) {
 			/* Check INT triggered by FW when sending cmds. */
@@ -577,49 +582,28 @@ int ili_core_spi_setup(int num)
 	ilits->spi->bits_per_word = 8;
 	ilits->spi->max_speed_hz = freq[num];
 
-	ilits->spi->cs_setup.value = 200;
-	ilits->spi->cs_setup.unit = 0;
-
 	if (spi_setup(ilits->spi) < 0) {
 		ILI_ERR("Failed to setup spi device\n");
 		return -ENODEV;
 	}
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6,8,0)
 	ILI_INFO("name = %s, bus_num = %d,cs = %d, mode = %d, speed = %d\n",
 			ilits->spi->modalias,
 			ilits->spi->master->bus_num,
 			ilits->spi->chip_select,
 			ilits->spi->mode,
 			ilits->spi->max_speed_hz);
+#else
+	ILI_INFO("name = %s, bus_num = %d,cs = %d, mode = %d, speed = %d\n",
+			ilits->spi->modalias,
+			ilits->spi->controller->bus_num,
+			ilits->spi->chip_select[0],
+			ilits->spi->mode,
+			ilits->spi->max_speed_hz);
+#endif	
+
 	return 0;
-}
-
-static int ilitek_spi_pinctrl_init(void)
-{
-	int r = 0;
-
-	ilits->pinctrl = devm_pinctrl_get(ilits->spi->controller->dev.parent);
-	if (IS_ERR_OR_NULL(ilits->pinctrl)) {
-		ILI_ERR("Failed to get ilits->pinctrl handler[need confirm]");
-		ilits->pinctrl = NULL;
-		return -EINVAL;
-	}
-	/* default spi mode */
-	ilits->pin_spi_mode_default = pinctrl_lookup_state(
-				ilits->pinctrl, "lagos_spi_mode");
-	if (IS_ERR_OR_NULL(ilits->pin_spi_mode_default)) {
-		r = PTR_ERR(ilits->pin_spi_mode_default);
-		ILI_ERR("Failed to get pinctrl state:%s, r:%d",
-				"lagos_spi_mode", r);
-		ilits->pin_spi_mode_default = NULL;
-
-	} else {
-		r = pinctrl_select_state(ilits->pinctrl, ilits->pin_spi_mode_default);
-		if (r < 0)
-			ILI_ERR("Failed to select default pinstate, r:%d", r);
-	}
-
-	return r;
 }
 
 static int ilitek_spi_probe(struct spi_device *spi)
@@ -627,6 +611,11 @@ static int ilitek_spi_probe(struct spi_device *spi)
 	struct touch_bus_info *info =
 	container_of(to_spi_driver(spi->dev.driver),
 		struct touch_bus_info, bus_driver);
+#if SUSPEND_RESUME_SUPPORT
+#if QCOM_PANEL_SUSPEND_RESUME | (defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK))
+	int ret = 0;
+#endif
+#endif
 
 	ILI_INFO("ilitek spi probe\n");
 
@@ -635,16 +624,34 @@ static int ilitek_spi_probe(struct spi_device *spi)
 		return -ENODEV;
 	}
 
+#if SUSPEND_RESUME_SUPPORT
+#if QCOM_PANEL_SUSPEND_RESUME | (defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK))
+	ret = ili_v3_drm_check_dt(spi->dev.of_node);
+	if (ret < 0) {
+		ILI_ERR("[ili_v3_drm_check_dt] parse drm-panel fail");
+		/*retry*/
+		return -EPROBE_DEFER;
+	}
+#endif
+#endif
+
 	ilits = devm_kzalloc(&spi->dev, sizeof(struct ilitek_ts_data), GFP_KERNEL);
 	if (ERR_ALLOC_MEM(ilits)) {
 		ILI_ERR("Failed to allocate ts memory, %ld\n", PTR_ERR(ilits));
 		return -ENOMEM;
 	}
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6,8,0)
 	if (spi->master->flags & SPI_MASTER_HALF_DUPLEX) {
 		ILI_ERR("Full duplex not supported by master\n");
 		return -EIO;
 	}
+#else
+	if (spi->controller->flags & SPI_CONTROLLER_HALF_DUPLEX) {
+		ILI_ERR("Full duplex not supported by controller\n");
+		return -EIO;
+	}
+#endif
 
 	ilits->update_buf = kzalloc(MAX_HEX_FILE_SIZE, GFP_KERNEL | GFP_DMA);
 	if (ERR_ALLOC_MEM(ilits->update_buf)) {
@@ -707,7 +714,7 @@ static int ilitek_spi_probe(struct spi_device *spi)
 #if GENERIC_KERNEL_IMAGE
 	ilits->fw_open = REQUEST_FIRMWARE;
 #else
-	ilits->fw_open = FILP_OPEN;
+	ilits->fw_open = REQUEST_FIRMWARE;
 #endif
 	ilits->fw_upgrade_mode = UPGRADE_IRAM;
 	ilits->mp_move_code = ili_move_mp_code_iram;
@@ -740,7 +747,6 @@ static int ilitek_spi_probe(struct spi_device *spi)
 
 #if ENABLE_GESTURE
 	ilits->gesture = DISABLE;
-	ilits->gesture_tpye = GESTURE_DISABLE;
 	ilits->ges_sym.double_tap = DOUBLE_TAP;
 	ilits->ges_sym.alphabet_line_2_top = ALPHABET_LINE_2_TOP;
 	ilits->ges_sym.alphabet_line_2_bottom = ALPHABET_LINE_2_BOTTOM;
@@ -760,11 +766,8 @@ static int ilitek_spi_probe(struct spi_device *spi)
 	ilits->ges_sym.alphabet_two_line_2_bottom = ALPHABET_TWO_LINE_2_BOTTOM;
 	ilits->ges_sym.alphabet_F = ALPHABET_F;
 	ilits->ges_sym.alphabet_AT = ALPHABET_AT;
-
-	txd_ili_gesture_mode = ilits->gesture;
+	ilits->ges_sym.single_tap = SINGLE_TAP;
 #endif
-
-	ilitek_spi_pinctrl_init();
 
 	if (ili_core_spi_setup(SPI_CLK) < 0)
 		return -EINVAL;
@@ -772,10 +775,18 @@ static int ilitek_spi_probe(struct spi_device *spi)
 	return info->hwif->plat_probe();
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5,18,0)
+static int ilitek_spi_remove(struct spi_device *spi)
+{
+	ILI_INFO();
+	return 0;
+}
+#else
 static void ilitek_spi_remove(struct spi_device *spi)
 {
 	ILI_INFO();
 }
+#endif
 
 static struct spi_device_id tp_spi_id[] = {
 	{TDDI_DEV_ID, 0},

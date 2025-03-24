@@ -30,7 +30,7 @@
 #define IOCTL_I2C_BUFF		PAGE_SIZE
 #endif
 #define ILITEK_IOCTL_MAGIC	100
-#define ILITEK_IOCTL_MAXNR	38
+#define ILITEK_IOCTL_MAXNR	41
 
 #define ILITEK_IOCTL_I2C_WRITE_DATA		_IOWR(ILITEK_IOCTL_MAGIC, 0, u8*)
 #define ILITEK_IOCTL_I2C_SET_WRITE_LENGTH	_IOWR(ILITEK_IOCTL_MAGIC, 1, int)
@@ -73,6 +73,9 @@
 #define ILITEK_IOCTL_INTERFACE_GET			_IOWR(ILITEK_IOCTL_MAGIC, 35, uint8_t *)
 #define ILITEK_IOCTL_ICE_MODE_FLAG_SET		_IOWR(ILITEK_IOCTL_MAGIC, 36, uint8_t *)
 #define ILITEK_IOCTL_RELEASE_PEN		_IOWR(ILITEK_IOCTL_MAGIC, 37, uint8_t *)
+#define ILITEK_IOCTL_WRAPPER_RW_OLED_FORMAT 		_IOWR(ILITEK_IOCTL_MAGIC, 38, u8*)
+#define ILITEK_IOCTL_SWITCH_SYNC_CTL 		_IOWR(ILITEK_IOCTL_MAGIC, 39, u8*)
+#define ILITEK_IOCTL_SWITCH_ICE_FLASH_CS_CTL		_IOWR(ILITEK_IOCTL_MAGIC, 40, u8*)
 
 #ifdef CONFIG_COMPAT
 #define ILITEK_COMPAT_IOCTL_I2C_WRITE_DATA		_IOWR(ILITEK_IOCTL_MAGIC, 0, compat_uptr_t)
@@ -116,6 +119,9 @@
 #define ILITEK_COMPAT_IOCTL_INTERFACE_GET			_IOWR(ILITEK_IOCTL_MAGIC, 35, compat_uptr_t)
 #define ILITEK_COMPAT_IOCTL_ICE_MODE_FLAG_SET		_IOWR(ILITEK_IOCTL_MAGIC, 36, compat_uptr_t)
 #define ILITEK_COMPAT_IOCTL_RELEASE_PEN  		_IOWR(ILITEK_IOCTL_MAGIC, 37, compat_uptr_t)
+#define ILITEK_COMPAT_IOCTL_WRAPPER_RW_OLED_FORMAT 		_IOWR(ILITEK_IOCTL_MAGIC, 38, compat_uptr_t)
+#define ILITEK_COMPAT_IOCTL_SWITCH_SYNC_CTL 		_IOWR(ILITEK_IOCTL_MAGIC, 39, compat_uptr_t)
+#define ILITEK_COMPAT_IOCTL_SWITCH_ICE_FLASH_CS_CTL		_IOWR(ILITEK_IOCTL_MAGIC, 40, compat_uptr_t)
 #endif
 
 struct record_state {
@@ -126,11 +132,6 @@ struct record_state {
 };
 
 static unsigned char g_user_buf[USER_STR_BUFF] = {0};
-static unsigned char delta_buf[DEBUG_DATA_FILE_SIZE] = {0};
-#define ILI_SPI_NAME_PRIMARY "primary"
-
-static struct class *touchscreen_class;
-static struct device *touchscreen_class_dev;
 
 int ili_str2hex(char *str)
 {
@@ -252,7 +253,7 @@ int file_write(struct file_buffer *file, bool new_open)
 
 static int ilitek_debug_node_buff_control(bool open)
 {
-	int i, ret;
+	int i, ret = 0;
 
 	ilits->dnp = open;
 
@@ -304,7 +305,7 @@ out:
 
 static int ilitek_debug_all_node_buff_control(bool open)
 {
-	int i, ret;
+	int i, ret = 0;
 
 	ilits->dlnp = open;
 
@@ -992,15 +993,21 @@ static ssize_t ilitek_proc_fw_cmd_read(struct file *pFile, char __user *buf, siz
 	ILI_INFO("fw_cmd read wrap_wlen = %d, wrap_rlen = %d\n", wrap_wlen, wrap_rlen);
 
 	if (wrap_wlen > IOCTL_I2C_BUFF || wrap_rlen > IOCTL_I2C_BUFF) {
-		ILI_ERR("ERROR! R/W len is largn than ioctl buf\n");
-		return -ENOTTY;
+		ILI_ERR("ERROR! R/W len is larger than ioctl buf\n");
+		len = -ENOTTY;
+		goto exit;
+	} else if (wrap_rlen * 2 + 1 > USER_STR_BUFF) {
+		ILI_ERR("ERROR! read len is larger than USER_STR_BUFF\n");
+		len = -ENOTTY;
+		goto exit;
 	}
 
 	if (wrap_rlen > 0) {
 		wrap_rbuf = kcalloc(IOCTL_I2C_BUFF, sizeof(u8), GFP_KERNEL);
 		if (ERR_ALLOC_MEM(wrap_rbuf)) {
 			ILI_ERR("Failed to allocate mem\n");
-			return -ENOMEM;
+			len = -ENOMEM;
+			goto exit;
 		}
 	}
 
@@ -1014,7 +1021,11 @@ static ssize_t ilitek_proc_fw_cmd_read(struct file *pFile, char __user *buf, siz
 		}
 	}
 
-	ili_dump_data(fw_cmd_buff + 4, 8, wrap_wlen, 16, "write fw data:");
+	if (wrap_wlen + 4 > sizeof(fw_cmd_buff)) {
+		ILI_ERR("wrap_wlen exceeds buffer size\n");
+	}else{
+		ili_dump_data(fw_cmd_buff + 4, 8, wrap_wlen, 16, "write fw data:");
+	}
 
 	if (wrap_rlen > 0) {
 		ili_dump_data(wrap_rbuf, 8, wrap_rlen, 16, "read fw data:");
@@ -1030,6 +1041,7 @@ static ssize_t ilitek_proc_fw_cmd_read(struct file *pFile, char __user *buf, siz
 		ILI_ERR("Failed to copy data to user space\n");
 
 	*pos += len;
+exit:
 	mutex_unlock(&ilits->touch_mutex);
 	return len;
 }
@@ -1210,7 +1222,10 @@ static int ilitek_proc_debug_all_message_show(struct seq_file *m, void *v)
 				need_read_data_len = data_count * one_data_bytes + 1 + 5;
 			} else if (ilits->dbf_out[count].data[0] == P5_X_DEBUG_PACKET_ID					/* A7 */
 					|| ilits->dbf_out[count].data[0] == P5_X_DEBUG_HIGH_RESOLUTION_PACKET_ID	/* A8 */
+					|| ilits->dbf_out[count].data[0] == P5_X_DEBUG_LITE_A9_PACKET_ID			/* A9 */
 					|| ilits->dbf_out[count].data[0] == P5_X_DEMO_HIGH_RESOLUTION_PACKET_ID		/* 5B */
+					|| ilits->dbf_out[count].data[0] == P5_X_DEMO_FINGER_PACKET_ID				/* 81 */
+					|| ilits->dbf_out[count].data[0] == P5_X_DEMO_PEN_PACKET_ID					/* 82 */
 					|| ilits->dbf_out[count].data[0] == P5_X_DEBUG_LITE_PACKET_ID) {			/* 9A */
 				need_read_data_len = (int) ((ilits->dbf_out[count].data[1] << 8) + ilits->dbf_out[count].data[2]) & 0xFFFF;
 			}
@@ -1299,7 +1314,10 @@ static int ilitek_proc_debug_message_show(struct seq_file *m, void *v)
 			need_read_data_len = data_count * one_data_bytes + 1 + 5;
 		} else if (ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_PACKET_ID					/* A7 */
 				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_HIGH_RESOLUTION_PACKET_ID	/* A8 */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_LITE_A9_PACKET_ID	/* A9 */
 				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_HIGH_RESOLUTION_PACKET_ID	/* 5B */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_FINGER_PACKET_ID				/* 81 */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_PEN_PACKET_ID				/* 82 */
 				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_LITE_PACKET_ID) {			/* 9A */
 			need_read_data_len = (int) ((ilits->dbl[ilits->odi].data[1] << 8) + ilits->dbl[ilits->odi].data[2]) & 0xFFFF;
 		}
@@ -1376,12 +1394,7 @@ static ssize_t ilitek_proc_debug_message_read(struct file *filp, char __user *bu
 
 	if (ilits->dbl[ilits->odi].mark) {
 		if (ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_PACKET_ID) {
-			need_read_data_len = 43;
-		} else if (ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_HIGH_RESOLUTION_PACKET_ID) {
-			need_read_data_len = P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION;
-			if (ilits->rib.nCustomerType != ilits->customertype_off) {
-				need_read_data_len += P5_X_CUSTOMER_LENGTH;
-			}
+			need_read_data_len = P5_X_DEMO_MODE_PACKET_LEN;
 		} else if (ilits->dbl[ilits->odi].data[0] == P5_X_I2CUART_PACKET_ID) {
 			type = ilits->dbl[ilits->odi].data[3] & 0x0F;
 
@@ -1395,14 +1408,18 @@ static ssize_t ilitek_proc_debug_message_read(struct file *filp, char __user *bu
 				one_data_bytes = 4;
 			}
 			need_read_data_len = data_count * one_data_bytes + 1 + 5;
-		} else if (ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_PACKET_ID || ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_LITE_PACKET_ID) {
-			send_data_len = 0;	/* ilits->dbl[0][1] - 2; */
-			need_read_data_len = TR_BUF_SIZE - 8;
-		} else if (ilits->dbl[ilits->odi].data[0] == P5_X_I2CUART_PACKET_ID) {
-			need_read_data_len = P5_X_DEMO_MODE_PACKET_LEN+P5_X_DEMO_MODE_AXIS_LEN+P5_X_DEMO_MODE_STATE_INFO;
-		}  else if (ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_HIGH_RESOLUTION_PACKET_ID) {
-			send_data_len = 0;	/* ilits->dbl[0][1] - 2; */
-			need_read_data_len = TR_BUF_SIZE - 8;
+		} else if (ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_PACKET_ID					/* A7 */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_HIGH_RESOLUTION_PACKET_ID	/* A8 */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_LITE_A9_PACKET_ID	/* A9 */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_HIGH_RESOLUTION_PACKET_ID	/* 5B */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_FINGER_PACKET_ID 			/* 81 */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEMO_PEN_PACKET_ID				/* 82 */
+				|| ilits->dbl[ilits->odi].data[0] == P5_X_DEBUG_LITE_PACKET_ID) {			/* 9A */
+			need_read_data_len = (int) ((ilits->dbl[ilits->odi].data[1] << 8) + ilits->dbl[ilits->odi].data[2]) & 0xFFFF;
+		}
+		if (need_read_data_len > 2040) {
+			need_read_data_len = 2040;
+			ILI_INFO("Need Read data len = %d\n", need_read_data_len);
 		}
 
 		for (i = 0; i < need_read_data_len; i++) {
@@ -1598,6 +1615,7 @@ static ssize_t ilitek_node_mp_lcm_on_test_read(struct file *filp, char __user *b
 {
 	int ret = 0, len = 2;
 	bool esd_en = ilits->wq_esd_ctrl, bat_en = ilits->wq_bat_ctrl;
+	char mp_log_info[400] = "";
 
 	if (atomic_read(&ilits->tp_reset) == START) {
 		ILI_ERR("ignore request! tp reset atomic is START.\n");
@@ -1624,30 +1642,17 @@ static ssize_t ilitek_node_mp_lcm_on_test_read(struct file *filp, char __user *b
 	ilits->mp_ret_len = 0;
 
 	ret = ili_mp_test_handler(g_user_buf, ON);
+	get_mp_info_log(mp_log_info, sizeof(mp_log_info)/sizeof(char), ret);
+
 	ILI_INFO("MP TEST %s, Error code = %d\n", (ret < 0) ? "FAIL" : "PASS", ret);
+	ILI_INFO("%s\n", mp_log_info);	
 
 	g_user_buf[0] = 3;
 	g_user_buf[1] = (ret < 0) ? -ret : ret;
 	len += ilits->mp_ret_len;
 
 	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "MP TEST %s\n", (ret < 0) ? "FAIL" : "PASS");
-	if (g_user_buf[1] == EMP_MODE) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to switch MP mode, abort!");
-	} else if (g_user_buf[1] == EMP_FW_PROC) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "FW still upgrading, abort!");
-	} else if (g_user_buf[1] == EMP_FORMUL_NULL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "MP formula is null, abort!");
-	} else if (g_user_buf[1] == EMP_INI) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Not found ini file, abort!");
-	} else if (g_user_buf[1] == EMP_NOMEM) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to allocated memory, abort!");
-	} else if (g_user_buf[1] == EMP_PROTOCOL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Protocol version isn't matched, abort!");
-	} else if (g_user_buf[1] == EMP_TIMING_INFO) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get timing info, abort!");
-	} else if (g_user_buf[1] == EMP_PARA_NULL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get mp parameter, abort!");
-	}
+	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", mp_log_info);
 
 	if (copy_to_user((char *)buff, g_user_buf, len))
 		ILI_ERR("Failed to copy data to user space\n");
@@ -1666,6 +1671,7 @@ static ssize_t ilitek_node_mp_lcm_off_test_read(struct file *filp, char __user *
 {
 	int ret = 0, len = 2;
 	bool esd_en = ilits->wq_esd_ctrl, bat_en = ilits->wq_bat_ctrl;
+	char mp_log_info[400] = "";
 
 	if (atomic_read(&ilits->tp_reset) == START) {
 		ILI_ERR("ignore request! tp reset atomic is START.\n");
@@ -1692,30 +1698,17 @@ static ssize_t ilitek_node_mp_lcm_off_test_read(struct file *filp, char __user *
 	ilits->mp_ret_len = 0;
 
 	ret = ili_mp_test_handler(g_user_buf, OFF);
+	get_mp_info_log(mp_log_info, sizeof(mp_log_info)/sizeof(char), ret);
+
 	ILI_INFO("MP TEST %s, Error code = %d\n", (ret < 0) ? "FAIL" : "PASS", ret);
+	ILI_INFO("%s\n", mp_log_info);
 
 	g_user_buf[0] = 3;
 	g_user_buf[1] = (ret < 0) ? -ret : ret;
 	len += ilits->mp_ret_len;
 
 	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "MP TEST %s\n", (ret < 0) ? "FAIL" : "PASS");
-	if (g_user_buf[1] == EMP_MODE) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to switch MP mode, abort!");
-	} else if (g_user_buf[1] == EMP_FW_PROC) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "FW still upgrading, abort!");
-	} else if (g_user_buf[1] == EMP_FORMUL_NULL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "MP formula is null, abort!");
-	} else if (g_user_buf[1] == EMP_INI) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Not found ini file, abort!");
-	} else if (g_user_buf[1] == EMP_NOMEM) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to allocated memory, abort!");
-	} else if (g_user_buf[1] == EMP_PROTOCOL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Protocol version isn't matched, abort!");
-	} else if (g_user_buf[1] == EMP_TIMING_INFO) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get timing info, abort!");
-	} else if (g_user_buf[1] == EMP_PARA_NULL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get mp parameter, abort!");
-	}
+	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", mp_log_info);	
 
 	if (copy_to_user((char *)buff, g_user_buf, len))
 		ILI_ERR("Failed to copy data to user space\n");
@@ -1746,11 +1739,11 @@ static ssize_t ilitek_node_ver_info_read(struct file *filp, char __user *buff, s
 
 	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
 
-	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "CHIP ID = %x\n", ilits->chip->product_id);
-	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "FW version = %d.%d.%d.%d\n",
+	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "CHIP ID = %s\n", ilits->chip->product_id);
+	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "Firmware AP Version = %d.%d.%d.%d\n",
 			ilits->chip->fw_ver >> 24, (ilits->chip->fw_ver >> 16) & 0xFF,
 			(ilits->chip->fw_ver >> 8) & 0xFF, ilits->chip->fw_ver & 0xFF);
-	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "FW MP version = %d.%d.%d.%d\n",
+	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "Firmware MP Version = %d.%d.%d.%d\n",
 			ilits->chip->fw_mp_ver >> 24, (ilits->chip->fw_mp_ver >> 16) & 0xFF,
 			(ilits->chip->fw_mp_ver >> 8) & 0xFF, ilits->chip->fw_mp_ver & 0xFF);
 
@@ -1794,7 +1787,7 @@ static ssize_t ilitek_node_change_list_read(struct file *filp, char __user *buff
 
 	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "============= Change list ==============\n");
 	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "[Drive version] = %s\n", DRIVER_VERSION);
-	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "[Patch] 202001-0001\n");
+	/* len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "[Patch] 202001-0001\n"); */
 	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "========================================\n");
 
 	if (copy_to_user((char *)buff, g_user_buf, len))
@@ -1888,6 +1881,10 @@ static ssize_t ilitek_node_fw_upgrade_read(struct file *filp, char __user *buff,
 		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to program flash, abort!");
 	} else if (ret == EFW_INTERFACE) {
 		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to hex file interface no match, abort!");
+	} else if (ret == EFW_BACKUP) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to backup chunk!");
+	} else if (ret == EFW_FP) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to flash protect, abort!");
 	}
 
 	if (copy_to_user((u32 *) buff, g_user_buf, len))
@@ -1944,14 +1941,14 @@ static ssize_t ilitek_proc_sram_test_info(struct file *filp, char __user *buff, 
 	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
 
 	if (ilits->cascade_info_block.nNum != 0) {
-		ret = ili_cascade_reset_ctrl(TP_IC_WHOLE_RST_WITH_FLASH, true);
+		ret = ili_cascade_reset_ctrl(ilits->reset, true);
 	} else {
-		ret = ili_reset_ctrl(TP_IC_WHOLE_RST_WITH_FLASH);
+		ret = ili_reset_ctrl(ilits->reset);
 	}
 
 	if (ret < 0) {
-		ILI_ERR("TP_IC_WHOLE_RST_WITH_FLASH Failed, ret = %d\n", ret);
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "TP_IC_WHOLE_RST_WITH_FLASH Failed");
+		ILI_ERR("Reset Failed, ret = %d\n", ret);
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Reset Failed");
 	}
 
 	mdelay(30);
@@ -1990,202 +1987,35 @@ static ssize_t ilitek_proc_sram_test_info(struct file *filp, char __user *buff, 
 	}
 
 	if (ilits->cascade_info_block.nNum != 0) {
-		ret = ili_cascade_reset_ctrl(TP_IC_WHOLE_RST_WITH_FLASH, false);
+		ret = ili_cascade_reset_ctrl(ilits->reset, false);
 		ilits->ice_mode_ctrl(ENABLE, OFF, BOTH);
 	} else {
-		ret = ili_reset_ctrl(TP_IC_WHOLE_RST_WITH_FLASH);
+		ret = ili_reset_ctrl(ilits->reset);
 	}
 
 	if (ret < 0) {
-		ILI_ERR("TP_IC_WHOLE_RST_WITH_FLASH Failed, ret = %d\n", ret);
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "TP_IC_WHOLE_RST_WITH_FLASH Failed");
+		ILI_ERR("Reset Failed, ret = %d\n", ret);
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Reset Failed");
 	}
 
 	mdelay(50);
 
-	ret = ili_fw_upgrade_handler(NULL);
-	if (ret < 0) {
-		ILI_ERR("fw upgrade Failed, ret = %d\n", ret);
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "fw upgrade Failed");
-	}
 
-	if (copy_to_user((char *)buff, g_user_buf, len))
-		ILI_ERR("Failed to copy data to user space\n");
-
-	*pos += len;
-	return len;
-}
-
-#define ILI_GESTURE_ON(flag)      (flag[0] == '3')
-#define ILI_DOUBLE_TAP_ON(flag)   (flag[0] == '2')
-#define ILI_SINGLE_TAP_ON(flag)   (flag[0] == '1')
-#define ILI_GESTURE_OFF(flag)     (flag[0] == '0')
-#define ILI_GESTURE_JUDGE(flag)   (flag[0] != '0')
-int ili_write_reg(void)
-{
-	int ret = 0;
-	u8 cmd1[7] = {0x01,0x0a,0x08,0x00,0x00,0x08};
-	u8 cmd2[7] = {0x01,0x0a,0x08,0x01,0x00,0x00};
-	u8 cmd3[7] = {0x01,0x0a,0x08,0x01,0x00,0x08};
-
-	ILI_INFO("Write gesture %d cmd to reg !\n", ilits->gesture_tpye);
-
-	if (ilits->gesture_tpye == GESTURE_SINGLE){
-		ILI_INFO("Write gesture GESTURE_SINGLE cmd to reg !\n");
-		ret = ilits->wrapper(cmd1, 6, NULL, 0, ON, OFF);
-	}else if (ilits->gesture_tpye == GESTURE_DOUBLE){
-		ILI_INFO("Write gesture GESTURE_DOUBLE cmd to reg !\n");
-		ret = ilits->wrapper(cmd2, 6, NULL, 0, ON, OFF);
-	}else if (ilits->gesture_tpye == GESTURE_SINGLE_DOUBLE){
-		ILI_INFO("Write gesture GESTURE_SINGLE_DOUBLE cmd to reg !\n");
-		ret = ilits->wrapper(cmd3, 6, NULL, 0, ON, OFF);
-	}else{
-		ILI_ERR("Unrecognized gestures !\n");
-	}
-	if(ret < 0)
-		ILI_ERR("ili_write_reg error ! ilits->wrapper ret = %d\n", ret);
-
-	return ret;
-}
-static ssize_t tp_selftest_result_read(struct file *filp, char __user *buff, size_t size, loff_t *pos)
-{
-	int ret = 0, len = 2;
-	bool esd_en = ilits->wq_esd_ctrl, bat_en = ilits->wq_bat_ctrl;
-
-	if (ilits->tp_suspend) {
-		ILI_ERR("In suspend, can't echo, return now");
-		return -EINVAL;
-	}
-
-	if (atomic_read(&ilits->tp_reset) == START) {
-		ILI_ERR("ignore request! tp reset atomic is START.\n");
-		return -EINVAL;
-	}
-
-	if (*pos != 0)
-		return 0;
-
-	ILI_INFO("Run MP test with LCM on\n");
-
-	mutex_lock(&ilits->touch_mutex);
-
-	/* Create the directory for mp_test result */
-	if ((dev_mkdir(CSV_LCM_ON_PATH, S_IRUGO | S_IWUSR)) != 0)
-		ILI_ERR("Failed to create directory for mp_test\n");
-
-	if (esd_en)
-		ili_wq_ctrl(WQ_ESD, DISABLE);
-	if (bat_en)
-		ili_wq_ctrl(WQ_BAT, DISABLE);
-
-	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
-	ilits->mp_ret_len = 0;
-
-	ret = ili_mp_test_handler(g_user_buf, ON);
-	ILI_INFO("MP TEST %s, Error code = %d\n", (ret < 0) ? "FAIL" : "PASS", ret);
-
-	g_user_buf[0] = 3;
-	g_user_buf[1] = (ret < 0) ? -ret : ret;
-	len += ilits->mp_ret_len;
-
-	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "MP TEST %s\n", (ret < 0) ? "FAIL" : "PASS");
-	if (g_user_buf[1] == EMP_MODE) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to switch MP mode, abort!");
-	} else if (g_user_buf[1] == EMP_FW_PROC) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "FW still upgrading, abort!");
-	} else if (g_user_buf[1] == EMP_FORMUL_NULL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "MP formula is null, abort!");
-	} else if (g_user_buf[1] == EMP_INI) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Not found ini file, abort!");
-	} else if (g_user_buf[1] == EMP_NOMEM) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to allocated memory, abort!");
-	} else if (g_user_buf[1] == EMP_PROTOCOL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Protocol version isn't matched, abort!");
-	} else if (g_user_buf[1] == EMP_TIMING_INFO) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get timing info, abort!");
-	} else if (g_user_buf[1] == EMP_PARA_NULL) {
-		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get mp parameter, abort!");
-	}
-
-	if (copy_to_user((char *)buff, g_user_buf, len))
-		ILI_ERR("Failed to copy data to user space\n");
-
-	if (esd_en)
-		ili_wq_ctrl(WQ_ESD, ENABLE);
-	if (bat_en)
-		ili_wq_ctrl(WQ_BAT, ENABLE);
-
-	*pos += len;
-	mutex_unlock(&ilits->touch_mutex);
-	return len;
-}
-static ssize_t tp_gesture_mode_read(struct file *filp, char __user *buff, size_t size, loff_t *pos)
-{
-	u32 len = 0;
-	if (atomic_read(&ilits->tp_reset) == START) {
-		ILI_ERR("ignore request! tp reset atomic is START.\n");
-		return -EINVAL;
-	}
-	if (*pos != 0)
-		return 0;
-	mutex_lock(&ilits->touch_mutex);
-	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
-	len += snprintf(g_user_buf + len, USER_STR_BUFF - len,
-						"%d\n", ilits->gesture_tpye);
-	if (copy_to_user((char *)buff, g_user_buf, len))
-		ILI_ERR("Failed to copy data to user space\n");
-	*pos += len;
-	mutex_unlock(&ilits->touch_mutex);
-	return len;
-}
-
-static ssize_t tp_gesture_mode_write(struct file *filp, const char *buff, size_t size, loff_t *pos)
-{
-	char cmd[256] = { 0 };
-
-	if (ilits->tp_suspend) {
-		ILI_ERR("In suspend, can't echo, return now");
-		return -EINVAL;
-	}
-
-	if (atomic_read(&ilits->tp_reset) == START) {
-		ILI_ERR("ignore request! tp reset atomic is START.\n");
-		return -EINVAL;
-	}
-	if ((size) > sizeof(cmd)) {
-		ILI_ERR("ERROR! input length is larger than local buffer\n");
-		return -1;
-	}
-	mutex_lock(&ilits->touch_mutex);
-	if (buff != NULL) {
-		if (copy_from_user(cmd, buff, size)) {
-			ILI_INFO("Failed to copy data from user space\n");
-			size = -1;
-			goto out;
+	if (ilits->fw_upgrade_mode == UPGRADE_IRAM) {
+		ret = ili_fw_upgrade_handler(NULL);
+		if (ret < 0) {
+			ILI_ERR("fw upgrade Failed, ret = %d\n", ret);
+			len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "fw upgrade Failed");
 		}
 	}
 
-	ilits->gesture = (ILI_GESTURE_JUDGE(cmd)) ? ENABLE:DISABLE;
-	txd_ili_gesture_mode = ilits->gesture;
-	if (ILI_GESTURE_ON(cmd)) {
-		ilits->gesture_tpye = GESTURE_SINGLE_DOUBLE;
-	} else if (ILI_DOUBLE_TAP_ON(cmd)) {
-		ilits->gesture_tpye = GESTURE_DOUBLE;
-	} else if (ILI_SINGLE_TAP_ON(cmd)) {
-		ilits->gesture_tpye = GESTURE_SINGLE;
-	} else if (ILI_GESTURE_OFF(cmd)) {
-		ilits->gesture_tpye = GESTURE_DISABLE;
-	} else {
-		ILI_INFO("error cmd %s!\n", cmd);
-		goto out;
-	}
+	if (copy_to_user((char *)buff, g_user_buf, len))
+		ILI_ERR("Failed to copy data to user space\n");
 
-	ILI_INFO("ts_data->gesture = %d ,ts_data->gesture_tpye = %d\n",
-				ilits->gesture,ilits->gesture_tpye);
-out:
-	mutex_unlock(&ilits->touch_mutex);
-	return size;
+	*pos += len;
+	return len;
 }
+
 int ili_get_tp_recore_ctrl(int data)
 {
 	int ret = 0;
@@ -2342,7 +2172,7 @@ void ili_gesture_fail_reason(bool enable)
 
 }
 
-int ili_tp_data_mode_ctrl(u8 *cmd)
+static int ili_tp_data_mode_ctrl(u8 *cmd)
 {
 	int ret = 0;
 #if (TDDI_INTERFACE == BUS_SPI)
@@ -2422,6 +2252,14 @@ int ili_tp_data_mode_ctrl(u8 *cmd)
 			}
 		}
 		break;
+	case DEBUG_LITE_PEN_AREA:
+		if (ilits->PenType == POSITION_PEN_TYPE_ON) {
+			if (ili_set_tp_data_len(DATA_FORMAT_DEBUG_LITE_PEN_AREA, false, &cmd[1]) < 0) {
+				ILI_ERR("Failed to set debug lite pen\n");
+				ret = -ENOTTY;
+			}
+		}
+		break;
 #else
 	case DEBUG_LITE_ROI:
 		check_debugLite = ili_ic_check_debug_lite_support(DATA_FORMAT_DEBUG_LITE_ROI, false, &cmd[1]);
@@ -2472,6 +2310,9 @@ int ili_tp_data_mode_ctrl(u8 *cmd)
 	case DEBUG_LITE_PEN:
 		ILI_INFO("SPI no support debug lite pen\n");
 		break;
+	case DEBUG_LITE_PEN_AREA:
+		ILI_INFO("SPI no support debug lite pen area\n");
+		break;
 #endif
 	case DEBUG_PEN_ONLY_MODE:
 		if (ilits->PenType == POSITION_PEN_TYPE_ON) {
@@ -2501,7 +2342,7 @@ int ili_tp_data_mode_ctrl(u8 *cmd)
 	return ret;
 }
 
-int ili_mp_lcm_off_env_ctrl(u8 lcm_on)
+static int ili_mp_lcm_off_env_ctrl(u8 lcm_on)
 {
 	int ret = 0;
 	ILI_INFO("set mp lcm off env to %d\n", lcm_on);
@@ -2706,9 +2547,11 @@ static ssize_t ilitek_node_ioctl_write(struct file *filp, const char *buff, size
 
 	}else if (strncmp(cmd, "disableicemode", strlen(cmd)) == 0) {
 		bool mcu;
+#if (TDDI_INTERFACE == BUS_I2C)
 		u8 mode;
-		mcu = data[1] & BIT(0);
 		mode = data[2] & 0x0F;
+#endif
+		mcu = data[1] & BIT(0);
 
 		if (ilits->cascade_info_block.nNum != 0) {
 #if (TDDI_INTERFACE == BUS_I2C)
@@ -2787,19 +2630,28 @@ static ssize_t ilitek_node_ioctl_write(struct file *filp, const char *buff, size
 		int w_len = 0;
 		w_len = data[1];
 		ILI_INFO("w_len = %d\n", w_len);
-		for (i = 0; i < w_len; i++) {
-			temp[i] = data[2 + i];
-			ILI_INFO("write[%d] = %x\n", i, temp[i]);
-		}
 
-		ilits->wrapper(temp, w_len, NULL, 0, ON, OFF);
+		if (w_len > sizeof(temp)/sizeof(temp[0])) {
+			ILI_ERR("write len is too large\n");
+		} else {
+			for (i = 0; i < w_len; i++) {
+				temp[i] = data[2 + i];
+				ILI_INFO("write[%d] = %x\n", i, temp[i]);
+			}
+			ilits->wrapper(temp, w_len, NULL, 0, ON, OFF);
+		}			
 	} else if (strncmp(cmd, "ior", strlen(cmd)) == 0) {
 		int r_len = 0;
 		r_len = data[1];
 		ILI_INFO("r_len = %d\n", r_len);
-		ilits->wrapper(NULL, 0, temp, r_len, ON, OFF);
-		for (i = 0; i < r_len; i++)
-			ILI_INFO("read[%d] = %x\n", i, temp[i]);
+
+		if(r_len > sizeof(temp)/sizeof(temp[0])) {
+			ILI_ERR("read len is too large\n");
+		} else {
+			ilits->wrapper(NULL, 0, temp, r_len, ON, OFF);
+			for (i = 0; i < r_len; i++)
+				ILI_INFO("read[%d] = %x\n", i, temp[i]);
+		}
 	} else if (strncmp(cmd, "iowr", strlen(cmd)) == 0) {
 		int delay = 0;
 		int w_len = 0, r_len = 0;
@@ -2807,17 +2659,25 @@ static ssize_t ilitek_node_ioctl_write(struct file *filp, const char *buff, size
 		r_len = data[2];
 		delay = data[3];
 		ILI_INFO("w_len = %d, r_len = %d, delay = %d\n", w_len, r_len, delay);
-
-		for (i = 0; i < w_len; i++) {
-			temp[i] = data[4 + i];
-			ILI_INFO("write[%d] = %x\n", i, temp[i]);
+		if(w_len > sizeof(temp)/sizeof(temp[0])) {
+			ILI_ERR("write len is too large\n");
+		} else {
+			for (i = 0; i < w_len; i++) {
+				temp[i] = data[4 + i];
+				ILI_INFO("write[%d] = %x\n", i, temp[i]);
+			}
+			ret = ilits->wrapper(temp, w_len, NULL, 0, OFF, OFF);
 		}
-		ret = ilits->wrapper(temp, w_len, NULL, 0, OFF, OFF);
 		memset(temp, 0, sizeof(temp));
 		mdelay(delay);
-		ilits->wrapper(NULL, 0, temp, r_len, OFF, OFF);
-		for (i = 0; i < r_len; i++)
-			ILI_INFO("read[%d] = %x\n", i, temp[i]);
+
+		if(r_len > sizeof(temp)/sizeof(temp[0])) {
+			ILI_ERR("read len is too large\n");
+		} else {
+			ilits->wrapper(NULL, 0, temp, r_len, OFF, OFF);
+			for (i = 0; i < r_len; i++)
+				ILI_INFO("read[%d] = %x\n", i, temp[i]);
+		}
 	} else if (strcmp(cmd, "iowrint") == 0) {
 		int delay = 0;
 		int w_len = 0, r_len = 0;
@@ -2825,13 +2685,18 @@ static ssize_t ilitek_node_ioctl_write(struct file *filp, const char *buff, size
 		r_len = data[2];
 		delay = data[3];
 		ILI_INFO("w_len = %d, r_len = %d, delay = %d\n", w_len, r_len, delay);
-		for (i = 0; i < w_len; i++) {
-			temp[i] = data[4 + i];
-			ILI_INFO("write[%d] = %x\n", i, temp[i]);
+
+		if((w_len > sizeof(temp)/sizeof(temp[0])) || (r_len > sizeof(temp)/sizeof(temp[0]))) {
+			ILI_ERR("length is too large\n");
+		} else {
+			for (i = 0; i < w_len; i++) {
+				temp[i] = data[4 + i];
+				ILI_INFO("write[%d] = %x\n", i, temp[i]);
+			}
+			ret = ilits->wrapper(temp, w_len, temp, r_len, ON, ON);
+			for (i = 0; i < r_len; i++)
+				ILI_INFO("read[%d] = %x\n", i, temp[i]);
 		}
-		ret = ilits->wrapper(temp, w_len, temp, r_len, ON, ON);
-		for (i = 0; i < r_len; i++)
-			ILI_INFO("read[%d] = %x\n", i, temp[i]);
 	} else if (strncmp(cmd, "getddiregdata", strlen(cmd)) == 0) {
 		u8 ddi_data = 0;
 		ILI_INFO("Get ddi reg one page: page = %x, reg = %x\n", data[1], data[2]);
@@ -2869,53 +2734,6 @@ static ssize_t ilitek_node_ioctl_write(struct file *filp, const char *buff, size
 	} else if (strncmp(cmd, "intact", strlen(cmd)) == 0) {
 		ILI_INFO("Set INT trigger = %x\n", data[1]);
 		ili_ic_int_trigger_ctrl(data[1]);
-	} else if (strncmp(cmd, "spiw", strlen(cmd)) == 0) {
-		int wlen;
-		wlen = data[1];
-		temp[0] = 0x82;
-		for (i = 0; i < wlen; i++) {
-			temp[i] = data[2 + i];
-			ILI_INFO("write[%d] = %x\n", i, temp[i]);
-		}
-		ilits->spi_write_then_read(ilits->spi, temp, wlen, NULL, 0);
-	} else if (strncmp(cmd, "spir", strlen(cmd)) == 0) {
-		int rlen;
-		u8 *rbuf = NULL;
-		rlen = data[1];
-		rbuf = kzalloc(rlen, GFP_KERNEL | GFP_DMA);
-		if (ERR_ALLOC_MEM(rbuf)) {
-			ILI_ERR("Failed to allocate dma_rxbuf, %ld\n", PTR_ERR(rbuf));
-			kfree(rbuf);
-			goto out;
-		}
-		temp[0] = 0x83;
-		ilits->spi_write_then_read(ilits->spi, temp, 1, rbuf, rlen);
-		for (i = 0; i < rlen; i++)
-			ILI_INFO("read[%d] = %x\n", i, rbuf[i]);
-		kfree(rbuf);
-	} else if (strncmp(cmd, "spirw", strlen(cmd)) == 0) {
-		int wlen, rlen;
-		u8 *rbuf = NULL;
-		wlen = data[1];
-		rlen = data[2];
-		for (i = 0; i < wlen; i++) {
-			temp[i] = data[3 + i];
-			ILI_INFO("write[%d] = %x\n", i, temp[i]);
-		}
-		if (rlen != 0) {
-			rbuf = kzalloc(rlen, GFP_KERNEL | GFP_DMA);
-			if (ERR_ALLOC_MEM(rbuf)) {
-				ILI_ERR("Failed to allocate dma_rxbuf, %ld\n", PTR_ERR(rbuf));
-				kfree(rbuf);
-				goto out;
-			}
-		}
-		ilits->spi_write_then_read(ilits->spi, temp, wlen, rbuf, rlen);
-		if (rlen != 0) {
-			for (i = 0; i < rlen; i++)
-				ILI_INFO("read[%d] = %x\n", i, rbuf[i]);
-		}
-		kfree(rbuf);
 	} else if (strncmp(cmd, "ges_sym", strlen(cmd)) == 0) {
 		struct gesture_symbol *ptr_sym = &ilits->ges_sym;
 		u8 *ptr;
@@ -2930,7 +2748,11 @@ static ssize_t ilitek_node_ioctl_write(struct file *filp, const char *buff, size
 		temp[2] = data[3];
 		temp[3] = data[4];
 		temp[4] = data[5];
-        temp[5] = data[6];
+		temp[5] = data[6];
+		temp[6] = data[7];
+		temp[7] = data[8];
+		temp[8] = data[9];
+		temp[9] = data[10];
 		ret = ili_tp_data_mode_ctrl(temp);
 	} else if (strncmp(cmd, "switchmpretry", strlen(cmd)) == 0) {
 		ilits->mp_retry = !ilits->mp_retry;
@@ -2985,7 +2807,8 @@ static ssize_t ilitek_node_ioctl_write(struct file *filp, const char *buff, size
 	} else if (strncmp(cmd, "releasepen", strlen(cmd)) == 0) {
 		ILI_INFO("ioctl: release pen\n");
 		ili_pen_release();
-	} else {
+	} 
+	else {
 		ILI_ERR("Unknown command\n");
 		size = -1;
 	}
@@ -3167,7 +2990,8 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 	u16 wrap_wlen = 0, wrap_rlen = 0;
 	bool spi_irq, i2c_irq;
 	bool read = 0;
-	u32 type, addr, read_data, write_data, write_len;
+	u32 type, addr, read_data, write_data;
+	int write_len = 0;
 
 	if (atomic_read(&ilits->tp_reset) == START) {
 		ILI_ERR("ignore request! tp reset atomic is START.\n");
@@ -3245,6 +3069,7 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 	case ILITEK_IOCTL_I2C_SET_WRITE_LENGTH:
 	case ILITEK_IOCTL_I2C_SET_READ_LENGTH:
 		i2c_rw_length = arg;
+		ILI_DBG("Set len = %d\n", i2c_rw_length);
 		break;
 	case ILITEK_IOCTL_TP_HW_RESET:
 		ILI_DBG("ioctl: hw reset\n");
@@ -3305,7 +3130,7 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 		ret = ilits->wrapper(szBuf, 3, NULL, 0, ON, OFF);
 		break;
 	case ILITEK_IOCTL_TP_FW_VER:
-		ILI_DBG("ioctl: get fw and mp version\n");
+		ILI_DBG("ioctl: get Firmware AP Version and Firmware MP Version\n");
 		szBuf[7] = ilits->chip->fw_mp_ver & 0xFF;
 		szBuf[6] = (ilits->chip->fw_mp_ver >> 8) & 0xFF;
 		szBuf[5] = (ilits->chip->fw_mp_ver >> 16) & 0xFF;
@@ -3314,8 +3139,8 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 		szBuf[2] = (ilits->chip->fw_ver >> 8) & 0xFF;
 		szBuf[1] = (ilits->chip->fw_ver >> 16) & 0xFF;
 		szBuf[0] = ilits->chip->fw_ver >> 24;
-		ILI_DBG("Firmware version = %d.%d.%d.%d\n", szBuf[0], szBuf[1], szBuf[2], szBuf[3]);
-		ILI_DBG("Firmware MP version = %d.%d.%d.%d\n", szBuf[4], szBuf[5], szBuf[6], szBuf[7]);
+		ILI_DBG("Firmware AP Version = %d.%d.%d.%d\n", szBuf[0], szBuf[1], szBuf[2], szBuf[3]);
+		ILI_DBG("Firmware MP Version = %d.%d.%d.%d\n", szBuf[4], szBuf[5], szBuf[6], szBuf[7]);
 
 		if (copy_to_user((u8 *) arg, szBuf, 8)) {
 			ILI_ERR("Failed to copy data to user space\n");
@@ -3356,23 +3181,26 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 		length = snprintf(szBuf, USER_STR_BUFF * sizeof(unsigned char), "%s", DRIVER_VERSION);
 
 		if (copy_to_user((u8 *) arg, szBuf, length)) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
 	case ILITEK_IOCTL_TP_CHIP_ID:
-		ILI_DBG("ioctl: get chip id\n");
-		id_to_user[0] = (ilits->chip->product_id << 16) | (ilits->chip->pid & 0x0000FFFF);
-		id_to_user[1] = ilits->chip->otp_id;
-		id_to_user[2] = ilits->chip->ana_id;
+		ILI_DBG("ioctl: get chip id (with second chip id)\n");
+		id_to_user[0] = 0x78787878;
+		id_to_user[1] = ilits->chip->pid;
+		id_to_user[2] = ilits->chip->second_pid;
+		id_to_user[3] = ilits->chip->otp_id;
+		id_to_user[4] = ilits->chip->ana_id;
+		length = 5;
 
-		if (copy_to_user((u32 *) arg, id_to_user, sizeof(u32) * 3)) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+		if (copy_to_user((u32 *) arg, id_to_user, sizeof(u32) * length)) {
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
 	case ILITEK_IOCTL_TP_MODE_CTRL:
-		if (copy_from_user(szBuf, (u8 *) arg, 10)) {
+		if (copy_from_user(szBuf, (u8 *) arg, 12)) {
 			ILI_ERR("Failed to copy data from user space\n");
 			ret = -ENOTTY;
 			break;
@@ -3384,21 +3212,22 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 	case ILITEK_IOCTL_TP_MODE_STATUS:
 		ILI_DBG("ioctl: current firmware mode = %d", ilits->tp_data_mode);
 		if (copy_to_user((int *)arg, &ilits->tp_data_mode, sizeof(int))) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
 	/* It works for host downloado only */
 	case ILITEK_IOCTL_ICE_MODE_SWITCH:
-		if (copy_from_user(szBuf, (u8 *) arg, 3)) {
+		if (copy_from_user(szBuf, (u8 *) arg, 4)) {
 			ILI_ERR("Failed to copy data from user space\n");
 			ret = -ENOTTY;
 			break;
 		}
 
-		ILI_DBG("ioctl: switch ice mode = %d, mcu on = %d\n", szBuf[0], szBuf[1]);
+		ILI_DBG("ioctl: switch ice mode = %d, mcu on = %d, change key = %d, skip sync cmd = %d\n", szBuf[0], szBuf[1], szBuf[3], ilits->skip_sync_cmd);
+		ilits->change_ice_key = szBuf[3] == 1;
 
-		if (ilits->cascade_info_block.nNum != 0) {
+		if (ilits->cascade_info_block.nNum != 0) {			
 #if (TDDI_INTERFACE == BUS_I2C)
 			if (szBuf[2] == 0) {
 				/* for wifi daemon flow */
@@ -3430,11 +3259,14 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 				szBuf[1] ? ENABLE : DISABLE) < 0)
 				ILI_ERR("ioctl: set ice mode failed\n");
 		}
+
+		ilits->change_ice_key = false;
+
 		break;
 	case ILITEK_IOCTL_TP_INTERFACE_TYPE:
 		if_to_user = ilits->hwif->bus_type;
 		if (copy_to_user((u8 *) arg, &if_to_user, sizeof(if_to_user))) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
@@ -3458,7 +3290,7 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 		if_to_user = szBuf[0];
 
 		if (copy_to_user((u8 *) arg, &if_to_user, sizeof(if_to_user))) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
@@ -3469,7 +3301,7 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 		id_to_user[2] = (ilits->trans_xy) ? 0x1 : 0x0;
 
 		if (copy_to_user((u32 *) arg, id_to_user, sizeof(u32) * 3)) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
@@ -3485,7 +3317,7 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 		id_to_user[7] = ilits->srx;
 
 		if (copy_to_user((u32 *) arg, id_to_user, sizeof(u32) * 8)) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
@@ -3545,7 +3377,7 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 		ili_dump_data(szBuf + 5, 8, wrap_wlen, 16, "wrap_wbuf:");
 		ili_dump_data(wrap_rbuf, 8, wrap_rlen, 16, "wrap_rbuf:");
 		if (copy_to_user((u8 *) arg, wrap_rbuf, wrap_rlen)) {
-			ILI_ERR("Failed to copy driver ver to user space\n");
+			ILI_ERR("Failed to copy data to user space\n");
 			ret = -ENOTTY;
 		}
 		break;
@@ -3626,12 +3458,22 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 
 		ilits->slave_wr_ctrl = (szBuf[0] == ENABLE) ? ENABLE : DISABLE;
 		ILI_DBG(" %s slave write read ctrl = %x\n", ilits->slave_wr_ctrl ? "Enable" : "Disable", ilits->slave_wr_ctrl);
+
+		ilits->spi_ms_mode = szBuf[0];
+		ILI_DBG(" spi ms mode = %d\n", ilits->spi_ms_mode);
+
 #if (TDDI_INTERFACE == BUS_I2C && ENABLE_CASCADE)
 		ilits->i2c_addr_change = (ilits->slave_wr_ctrl == SLAVE) ? SLAVE : MASTER;
 #endif
 		break;
 	case ILITEK_IOCTL_CASCADE_REG_RW:
 		ILI_DBG("ioctl: cascade register rw\n");
+
+		if (i2c_rw_length > IOCTL_I2C_BUFF || i2c_rw_length == 0) {
+			ILI_ERR("ERROR! i2c_rw_length is invalid\n");
+			ret = -ENOTTY;
+			break;
+		}
 
 		if (copy_from_user(szBuf, (u8 *) arg, i2c_rw_length)) {
 			ILI_ERR("Failed to copy data from user space\n");
@@ -3699,8 +3541,8 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 			ILI_INFO("[WRITE]:addr = 0x%06x, write = 0x%08x, len = %d byte\n", addr, write_data, write_len);
 		}
 
-		break;
 #endif
+	break;
 	case ILITEK_IOCTL_INTERFACE_GET:
 #if (TDDI_INTERFACE == BUS_I2C)
 		szBuf[0] = 0x0;
@@ -3730,6 +3572,36 @@ static long ilitek_node_ioctl(struct file *filp, unsigned int cmd, unsigned long
 			ilits->pll_clk_wakeup = true;
 		}
 		break;
+	case ILITEK_IOCTL_SWITCH_SYNC_CTL:
+		if (copy_from_user(szBuf, (u8 *) arg, 1)) {
+			ILI_ERR("Failed to copy data from user space\n");
+			ret = -ENOTTY;
+			break;
+		}
+
+		ILI_DBG("ioctl: set sync ctl = %d\n", szBuf[0]);
+
+		if (szBuf[0] == 0) {
+			ilits->skip_sync_cmd = true;
+		} else {
+			ilits->skip_sync_cmd = false;
+		}
+		break;
+	case ILITEK_IOCTL_SWITCH_ICE_FLASH_CS_CTL:
+		if (copy_from_user(szBuf, (u8 *) arg, 1)) {
+			ILI_ERR("Failed to copy data from user space\n");
+			ret = -ENOTTY;
+			break;
+		}
+
+		ILI_DBG("ioctl: set flash cs ctl = %d\n", szBuf[0]);
+
+		if (szBuf[0] == 0) {
+			ilits->ice_flash_cs_ctrl = DISABLE;
+		} else {
+			ilits->ice_flash_cs_ctrl = ENABLE;
+		}
+		break;
 	default:
 		ret = -ENOTTY;
 		break;
@@ -3749,9 +3621,6 @@ out:
 }
 
 static struct proc_dir_entry *proc_dir_ilitek;
-
-
-static struct proc_dir_entry *proc_dir_ilitek_tp_info;
 
 #if LINUX_VERSION_CODE > KERNEL_VERSION(5, 6, 0)
 typedef struct {
@@ -4082,31 +3951,6 @@ static struct file_operations proc_fw_cmd_fops = {
 };
 #endif
 
-
-#if LINUX_VERSION_CODE > KERNEL_VERSION(5, 6, 0)
-static struct proc_ops proc_show_selftest_result_fops = {
-	.proc_read = tp_selftest_result_read,
-	.proc_lseek = default_llseek,
-};
-#else
-static struct file_operations proc_show_selftest_result_fops = {
-	.read = tp_selftest_result_read,
-	.llseek = default_llseek,
-};
-#endif
-#if LINUX_VERSION_CODE > KERNEL_VERSION(5, 6, 0)
-static struct proc_ops proc_tp_gesture_mode_fops = {
-	.proc_read = tp_gesture_mode_read,
-	.proc_write = tp_gesture_mode_write,
-	.proc_lseek = default_llseek,
-};
-#else
-static struct file_operations proc_tp_gesture_mode_fops = {
-	.read = tp_gesture_mode_read,
-	.write = tp_gesture_mode_write,
-	.llseek = default_llseek,
-};
-#endif
 proc_node iliproc[] = {
 	{"ioctl", NULL, &proc_ioctl_fops, false},
 	{"fw_process", NULL, &proc_fw_process_fops, false},
@@ -4132,311 +3976,6 @@ proc_node iliproc[] = {
 #endif
 };
 
-
-static char *mmi_kobject_get_path(struct kobject *kobj, gfp_t gfp_mask)
-{
-	char *path;
-	int len = 1;
-	struct kobject *parent = kobj;
-
-	do {
-		if (parent->name == NULL) {
-			len = 0;
-			break;
-		}
-		len += strlen(parent->name) + 1;
-		parent = parent->parent;
-	} while (parent);
-
-	if (len == 0)
-		return NULL;
-
-	path = kzalloc(len, gfp_mask);
-	if (!path)
-		return NULL;
-
-	--len;
-	for (parent = kobj; parent; parent = parent->parent) {
-		int cur = strlen(parent->name);
-		len -= cur;
-		memcpy(path + len, parent->name, cur);
-		*(path + --len) = '/';
-	}
-	pr_debug("kobject: '%s' (%p): %s: path = '%s'\n", kobj->name,
-		kobj, __func__, path);
-
-	return path;
-}
-
-#ifdef ILI_TOUCH_LAST_TIME
-static ssize_t timestamp_show(struct device *dev, struct device_attribute *attr, char *buf)
-{
-	ktime_t last_ktime;
-	struct timespec64 last_ts;
-
-	last_ktime = ilits->last_event_time;
-	ilits->last_event_time = 0;
-
-	last_ts = ktime_to_timespec64(last_ktime);
-	return scnprintf(buf, PAGE_SIZE, "%lld.%ld\n", last_ts.tv_sec, last_ts.tv_nsec);
-}
-#endif
-
-static ssize_t path_show(struct device *pDevice, struct device_attribute *pAttr, char *pBuf)
-{
-	ssize_t blen;
-	const char *path;
-
-	//path = kobject_get_path(&ilits->spi->dev.kobj, GFP_KERNEL);
-	path = mmi_kobject_get_path(&ilits->spi->dev.kobj, GFP_KERNEL);
-	blen = scnprintf(pBuf, PAGE_SIZE, "%s\n", path ? path : "na");
-	kfree(path);
-
-	return blen;
-}
-
-/* Attribute: vendor (RO) */
-static ssize_t vendor_show(struct device *dev,
-	struct device_attribute *attr, char *buf)
-{
-	ILI_INFO("*** %s() vendor = %s ***\n", __func__, "ilitek");
-	return scnprintf(buf, PAGE_SIZE, "ilitek");
-}
-
-/* Attribute: ic_ver (RO) */
-static ssize_t ic_ver_show(struct device *dev,
-		struct device_attribute *attr, char *buf)
-{
-	return scnprintf(buf, PAGE_SIZE, "%s%x\n%s%d.%d.%.d.%d\n%s%d.%d.%d.%d\n",
-			"Product ID: ", ilits->chip->product_id,
-			"Build ID: ", ilits->chip->fw_ver >> 24, (ilits->chip->fw_ver >> 16) & 0xFF,
-			(ilits->chip->fw_ver >> 8) & 0xFF, ilits->chip->fw_ver & 0xFF,
-			"Config ID: ",
-			(ilits->chip->core_ver >> 24) & 0xFF, (ilits->chip->core_ver >> 16) & 0xFF,
-			(ilits->chip->core_ver >> 8) & 0xFF, ilits->chip->core_ver & 0xFF);
-}
-
-int ili_get_frame_log_capture(u8 *buf,u16 llen)
-{
-	int cdc_starIdx = 0;
-	int len =0;
-
-	u8 row, col =0;
-	int j =0;
-	u16 temp =0;
-	unsigned char *ptr;
-	if(!ilits->allow_capture)
-	{
-		ILI_DBG("not allow capture");
-	}
-	if (ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
-		cdc_starIdx = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH;
-	} else if (ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
-		cdc_starIdx = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH;
-	}
-	row = ilits->ych_num;
-	col = ilits->xch_num;
-
-	if(llen < cdc_starIdx+2*row*col)
-	{
-		ILI_ERR("data lens is not match\n");
-		return 0;
-	}
-
-	ptr = &buf[cdc_starIdx];
-
-	len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "======== Deltadata ========\n");
-
-	for (j = 0; j < col; j++)
-		len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "[X%d] ,", j);
-	for (j = 0; j < row * col; j++, ptr += 2) {
-		temp = (*ptr << 8) + *(ptr + 1);
-		if (j % col == 0)
-			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "\n[Y%d] ,", (j / col));
-		if(temp & 0xF000)
-			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "-%d, ", (0xFFFF - temp + 1));
-		else
-			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "%d, ", temp);
-	}
-	len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "\n[X] ,");
-	for (j = 0; j < row + col; j++, ptr += 2) {
-		temp = (*ptr << 8) + *(ptr + 1);
-		if (j == col)
-			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "\n[Y] ,");
-		if(temp & 0xF000)
-			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "-%d, ", (0xFFFF - temp + 1));
-			else
-			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "%d, ", temp);
-	}
-	ili_put_fifo_with_discard(delta_buf,len);
-
-	return len;
-}
-static int frame_log_capture_start(void)
-{
-	u8 data_type = 0;
-	int ret =0;
-	u8 cmd[2] = { 0 };
-
-	if (atomic_read(&ilits->tp_reset) == START) {
-		ILI_ERR("ignore request! tp reset atomic is START.\n");
-		return -EINVAL;
-	}
-	if (ilits->tp_suspend == true) {
-		ILI_ERR("tp is in sleep mode\n");
-		return -EINVAL;
-	}
-	data_type = P5_X_FW_SIGNAL_DATA_MODE;
-	if (ili_set_tp_data_len(DATA_FORMAT_DEBUG, false, &data_type) < 0) {
-		ILI_ERR("Failed to set tp data length\n");
-		ret = -EINVAL;
-		goto out;
-	}
-	mutex_lock(&ilits->touch_mutex);
-
-	if (ilits->chip->core_ver < CORE_VER_1700) {
-		cmd[0] = 0xFA;
-		cmd[1] = P5_X_FW_SIGNAL_DATA_MODE;
-		ret = ilits->wrapper(cmd, 2, NULL, 0, ON, OFF);
-		if(ret <0) {
-			ILI_ERR("write diff cmd fail\n");
-		}
-	}
-	mutex_unlock(&ilits->touch_mutex);
-	ilits->allow_capture= true;
-out:
-	return ret;
-}
-
-void frame_log_capture_stop(void)
-{
-	u8 data_type =0;
-	data_type = P5_X_FW_SIGNAL_DATA_MODE;
-	if (ili_set_tp_data_len(DATA_FORMAT_DEMO, false, &data_type) < 0)
-		ILI_ERR("Failed to set tp data length\n");
-
-	ilits->allow_capture= false;
-
-}
-static ssize_t ili_dbg_data_show(struct device *dev,
-	struct device_attribute *attr, char *buf)
-{
-	return scnprintf(buf, PAGE_SIZE, "%02x\n", 0x01);
-}
-
-static ssize_t ili_dbg_data_store(struct device *dev,
-	struct device_attribute *attr, const char *buf, size_t count)
-{
-	int ret = 0;
-	int value = 0;
-	if(!buf || count <=0)
-		return 0;
-
-	ret = sscanf(buf, "%d", &value);
-	if(ret < 0) {
-		ILI_INFO("Failed to convert value\n");
-		return -EINVAL;
-	}
-	ili_clear_kfifo();
-	if(value) {
-		ret = frame_log_capture_start();
-		if(ret) {
-			ILI_ERR("start debug mode error\n");
-		}
-	} else {
-		frame_log_capture_stop();
-	}
-	return count;
-}
-
-static struct device_attribute touchscreen_attributes[] = {
-	__ATTR_RO(path),
-	__ATTR_RO(vendor),
-	__ATTR_RO(ic_ver),
-#ifdef ILI_TOUCH_LAST_TIME
-	__ATTR_RO(timestamp),
-#endif
-	__ATTR(log_trigger, S_IRUGO | S_IWUSR | S_IWGRP, ili_dbg_data_show, ili_dbg_data_store),
-	__ATTR_NULL
-};
-
-int ilitek_sys_init(void)
-{
-	int i;
-	s32 ret = 0;
-	dev_t devno;
-	struct device_attribute *attrs = touchscreen_attributes;
-
-	ret = alloc_chrdev_region(&devno, 0, 1, ILI_SPI_NAME_PRIMARY);
-	if (ret) {
-		ILI_ERR ("can't allocate chrdev\n");
-		return ret;
-	} else {
-
-		/* set sysfs for firmware */
-		touchscreen_class = class_create("touchscreen");
-		if (IS_ERR(touchscreen_class)) {
-			ret = PTR_ERR(touchscreen_class);
-			touchscreen_class = NULL;
-			ILI_ERR("Failed to create touchscreen class!\n");
-			return ret;
-		}
-
-		touchscreen_class_dev = device_create(touchscreen_class, NULL, devno, NULL, ILI_SPI_NAME_PRIMARY);
-
-		pr_info(" touchscreen_class_dev = %p \n", touchscreen_class_dev);
-		if (IS_ERR(touchscreen_class_dev)) {
-			ret = PTR_ERR(touchscreen_class_dev);
-			touchscreen_class_dev = NULL;
-			ILI_ERR("Failed to create device(touchscreen_class_dev)!\n");
-			return ret;
-		}
-		ILI_INFO("Succeed to create device(touchscreen_class_dev)!\n");
-
-		for (i = 0; attrs[i].attr.name != NULL; ++i) {
-			ret = device_create_file(touchscreen_class_dev, &attrs[i]);
-			if (ret < 0)
-				goto device_destroy;
-		}
-	}
-
-	return ret;
-
-device_destroy:
-	for (--i; i >= 0; --i)
-		device_remove_file(touchscreen_class_dev, &attrs[i]);
-
-	touchscreen_class_dev = NULL;
-	class_unregister(touchscreen_class);
-	ILI_ERR("error creating touchscreen class\n");
-
-	return -ENODEV;
-}
-
-
-proc_node tp_info_proc[] = {
-	{"tp_selftest_result", NULL, &proc_show_selftest_result_fops, false},
-	{"tp_gesture_mode", NULL, &proc_tp_gesture_mode_fops, false},
-};
-
-void touch_info_node_init(void)
-{
-	int i = 0;
-	ILI_INFO("touch_info_node_init\n");
-	proc_dir_ilitek_tp_info = proc_mkdir("touch_info", NULL);
-	for (; i < ARRAY_SIZE(tp_info_proc); i++) {
-		tp_info_proc[i].node = proc_create(tp_info_proc[i].name, 0644,
-					proc_dir_ilitek_tp_info, tp_info_proc[i].fops);
-		if (tp_info_proc[i].node == NULL) {
-			tp_info_proc[i].isCreated = false;
-			ILI_ERR("Failed to create %s under /proc\n", tp_info_proc[i].name);
-		} else {
-			tp_info_proc[i].isCreated = true;
-			ILI_INFO("Succeed to create %s under /proc\n", tp_info_proc[i].name);
-		}
-	}
-}
-
 void ili_node_init(void)
 {
 	int i = 0;
@@ -4454,7 +3993,4 @@ void ili_node_init(void)
 			ILI_INFO("Succeed to create %s under /proc\n", iliproc[i].name);
 		}
 	}
-
-	ilitek_sys_init();
-	ili_log_capture_register_misc();
 }
