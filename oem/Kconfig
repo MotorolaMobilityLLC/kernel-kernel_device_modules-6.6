@@ -71,6 +71,13 @@ config SND_SOC_FS1815
 	help
 	  support oem aduiopa
 
+config SND_SOC_FS1800
+	tristate "oem aduiopa"
+	depends on PROJECT_LAGOS
+	default n
+	help
+	  support oem aduiopa fs1800
+
 config NXP_NFC_I2C
     tristate "oem nxp pn560uk"
     depends on PROJECT_LAGOS

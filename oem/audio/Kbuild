@@ -5,3 +5,7 @@ endif
 ifdef CONFIG_SND_SOC_AW87XXX
 	obj-y += aw87564/
 endif
+
+ifdef CONFIG_SND_SOC_FS1800
+	obj-y += fs1800/
+endif

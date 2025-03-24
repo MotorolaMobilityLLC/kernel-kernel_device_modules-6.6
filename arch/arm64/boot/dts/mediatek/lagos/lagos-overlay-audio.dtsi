@@ -4,16 +4,25 @@
 	status = "ok";
 
 	fs18xx@34 {
-		status = "ok";
+		status = "disabled";
 		compatible = "foursemi,fs1815";
 		reg = <0x34>;
 	};
 	fs18xx@35 {
-		status = "ok";
+		status = "disabled";
 		compatible = "foursemi,fs1815";
 		reg = <0x35>;
 	};
+
+	spk_amp:fs1800@34 {
+		compatible = "foursemi,fs1800";
+		reg = <0x34>;
+		sdz-gpios = <&pio 160 0>;
+		fwm-name = "spk-fs1800.bin";
+		status = "ok";
+	};
 };
+
 &mt6660 {
 	status = "disabled";
 };
@@ -39,5 +48,14 @@
 
 &accdet {
 	accdet-mic-vol = <7>;
+};
+
+&odm {
+	frsm_amp {
+		compatible = "foursemi,frsm-amp";
+		frsm,amp-ndev = <1>;
+		frsm,class-enable;
+		status = "ok";
+	};
 };
 /*[TN.NJDC] audio overlay file.end*/

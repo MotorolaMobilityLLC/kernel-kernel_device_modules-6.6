@@ -1,0 +1,7 @@
+ifdef CONFIG_SND_SOC_FS1800
+SND_SOC_FS1800_OBJS += frsm-i2ca-2in1.o
+endif
+
+obj-$(CONFIG_SND_SOC_FS1800) += snd-soc-fs1800.o
+snd-soc-fs1800-y := $(SND_SOC_FS1800_OBJS)
+
