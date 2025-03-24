@@ -2251,6 +2251,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/nfc/nxppn560/pn553_i2c.ko")
         mgk_64_device_modules.append("oem/sensors/ant_det/oem_antdet.ko")
         mgk_64_device_modules.append("oem/audio/aw87564/snd-soc-aw87xxx.ko")
+        mgk_64_device_modules.append("oem/audio/fs1800/snd-soc-fs1800.ko")
         mgk_64_device_modules.append("oem/tinno_dre_mode/oem_dre_mode.ko")
 
     if "lagos_overlay.config" in DEFCONFIG_OVERLAYS:
@@ -2287,6 +2288,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/nfc/nxppn560/pn553_i2c.ko")
         mgk_64_device_modules.append("oem/sensors/ant_det/oem_antdet.ko")
         mgk_64_device_modules.append("oem/audio/aw87564/snd-soc-aw87xxx.ko")
+        mgk_64_device_modules.append("oem/audio/fs1800/snd-soc-fs1800.ko")
         mgk_64_device_modules.append("oem/ontim_dre_mode/oem_dre_mode.ko")
 
 
