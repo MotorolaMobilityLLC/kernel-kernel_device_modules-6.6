@@ -9,7 +9,7 @@
 
 #define SGM4154x_MANUFACTURER	"SGMICRO"
 
-#define __SGM41543D_CHIP_ID__
+#define __SGM41512S_CHIP_ID__
 
 #ifdef __SGM41541_CHIP_ID__
 #define SGM4154x_NAME		"sgm41541"
@@ -19,6 +19,11 @@
 #ifdef __SGM41542_CHIP_ID__
 #define SGM4154x_NAME		"sgm41542"
 #define SGM4154x_PN_ID		(BIT(6)| BIT(5)| BIT(3))
+#endif
+
+#ifdef __SGM41512S_CHIP_ID__
+#define SGM4154x_NAME		"sgm41512S"
+#define SGM4154x_PN_ID		(BIT(6)| BIT(5)| BIT(4))
 #endif
 
 #ifdef __SGM41513_CHIP_ID__
