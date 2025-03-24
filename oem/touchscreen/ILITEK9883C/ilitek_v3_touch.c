@@ -116,11 +116,11 @@ static void dma_clear_reg_setting(void)
 {
 	/* 1. interrupt t0/t1 enable flag */
 	if (ili_ice_mode_bit_mask_write(INTR32_ADDR, INTR32_reg_t0_int_en | INTR32_reg_t1_int_en, (0 << 24)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", INTR32_reg_t0_int_en | INTR32_reg_t1_int_en, INTR32_ADDR);
+		ILI_ERR("Mask write: mask=%lu, value=%d, addr=0x%x failed\n", INTR32_reg_t0_int_en | INTR32_reg_t1_int_en, (0 << 24), INTR32_ADDR);
 
 	/* 2. clear tdi_err_int_flag */
-	if (ili_ice_mode_bit_mask_write(INTR2_ADDR, INTR2_tdi_err_int_flag_clear, (1 << 18)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", INTR2_tdi_err_int_flag_clear, INTR2_ADDR);
+	if (ili_ice_mode_bit_mask_write(INTR2_ADDR, INTR2_tdi_err_int_flag_clear, BIT(18)) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR2_tdi_err_int_flag_clear, BIT(18), INTR2_ADDR);
 
 	/* 3. clear dma channel 0 src1 info */
 	if (ili_ice_mode_write(DMA49_reg_dma_ch0_src1_addr, 0x00000000, 4) < 0)
@@ -128,16 +128,44 @@ static void dma_clear_reg_setting(void)
 	if (ili_ice_mode_write(DMA50_reg_dma_ch0_src1_step_inc, 0x00, 1) < 0)
 		ILI_ERR("Write 0x0 at %x failed\n", DMA50_reg_dma_ch0_src1_step_inc);
 	if (ili_ice_mode_bit_mask_write(DMA50_ADDR, DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, DMA50_ADDR);
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31), DMA50_ADDR);
 
 	/* 4. clear dma channel 0 trigger select */
-	if (ili_ice_mode_bit_mask_write(DMA48_ADDR, DMA48_reg_dma_ch0_trigger_sel, (0 << 16)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA48_reg_dma_ch0_trigger_sel, DMA48_ADDR);
-	if (ili_ice_mode_bit_mask_write(INTR1_ADDR, INTR1_reg_flash_int_flag, (1 << 25)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", INTR1_reg_flash_int_flag, INTR1_ADDR);
+	if (ili_ice_mode_bit_mask_write(DMA48_ADDR, DMA48_reg_dma_ch0_trigger_sel | BIT(20), (0 << 16)) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%d, addr=0x%x failed\n", DMA48_reg_dma_ch0_trigger_sel | BIT(20), (0 << 16), DMA48_ADDR);
+	if (ili_ice_mode_bit_mask_write(INTR1_ADDR, INTR1_reg_flash_int_flag, BIT(25)) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR1_reg_flash_int_flag, BIT(25), INTR1_ADDR);
 
 	/* 5. clear dma flash setting */
 	ili_flash_clear_dma();
+}
+
+static void dma_clear_reg_setting_cascade(void)
+{
+	/* 1. interrupt t0/t1 enable flag */
+	if (ili_ice_mode_bit_mask_write_cascade(INTR32_ADDR, INTR32_reg_t0_int_en | INTR32_reg_t1_int_en, (0 << 24), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%d, addr=0x%x failed\n", INTR32_reg_t0_int_en | INTR32_reg_t1_int_en, (0 << 24), INTR32_ADDR);
+
+	/* 2. clear tdi_err_int_flag */
+	if (ili_ice_mode_bit_mask_write_cascade(INTR2_ADDR, INTR2_tdi_err_int_flag_clear, BIT(18), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR2_tdi_err_int_flag_clear, BIT(18), INTR2_ADDR);
+
+	/* 3. clear dma channel 0 src1 info */
+	if (ili_ice_mode_write_by_mode(DMA49_reg_dma_ch0_src1_addr, 0x00000000, 4, BOTH) < 0)
+		ILI_ERR("Cascade write 0x00000000 at %x failed\n", DMA49_reg_dma_ch0_src1_addr);
+	if (ili_ice_mode_write_by_mode(DMA50_reg_dma_ch0_src1_step_inc, 0x00, 1, BOTH) < 0)
+		ILI_ERR("Cascade write 0x0 at %x failed\n", DMA50_reg_dma_ch0_src1_step_inc);
+	if (ili_ice_mode_bit_mask_write_cascade(DMA50_ADDR, DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31), DMA50_ADDR);
+
+	/* 4. clear dma channel 0 trigger select */
+	if (ili_ice_mode_bit_mask_write_cascade(DMA48_ADDR, DMA48_reg_dma_ch0_trigger_sel | BIT(20), (0 << 16), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%d, addr=0x%x failed\n", DMA48_reg_dma_ch0_trigger_sel | BIT(20), (0 << 16), DMA48_ADDR);
+	if (ili_ice_mode_bit_mask_write_cascade(INTR1_ADDR, INTR1_reg_flash_int_flag, BIT(25), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR1_reg_flash_int_flag, BIT(25), INTR1_ADDR);
+
+	/* 5. clear dma flash setting */
+	ili_flash_clear_dma_cascade();
 }
 
 static void dma_trigger_reg_setting(u32 reg_dest_addr, u32 flash_start_addr, u32 copy_size)
@@ -146,8 +174,8 @@ static void dma_trigger_reg_setting(u32 reg_dest_addr, u32 flash_start_addr, u32
 	u32 stat = 0;
 
 	/* 1. set dma channel 0 clear */
-	if (ili_ice_mode_bit_mask_write(DMA48_ADDR, DMA48_reg_dma_ch0_start_clear, (1 << 25)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA48_reg_dma_ch0_start_clear, DMA48_ADDR);
+	if (ili_ice_mode_bit_mask_write(DMA48_ADDR, DMA48_reg_dma_ch0_start_clear, BIT(25)) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA48_reg_dma_ch0_start_clear, BIT(25), DMA48_ADDR);
 
 	/* 2. set dma channel 0 src1 info */
 	if (ili_ice_mode_write(DMA49_reg_dma_ch0_src1_addr, 0x00041010, 4) < 0)
@@ -155,43 +183,42 @@ static void dma_trigger_reg_setting(u32 reg_dest_addr, u32 flash_start_addr, u32
 	if (ili_ice_mode_write(DMA50_reg_dma_ch0_src1_step_inc, 0x00, 1) < 0)
 		ILI_ERR("Write 0x00 at %x failed\n", DMA50_reg_dma_ch0_src1_step_inc);
 	if (ili_ice_mode_bit_mask_write(DMA50_ADDR, DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, DMA50_ADDR);
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31), DMA50_ADDR);
 
 	/* 3. set dma channel 0 src2 info */
 	if (ili_ice_mode_bit_mask_write(DMA52_ADDR, DMA52_reg_dma_ch0_src2_en, (0 << 31)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA52_reg_dma_ch0_src2_en, DMA52_ADDR);
+		ILI_ERR("Mask write: mask=%lu, value=%d, addr=0x%x failed\n", DMA52_reg_dma_ch0_src2_en, (0 << 31), DMA52_ADDR);
 
 	/* 4. set dma channel 0 dest info */
 	if (ili_ice_mode_write(DMA53_reg_dma_ch0_dest_addr, reg_dest_addr, 3) < 0)
 		ILI_ERR("Write %x at %x failed\n", reg_dest_addr, DMA53_reg_dma_ch0_dest_addr);
 	if (ili_ice_mode_write(DMA54_reg_dma_ch0_dest_step_inc, 0x01, 1) < 0)
 		ILI_ERR("Write 0x01 at %x failed\n", DMA54_reg_dma_ch0_dest_step_inc);
-
-	if (ili_ice_mode_write(DMA54_ADDR, DMA54_reg_dma_ch0_dest_format | DMA54_reg_dma_ch0_dest_en, BIT(31)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA54_reg_dma_ch0_dest_format | DMA54_reg_dma_ch0_dest_en, DMA54_ADDR);
+	if (ili_ice_mode_bit_mask_write(DMA54_ADDR, DMA54_reg_dma_ch0_dest_format | DMA54_reg_dma_ch0_dest_en, BIT(31)) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA54_reg_dma_ch0_dest_format | DMA54_reg_dma_ch0_dest_en, BIT(31), DMA54_ADDR);
 
 	/* 5. set dma channel 0 trafer info */
 	if (ili_ice_mode_write(DMA55_reg_dma_ch0_trafer_counts, copy_size, 4) < 0)
 		ILI_ERR("Write %x at %x failed\n", copy_size, DMA55_reg_dma_ch0_trafer_counts);
 	if (ili_ice_mode_bit_mask_write(DMA55_ADDR, DMA55_reg_dma_ch0_trafer_mode, (0 << 24)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA55_reg_dma_ch0_trafer_mode, DMA55_ADDR);
+		ILI_ERR("Mask write: mask=%lu, value=%d, addr=0x%x failed\n", DMA55_reg_dma_ch0_trafer_mode, (0 << 24), DMA55_ADDR);
 
 	/* 6. set dma channel 0 int info */
-	if (ili_ice_mode_bit_mask_write(INTR33_ADDR, INTR33_reg_dma_ch0_int_en, (1 << 17)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", INTR33_reg_dma_ch0_int_en, INTR33_ADDR);
+	/*if (ili_ice_mode_bit_mask_write(INTR33_ADDR, INTR33_reg_dma_ch0_int_en, BIT(16)) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR33_reg_dma_ch0_int_en, BIT(16), INTR33_ADDR);*/
 
 	/* 7. set dma channel 0 trigger select */
-	if (ili_ice_mode_bit_mask_write(DMA48_ADDR, DMA48_reg_dma_ch0_trigger_sel, (1 << 16)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", DMA48_reg_dma_ch0_trigger_sel, DMA48_ADDR);
+	if (ili_ice_mode_bit_mask_write(DMA48_ADDR, DMA48_reg_dma_ch0_trigger_sel | BIT(20), BIT(16)) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA48_reg_dma_ch0_trigger_sel | BIT(20), BIT(16), DMA48_ADDR);
 
 	/* 8. set dma flash setting */
 	ili_flash_dma_write(flash_start_addr, (flash_start_addr+copy_size), copy_size);
 
 	/* 9. clear flash and dma ch0 int flag */
-	if (ili_ice_mode_bit_mask_write(INTR1_ADDR, INTR1_reg_dma_ch1_int_flag | INTR1_reg_flash_int_flag, BIT(16) | BIT(25)) < 0)
-		ILI_ERR("Write %lu at %x failed\n", INTR1_reg_dma_ch1_int_flag | INTR1_reg_flash_int_flag, INTR1_ADDR);
+	if (ili_ice_mode_bit_mask_write(INTR1_ADDR, INTR1_reg_dma_ch0_int_flag | INTR1_reg_flash_int_flag, (BIT(16) | BIT(25))) < 0)
+		ILI_ERR("Mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR1_reg_dma_ch0_int_flag | INTR1_reg_flash_int_flag, (BIT(16) | BIT(25)), INTR1_ADDR);
 	if (ili_ice_mode_bit_mask_write(0x041013, BIT(0), 1) < 0) /* patch */
-		ILI_ERR("Write %lu at %x failed\n", BIT(0), 0x041013);
+		ILI_ERR("Mask write: mask=%lu, value=%d, addr=0x%x failed\n", BIT(0), 1, 0x041013);
 
 	/* DMA Trigger */
 	if (ili_ice_mode_write(FLASH4_reg_rcv_data, 0xFF, 1) < 0)
@@ -225,12 +252,97 @@ static void dma_trigger_reg_setting(u32 reg_dest_addr, u32 flash_start_addr, u32
 	mdelay(10);
 }
 
+static void dma_trigger_reg_setting_cascade(u32 reg_dest_addr, u32 flash_start_addr, u32 copy_size)
+{
+	int retry = 30;
+	u32 stat = 0;
+
+	/* 1. set dma channel 0 clear */
+	if (ili_ice_mode_bit_mask_write_cascade(DMA48_ADDR, DMA48_reg_dma_ch0_start_clear, BIT(25), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA48_reg_dma_ch0_start_clear, BIT(25), DMA48_ADDR);
+
+	/* 2. set dma channel 0 src1 info */
+	if (ili_ice_mode_write_by_mode(DMA49_reg_dma_ch0_src1_addr, 0x00041010, 4, BOTH) < 0)
+		ILI_ERR("Cascade write 0x00041010 at %x failed\n", DMA49_reg_dma_ch0_src1_addr);
+	if (ili_ice_mode_write_by_mode(DMA50_reg_dma_ch0_src1_step_inc, 0x00, 1, BOTH) < 0)
+		ILI_ERR("Cascade write 0x00 at %x failed\n", DMA50_reg_dma_ch0_src1_step_inc);
+	if (ili_ice_mode_bit_mask_write_cascade(DMA50_ADDR, DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA50_reg_dma_ch0_src1_format | DMA50_reg_dma_ch0_src1_en, BIT(31), DMA50_ADDR);
+
+	/* 3. set dma channel 0 src2 info */
+	if (ili_ice_mode_bit_mask_write_cascade(DMA52_ADDR, DMA52_reg_dma_ch0_src2_en, (0 << 31), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%d, addr=0x%x failed\n", DMA52_reg_dma_ch0_src2_en, (0 << 31), DMA52_ADDR);
+
+	/* 4. set dma channel 0 dest info */
+	if (ili_ice_mode_write_by_mode(DMA53_reg_dma_ch0_dest_addr, reg_dest_addr, 3, BOTH) < 0)
+		ILI_ERR("Cascade write %x at %x failed\n", reg_dest_addr, DMA53_reg_dma_ch0_dest_addr);
+	if (ili_ice_mode_write_by_mode(DMA54_reg_dma_ch0_dest_step_inc, 0x01, 1, BOTH) < 0)
+		ILI_ERR("Cascade write 0x01 at %x failed\n", DMA54_reg_dma_ch0_dest_step_inc);
+
+	if (ili_ice_mode_bit_mask_write_cascade(DMA54_ADDR, DMA54_reg_dma_ch0_dest_format | DMA54_reg_dma_ch0_dest_en, BIT(31), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA54_reg_dma_ch0_dest_format | DMA54_reg_dma_ch0_dest_en, BIT(31), DMA54_ADDR);
+
+	/* 5. set dma channel 0 trafer info */
+	if (ili_ice_mode_write_by_mode(DMA55_reg_dma_ch0_trafer_counts, copy_size, 4, BOTH) < 0)
+		ILI_ERR("Cascade write %x at %x failed\n", copy_size, DMA55_reg_dma_ch0_trafer_counts);
+	if (ili_ice_mode_bit_mask_write_cascade(DMA55_ADDR, DMA55_reg_dma_ch0_trafer_mode, (0 << 24), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%d, addr=0x%x failed\n", DMA55_reg_dma_ch0_trafer_mode, (0 << 24), DMA55_ADDR);
+
+	/* 6. set dma channel 0 int info */
+	/*if (ili_ice_mode_bit_mask_write_cascade(INTR33_ADDR, INTR33_reg_dma_ch0_int_en, BIT(16), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR33_reg_dma_ch0_int_en, BIT(16), INTR33_ADDR);*/
+
+	/* 7. set dma channel 0 trigger select */
+	if (ili_ice_mode_bit_mask_write_cascade(DMA48_ADDR, DMA48_reg_dma_ch0_trigger_sel | BIT(20), BIT(16), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", DMA48_reg_dma_ch0_trigger_sel | BIT(20), BIT(16), DMA48_ADDR);
+
+	/* 8. set dma flash setting */
+	ili_flash_dma_write_cascade(flash_start_addr, (flash_start_addr+copy_size), copy_size);
+
+	/* 9. clear flash and dma ch0 int flag */
+	if (ili_ice_mode_bit_mask_write_cascade(INTR1_ADDR, INTR1_reg_dma_ch0_int_flag | INTR1_reg_flash_int_flag, (BIT(16) | BIT(25)), BOTH) < 0)
+		ILI_ERR("Cascade mask write: mask=%lu, value=%lu, addr=0x%x failed\n", INTR1_reg_dma_ch0_int_flag | INTR1_reg_flash_int_flag, (BIT(16) | BIT(25)), INTR1_ADDR);
+	if (ili_ice_mode_bit_mask_write_cascade(0x041013, BIT(0), 1, BOTH) < 0) /* patch */
+		ILI_ERR("Cascade mask write: mask=%lu, value=%d, addr=0x%x failed\n", BIT(0), 1, 0x041013);
+
+	/* DMA Trigger */
+	if (ili_ice_mode_write_by_mode(FLASH4_reg_rcv_data, 0xFF, 1, BOTH) < 0)
+		ILI_ERR("Cascade trigger DMA failed\n");
+
+	/* waiting for fw reload code completed. */
+	while (retry > 0) {
+		if (ili_ice_mode_read_by_mode(INTR1_ADDR, &stat, sizeof(u32), MASTER) < 0) {
+			ILI_ERR("Read 0x%x error\n", INTR1_ADDR);
+			retry--;
+			continue;
+		}
+
+		ILI_DBG("fw dma stat = %x\n", stat);
+
+		if ((stat & BIT(16)) == BIT(16))
+			break;
+
+		retry--;
+		usleep_range(1000, 1000);
+	}
+
+	if (retry <= 0)
+		ILI_ERR("DMA fail: Regsiter = 0x%x Flash = 0x%x, Size = %d\n",
+			reg_dest_addr, flash_start_addr, copy_size);
+
+	/* CS High */
+	if (ili_ice_mode_write_by_mode(FLASH0_reg_flash_csb, 0x1, 1, BOTH) < 0)
+		ILI_ERR("Cascade pull CS High failed\n");
+	/* waiting for CS status done */
+	mdelay(10);
+}
+
 int ili_move_mp_code_flash(void)
 {
 	int ret = 0, retry = 10;
 	u32 mp_text_size = 0, mp_andes_init_size = 0, stat = 0;
 	u32 mp_flash_addr, mp_size, overlay_start_addr, overlay_end_addr;
-	bool dma_trigger_enable = 0;
+	u8 overlay_drv_enable = 0;
 	u8 cmd[2] = {0};
 	u8 data[16] = {0};
 
@@ -242,19 +354,17 @@ int ili_move_mp_code_flash(void)
 		goto out;
 	}
 
-	dma_trigger_enable = 0;
-
 	mp_flash_addr = data[3] + (data[2] << 8) + (data[1] << 16);
 	mp_size = data[6] + (data[5] << 8) + (data[4] << 16);
 	overlay_start_addr = data[9] + (data[8] << 8) + (data[7] << 16);
 	overlay_end_addr = data[12] + (data[11] << 8) + (data[10] << 16);
 
 	if (overlay_start_addr != 0x0 && overlay_end_addr != 0x0
-		&& data[0] == P5_X_MP_TEST_MODE_INFO)
-		dma_trigger_enable = 1;
+			&& data[0] == P5_X_MP_TEST_MODE_INFO)
+		overlay_drv_enable = 1;
 
 	ILI_INFO("MP info Overlay: Enable = %d, addr = 0x%x ~ 0x%x, flash addr = 0x%x, mp size = 0x%x\n",
-		dma_trigger_enable, overlay_start_addr,
+		overlay_drv_enable, overlay_start_addr,
 		overlay_end_addr, mp_flash_addr, mp_size);
 
 	if (ilits->chip->core_ver >= CORE_VER_1700) {
@@ -284,22 +394,31 @@ int ili_move_mp_code_flash(void)
 	if (ret < 0)
 		goto out;
 
-	if (dma_trigger_enable) {
+	if (overlay_drv_enable == 1) {
 		mp_andes_init_size = overlay_start_addr;
 		mp_text_size = (mp_size - overlay_end_addr) + 1;
 		ILI_INFO("MP andes init size = %d , MP text size = %d\n", mp_andes_init_size, mp_text_size);
 
-		dma_clear_reg_setting();
-
-		ILI_INFO("[Move ANDES.INIT to DRAM]\n");
-		dma_trigger_reg_setting(0, mp_flash_addr, mp_andes_init_size);	 /* DMA ANDES.INIT */
-
-		dma_clear_reg_setting();
-
-		ILI_INFO("[Move MP.TEXT to DRAM]\n");
-		dma_trigger_reg_setting(overlay_end_addr, (mp_flash_addr + overlay_start_addr), mp_text_size);
-
-		dma_clear_reg_setting();
+		if (ilits->cascade_info_block.nNum != 0) {
+			/* Support 9882T & 9882V */
+			ILI_INFO("MP Cascade Overlay Drv\n");
+			dma_clear_reg_setting_cascade();
+			ILI_INFO("[Cascade Move ANDES.INIT to DRAM]\n");
+			dma_trigger_reg_setting_cascade(0, mp_flash_addr, mp_andes_init_size);	 /* DMA ANDES.INIT */
+			dma_clear_reg_setting_cascade();
+			ILI_INFO("[Cascade Move MP.TEXT to DRAM]\n");
+			dma_trigger_reg_setting_cascade(overlay_end_addr, (mp_flash_addr + overlay_start_addr), mp_text_size);
+			dma_clear_reg_setting_cascade();
+		} else {
+			ILI_INFO("MP Overlay Drv\n");
+			dma_clear_reg_setting();
+			ILI_INFO("[Move ANDES.INIT to DRAM]\n");
+			dma_trigger_reg_setting(0, mp_flash_addr, mp_andes_init_size);	 /* DMA ANDES.INIT */
+			dma_clear_reg_setting();
+			ILI_INFO("[Move MP.TEXT to DRAM]\n");
+			dma_trigger_reg_setting(overlay_end_addr, (mp_flash_addr + overlay_start_addr), mp_text_size);
+			dma_clear_reg_setting();
+		}
 	} else {
 		if (ilits->cascade_info_block.nNum != 0) {
 			/* DMA Trigger */
@@ -372,10 +491,6 @@ int ili_move_mp_code_flash(void)
 		if (ili_reset_ctrl(TP_IC_WHOLE_RST_WITHOUT_FLASH) < 0)
 			ILI_ERR("IC whole reset without flash failed during moving mp code\n");
 	}
-
-	ret = ili_ice_mode_ctrl(DISABLE, OFF);
-	if (ret < 0)
-		goto out;
 
 	/* Check if ic is already in test mode */
 	ilits->actual_tp_mode = P5_X_FW_TEST_MODE; /* set busy as 0x51 */
@@ -531,7 +646,7 @@ void ili_set_gesture_symbol(void)
 	ILI_DBG(" alphabet_two_line_2_bottom= %d\n", ilits->ges_sym.alphabet_two_line_2_bottom);
 	ILI_DBG(" alphabet_F= %d\n", ilits->ges_sym.alphabet_F);
 	ILI_DBG(" alphabet_AT= %d\n", ilits->ges_sym.alphabet_AT);
-
+	ILI_DBG(" single_tap = %d\n", ilits->ges_sym.single_tap);
 }
 
 int ili_move_gesture_code_iram(int mode)
@@ -646,9 +761,73 @@ u8 ili_calc_packet_checksum(u8 *packet, int len)
 	return (u8) ((-sum) & 0xFF);
 }
 
+static int ili_i2c_write_ges_password(int pwd_adr, int pwd, int pwd_len)
+{
+	int ret = 0;
+	u32 answer = 0;
+
+	if (ilits->cascade_info_block.nNum != 0) {
+		ret = ili_ice_mode_ctrl_by_mode(ENABLE, OFF, BOTH);
+	} else {
+		ret = ili_ice_mode_ctrl(ENABLE, OFF);
+	}
+	
+	if (ret < 0) {
+		ILI_ERR("Enable ice mode failed during gesture recovery\n");
+		return -1;
+	}
+
+	/* write a special password to inform FW go back into gesture mode */
+	if (ilits->cascade_info_block.nNum != 0) {
+		ret = ili_ice_mode_write_by_mode(pwd_adr, pwd, pwd_len, BOTH);
+	} else {
+		ret = ili_ice_mode_write(pwd_adr, pwd, pwd_len);
+	}
+	
+	if (ret < 0) {
+		ILI_ERR("write password failed\n");
+		return -1;
+	}
+
+	/* Read password address for Confirm password is been write correct*/
+	/*Slave*/
+	if (ilits->cascade_info_block.nNum != 0) {
+		ret = ili_ice_mode_read_by_mode(pwd_adr, &answer, pwd_len, SLAVE);
+		
+		if (ret < 0) {
+			ILI_ERR("Read Slave gesture answer error\n");
+			return -1;
+		}
+
+		if ((answer != pwd)) {
+			ILI_INFO("Slave ret = 0x%X, pwd = 0x%X\n", answer, pwd);
+			return -1;
+		}
+	}
+
+	/*Master*/
+	answer = 0;
+	ret = ili_ice_mode_read_by_mode(pwd_adr, &answer, pwd_len, MASTER);
+
+	if (ret < 0) {
+		ILI_ERR("Read Master gesture answer error\n");
+		return -1;
+	}
+
+	if (answer != pwd) {
+		ILI_INFO("Master ret = 0x%X, pwd = 0x%X\n", answer, pwd);
+		return -1;
+	}
+	
+	return 0;
+}
+
 int ili_touch_esd_gesture_flash(void)
 {
-	int ret = 0, retry = 100;
+	int ret = 0, try_cnt = 0;
+	int retry_times_pwd = 4;/* number of retry to confirm password have been write succesfully */
+	int retry_times_ges_run = 100;/* number of retry to confirm gesture run key is correct value */
+	bool loop_flag = false;
 	u32 answer = 0, slave_answer = 0;
 	int ges_pwd_addr = I2C_ESD_GESTURE_CORE146_PWD_ADDR;
 	int ges_pwd = ESD_GESTURE_CORE146_PWD;
@@ -663,29 +842,28 @@ int ili_touch_esd_gesture_flash(void)
 		pwd_len = 4;
 	}
 
-	if (ilits->cascade_info_block.nNum != 0) {
-		ret = ili_ice_mode_ctrl_by_mode(ENABLE, OFF, BOTH);
-	} else {
-		ret = ili_ice_mode_ctrl(ENABLE, OFF);
-	}
-	
-	if (ret < 0) {
-		ILI_ERR("Enable ice mode failed during gesture recovery\n");
-		return ret;
-	}
-
 	ILI_INFO("ESD Gesture PWD Addr = 0x%X, PWD = 0x%X, GES_RUN = 0%X, core_ver = 0x%X\n",
 		ges_pwd_addr, ges_pwd, ges_run, ilits->chip->core_ver);
 
-	/* write a special password to inform FW go back into gesture mode */
-	if (ilits->cascade_info_block.nNum != 0) {
-		ret = ili_ice_mode_write_by_mode(ges_pwd_addr, ges_pwd, pwd_len, BOTH);
-	} else {
-		ret = ili_ice_mode_write(ges_pwd_addr, ges_pwd, pwd_len);
-	}
+	do {
+		try_cnt ++;
+		ILI_INFO("Write ges password %d's\n", try_cnt);
+
+		if (ili_i2c_write_ges_password(ges_pwd_addr, ges_pwd, pwd_len) < 0) {
+			/*reset when write fail*/
+			if (ilits->cascade_info_block.nNum != 0)
+				ili_cascade_reset_ctrl(ilits->reset, false);
+			else
+				ili_reset_ctrl(ilits->reset);
+		}
+		else
+			break;
+		
+	} while (try_cnt < retry_times_pwd);
 	
-	if (ret < 0) {
-		ILI_ERR("write password failed\n");
+	if (try_cnt >= retry_times_pwd) {
+		ILI_ERR("Write gesture password fail\n");
+		ret = -1;
 		goto out;
 	}
 
@@ -694,6 +872,7 @@ int ili_touch_esd_gesture_flash(void)
 
 	if (ilits->cascade_info_block.nNum != 0) {
 		ret = ili_cascade_reset_ctrl(ilits->reset, false);
+		mdelay(85);/*Waiting for load geasture by Darcy*/
 	} else {
 		ret = ili_reset_ctrl(ilits->reset);
 	}
@@ -715,8 +894,14 @@ int ili_touch_esd_gesture_flash(void)
 	}
 
 	/* polling Cascade Slave another specific register to see if gesutre is enabled properly */
+	answer = 0;
+	slave_answer = 0;
+	try_cnt = 0;
+
 	if (ilits->cascade_info_block.nNum != 0) {
 		do {
+			try_cnt ++;
+
 			ret = ili_ice_mode_read_by_mode(ges_pwd_addr, &slave_answer, pwd_len, SLAVE);
 			
 			if (ret < 0) {
@@ -724,15 +909,30 @@ int ili_touch_esd_gesture_flash(void)
 				goto out;
 			}
 
-			if (slave_answer != ges_run)
-				ILI_INFO("ret = 0x%X, slave_answer = 0x%X\n", slave_answer, ges_run);
+			if ((slave_answer != ges_run)) {
+				ILI_INFO("Try %d's : slave ret = 0x%X, ges_run = 0x%X\n", try_cnt, slave_answer, ges_run);
+				atomic_set(&ilits->ice_stat, DISABLE);/*force enter ice again*/
+				ili_ice_mode_ctrl_by_mode(ENABLE, ON, BOTH);
+				loop_flag = true;
+			}
+			else 
+				loop_flag = false;
 
 			mdelay(2);
-		} while (slave_answer != ges_run && --retry > 0);
+		} while (loop_flag && try_cnt < retry_times_ges_run);
+
+		if (try_cnt >= retry_times_ges_run) {
+			ILI_ERR("Enter gesture failed\n");
+			ret = -EFW_GESRUN_FAIL;
+			goto out;
+		}
 	}
 
 	/* polling another specific register to see if gesutre is enabled properly */
+	try_cnt = 0;
 	do {
+		try_cnt++;
+
 		ret = ili_ice_mode_read_by_mode(ges_pwd_addr, &answer, pwd_len, MASTER);
 
 		if (ret < 0) {
@@ -740,15 +940,20 @@ int ili_touch_esd_gesture_flash(void)
 			goto out;
 		}
 
-		if (answer != ges_run)
-			ILI_INFO("ret = 0x%X, slave_answer = 0x%X\n", answer, ges_run);
-
+		if ((answer != ges_run)) {
+			ILI_INFO("Try %d's : master ret = 0x%X, ges_run = 0x%X\n", try_cnt, answer, ges_run);
+			atomic_set(&ilits->ice_stat, DISABLE);/*force enter ice again*/
+			ili_ice_mode_ctrl(ENABLE, ON);
+			loop_flag = true;
+		}
+		else 
+			loop_flag = false;
 		mdelay(2);
-	} while (answer != ges_run && --retry > 0);
+	} while (loop_flag && try_cnt < retry_times_ges_run);
 
-	if (retry <= 0) {
+	if (try_cnt >= retry_times_ges_run) {
 		ILI_ERR("Enter gesture failed\n");
-		ret = -1;
+		ret = -EFW_GESRUN_FAIL;
 		goto out;
 	}
 
@@ -779,14 +984,54 @@ out:
 	return ret;
 }
 
+static int ili_spi_write_ges_password(int pwd_adr, int pwd, int pwd_len)
+{
+	u32 answer = 0;
+
+	if (ilits->ice_mode_ctrl(ENABLE, OFF, BOTH) < 0) {
+		ILI_ERR("Enable ice mode failed during gesture recovery\n");
+		return -1;
+	}
+
+	/* write a special password to inform FW go back into gesture mode */
+	if (ili_ice_mode_write(pwd_adr, pwd, pwd_len) < 0) {
+		ILI_ERR("write password failed\n");
+		return -1;
+	}
+
+	/*Read password address for Confirm password is been write correct*/
+	/*Slave*/
+	if (ilits->cascade_info_block.nNum != 0) {
+		ili_spi_ice_mode_read(pwd_adr, &answer, pwd_len, SLAVE);
+
+		if ((answer != pwd)) {
+			ILI_INFO("Slave ret = 0x%X, pwd = 0x%X\n", answer, pwd);
+			return -1;
+		}
+	}
+	/*Master*/
+	answer = 0;
+	ili_spi_ice_mode_read(pwd_adr, &answer, pwd_len, MASTER);
+
+	if (answer != pwd) {
+		ILI_INFO("Master ret = 0x%X, pwd = 0x%X\n", answer, pwd);
+		return -1;
+	}
+
+	return 0;
+}
+
 int ili_touch_esd_gesture_iram(void)
 {
-	int ret = 0, retry = 100;
-	u32 answer = 0, slave_answer = 0;
+	int ret = 0;
+	u32 answer = 0;
 	int ges_pwd_addr = SPI_ESD_GESTURE_CORE146_PWD_ADDR;
-	int slave_ges_pwd_addr = SPI_ESD_GESTURE_CORE146_PWD_ADDR;
 	int ges_pwd = ESD_GESTURE_CORE146_PWD;
 	int ges_run = SPI_ESD_GESTURE_CORE146_RUN;
+	int try_cnt = 0;
+	int retry_times_pwd = 4;/* number of retry to confirm password have been write succesfully */
+	int retry_times_gesrun = 100;/* number of retry to confirm password have been write succesfully */
+	bool loop_flag = false;
 	int pwd_len = 2;
 	u8 data_type = P5_X_FW_SIGNAL_DATA_MODE;
 	u8 backup_rec_state = 0;
@@ -808,17 +1053,26 @@ int ili_touch_esd_gesture_iram(void)
 	ILI_INFO("ESD Gesture PWD Addr = 0x%X, PWD = 0x%X, GES_RUN = 0x%X, core_ver = 0x%X\n",
 		ges_pwd_addr, ges_pwd, ges_run, ilits->chip->core_ver);
 
-	ilits->ice_mode_ctrl(ENABLE, OFF, BOTH);
+	do {
+		try_cnt ++;
+		ILI_INFO("Write ges password %d's\n", try_cnt);
 
-	if (ret < 0) {
-		ILI_ERR("Enable ice mode failed during gesture recovery\n");
-		goto fail;
-	}
-
-	/* write a special password to inform FW go back into gesture mode */
-	ret = ili_ice_mode_write(ges_pwd_addr, ges_pwd, pwd_len);
-	if (ret < 0) {
-		ILI_ERR("write password failed\n");
+		if (ili_spi_write_ges_password(ges_pwd_addr, ges_pwd, pwd_len) < 0) {
+			/*reset when write fail*/
+			if (ilits->cascade_info_block.nNum != 0) {
+				if (ili_cascade_reset_ctrl(ilits->reset, false) < 0)
+					ILI_ERR("TP cascade reset failed while erasing data\n");
+			} else {
+				ili_reset_ctrl(ilits->reset);
+			}
+		}
+		else 
+			break;		
+	} while (try_cnt < retry_times_pwd);
+	
+	if (try_cnt >= retry_times_pwd) {
+		ILI_ERR("Write gesture password fail\n");
+		ret = -1;
 		goto fail;
 	}
 
@@ -847,38 +1101,59 @@ int ili_touch_esd_gesture_iram(void)
 		goto fail;
 	}
 
+	answer = 0;
+	try_cnt = 0;
 	if (ilits->cascade_info_block.nNum != 0) {
-		/* polling Cascade Slave another specific register to see if gesutre is enabled properly */
+		/* polling Cascade Slave another specific register to see if gesutre is enabled properly */		
 		do {
-			ili_spi_ice_mode_read(slave_ges_pwd_addr, &slave_answer, sizeof(u32), SLAVE);
+			try_cnt ++;
+			ili_spi_ice_mode_read(ges_pwd_addr, &answer, pwd_len, SLAVE);
 
-			if (slave_answer != ges_run)
-				ILI_INFO("ret = 0x%X, slave answer = 0x%X\n", slave_answer, ges_run);
+			if ((answer != ges_run)) {
+				ILI_INFO("Try %d's : ret = 0x%X, slave answer = 0x%X\n",try_cnt , answer, ges_run);
+				atomic_set(&ilits->ice_stat, DISABLE);/*force enter ice again*/
+				ilits->ice_mode_ctrl(ENABLE, ON, BOTH);
+				loop_flag = true;
+			}
+			else
+				loop_flag = false;
 
 			mdelay(2);
-		} while (slave_answer != ges_run && --retry > 0);
+		} while (loop_flag && try_cnt < retry_times_gesrun);
 	}
-
-	/* polling another specific register to see if gesutre is enabled properly */
-	do {
-		ret = ili_ice_mode_read(ges_pwd_addr, &answer, pwd_len);
-		if (ret < 0) {
-			ILI_ERR("Read gesture answer error\n");
-			goto fail;
-		}
-
-		if (answer != ges_run)
-			ILI_INFO("ret = 0x%X, answer = 0x%X\n", answer, ges_run);
-
-		mdelay(2);
-	} while (answer != ges_run && --retry > 0);
-
-	if (retry <= 0) {
+	if (try_cnt >= retry_times_gesrun) {
 		ILI_ERR("Enter gesture failed\n");
-		ret = -1;
+		ret = -EFW_GESRUN_FAIL;
 		goto fail;
 	}
 
+	answer = 0;
+	try_cnt = 0;
+	/* polling another specific register to see if gesutre is enabled properly */
+	do {
+		try_cnt ++;
+
+		ili_spi_ice_mode_read(ges_pwd_addr, &answer, pwd_len, MASTER);
+
+		if (answer != ges_run) {
+			ILI_INFO("Try %d's : ret = 0x%X, answer = 0x%X\n", try_cnt, answer, ges_run);
+			atomic_set(&ilits->ice_stat, DISABLE);/*force enter ice again*/
+			ilits->ice_mode_ctrl(ENABLE, ON, BOTH);
+			loop_flag = true;
+		}
+		else
+			loop_flag = false;
+
+		mdelay(2);
+	} while (loop_flag && try_cnt < retry_times_gesrun);
+
+	if (try_cnt >= retry_times_gesrun) {
+		ILI_ERR("Enter gesture failed\n");
+		ret = -EFW_GESRUN_FAIL;
+		goto fail;
+	}
+
+	/*Successfully*/
 	ILI_INFO("Enter gesture successfully\n");
 
 	ret = ili_ice_mode_ctrl(DISABLE, ON);
@@ -912,13 +1187,12 @@ int ili_touch_esd_gesture_iram(void)
 		ret = ili_ic_func_ctrl("lpwg", 0x6);
 
 		if (ilits->proxmity_face == true) {
-		ret = ili_ic_func_ctrl("proximity", 0x01);
-		ret = ili_ic_func_ctrl("lpwg", 0x21);
-	}
+			ret = ili_ic_func_ctrl("proximity", 0x01);
+			ret = ili_ic_func_ctrl("lpwg", 0x21);
+		}
 	} else {
-	/* Resume gesture loader */
-	ret = ili_ic_func_ctrl("lpwg", 0x6);
-	ret = ili_write_reg();
+		/* Resume gesture loader */
+		ret = ili_ic_func_ctrl("lpwg", 0x6);
 	}
 
 	if (ret < 0) {
@@ -1074,9 +1348,10 @@ static void ilitek_tddi_touch_customer_data_parsing(u8 *buf)
 	const int others = 16;
 	int index = 0;
 	struct ilitek_axis_info axis_info[MAX_TOUCH_NUM];
+	struct  ilitek_als_info als_info;
 	bool palmflag = false;
 	ilits->finger = 0;
-	if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ON && ilits->tp_data_format == DATA_FORMAT_DEMO) {
+	if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->tp_data_format == DATA_FORMAT_DEMO) {
 		if (ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
 			index = P5_X_5B_LOW_RESOLUTION_LENGTH - others - P5_X_INFO_CHECKSUM_LENGTH;
 			for (i = 0; i < MAX_TOUCH_NUM; i++) {
@@ -1089,11 +1364,11 @@ static void ilitek_tddi_touch_customer_data_parsing(u8 *buf)
 				ILI_DBG("finger = %d, degree = %d, width_major = %d, width_minor = %d\n", ilits->finger, axis_info[ilits->finger].degree, axis_info[ilits->finger].width_major, axis_info[ilits->finger].width_minor);
 				ilits->finger++;
 			}
-			palmflag = ((buf[index + P5_X_CUSTOMER_LENGTH + 2] & 0x08) >> 3);
+			palmflag = ((buf[index + P5_X_CUSTOMER_AXIS_LENGTH + 2] & 0x08) >> 3);
 			ILI_DBG("palmflag = %d\n", palmflag);
 
 			for (i = 0; i < others; i++) {
-				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_LENGTH + i]);
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_AXIS_LENGTH + i]);
 			}
 		} else if (ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
 			index = P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION - others - P5_X_INFO_CHECKSUM_LENGTH;
@@ -1108,14 +1383,14 @@ static void ilitek_tddi_touch_customer_data_parsing(u8 *buf)
 				ILI_DBG("finger = %d, degree = %d, width_major = %d, width_minor = %d\n", ilits->finger, axis_info[ilits->finger].degree, axis_info[ilits->finger].width_major, axis_info[ilits->finger].width_minor);
 				ilits->finger++;
 			}
-			palmflag = ((buf[index + P5_X_CUSTOMER_LENGTH + 2] & 0x08) >> 3);
+			palmflag = ((buf[index + P5_X_CUSTOMER_AXIS_LENGTH + 2] & 0x08) >> 3);
 			ILI_DBG("palmflag = %d\n", palmflag);
 
 			for (i = 0; i < others; i++) {
-				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_LENGTH + i]);
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_AXIS_LENGTH + i]);
 			}
 		}
-	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ON && ilits->tp_data_format == DATA_FORMAT_DEBUG) {
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->tp_data_format == DATA_FORMAT_DEBUG) {
 		if (ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
 			index = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH + (2 * ilits->xch_num * ilits->ych_num) + (ilits->stx * 2) + (ilits->srx * 2) + (2 * 2);
 			for (i = 0; i < MAX_TOUCH_NUM; i++) {
@@ -1128,11 +1403,11 @@ static void ilitek_tddi_touch_customer_data_parsing(u8 *buf)
 				ILI_DBG("finger = %d, degree = %d, width_major = %d, width_minor = %d\n", ilits->finger, axis_info[ilits->finger].degree, axis_info[ilits->finger].width_major, axis_info[ilits->finger].width_minor);
 				ilits->finger++;
 			}
-			palmflag = ((buf[index + P5_X_CUSTOMER_LENGTH + 2] & 0x08) >> 3);
+			palmflag = ((buf[index + P5_X_CUSTOMER_AXIS_LENGTH + 2] & 0x08) >> 3);
 			ILI_DBG("palmflag = %d\n", palmflag);
 
 			for (i = 0; i < others; i++) {
-				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_LENGTH + i]);
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_AXIS_LENGTH + i]);
 			}
 		} else if (ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
 			index = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH + (2 * ilits->xch_num * ilits->ych_num) + (ilits->stx * 2) + (ilits->srx * 2) + (2 * 2);
@@ -1147,15 +1422,90 @@ static void ilitek_tddi_touch_customer_data_parsing(u8 *buf)
 				ILI_DBG("finger = %d, degree = %d, width_major = %d, width_minor = %d\n", ilits->finger, axis_info[ilits->finger].degree, axis_info[ilits->finger].width_major, axis_info[ilits->finger].width_minor);
 				ilits->finger++;
 			}
-			palmflag = ((buf[index + P5_X_CUSTOMER_LENGTH + 2] & 0x08) >> 3);
+			palmflag = ((buf[index + P5_X_CUSTOMER_AXIS_LENGTH + 2] & 0x08) >> 3);
 			ILI_DBG("palmflag = %d\n", palmflag);
 
 			for (i = 0; i < others; i++) {
-				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_LENGTH + i]);
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_AXIS_LENGTH + i]);
+			}
+		}
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->tp_data_format == DATA_FORMAT_DEMO) {
+		if (ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+			index = P5_X_5B_LOW_RESOLUTION_LENGTH - others - P5_X_INFO_CHECKSUM_LENGTH;
+
+			if (((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]) != 0xFFFFFFFF &&
+				((buf[4 + index] << 8) | buf[5 + index]) != 0xFFFF &&
+				((buf[6 + index] << 8) | buf[7 + index]) != 0xFFFF &&
+				((buf[8 + index] << 8) | buf[9 + index]) != 0xFFFF ) {
+
+				als_info.illumination = ((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]);
+				als_info.XR = (buf[4 + index] << 8) | buf[5 + index];
+				als_info.XG = (buf[6 + index] << 8) | buf[7 + index];
+				als_info.XB = (buf[8 + index] << 8) | buf[9 + index];
+				ILI_DBG("illumination = %d.%d, XR = %d, XG = %d, XB = %d\n", als_info.illumination / 10, als_info.illumination % 10, als_info.XR, als_info.XG, als_info.XB);
+			}
+
+			for (i = 0; i < others; i++) {
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_ALS_LENGTH + i]);
+			}
+		} else if (ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+			index = P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION - others - P5_X_INFO_CHECKSUM_LENGTH;
+			
+			if (((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]) != 0xFFFFFFFF &&
+				((buf[4 + index] << 8) | buf[5 + index]) != 0xFFFF &&
+				((buf[6 + index] << 8) | buf[7 + index]) != 0xFFFF &&
+				((buf[8 + index] << 8) | buf[9 + index]) != 0xFFFF ) {
+
+				als_info.illumination = ((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]);
+				als_info.XR = (buf[4 + index] << 8) | buf[5 + index];
+				als_info.XG = (buf[6 + index] << 8) | buf[7 + index];
+				als_info.XB = (buf[8 + index] << 8) | buf[9 + index];
+				ILI_DBG("illumination = %d.%d, XR = %d, XG = %d, XB = %d\n", als_info.illumination / 10, als_info.illumination % 10, als_info.XR, als_info.XG, als_info.XB);
+			}
+
+			for (i = 0; i < others; i++) {
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_ALS_LENGTH + i]);
+			}
+		}
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->tp_data_format == DATA_FORMAT_DEBUG) {
+		if (ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+			index = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH + (2 * ilits->xch_num * ilits->ych_num) + (ilits->stx * 2) + (ilits->srx * 2) + (2 * 2);
+			
+			if (((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]) != 0xFFFFFFFF &&
+				((buf[4 + index] << 8) | buf[5 + index]) != 0xFFFF &&
+				((buf[6 + index] << 8) | buf[7 + index]) != 0xFFFF &&
+				((buf[8 + index] << 8) | buf[9 + index]) != 0xFFFF ) {
+
+				als_info.illumination = ((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]);
+				als_info.XR = (buf[4 + index] << 8) | buf[5 + index];
+				als_info.XG = (buf[6 + index] << 8) | buf[7 + index];
+				als_info.XB = (buf[8 + index] << 8) | buf[9 + index];
+				ILI_DBG("illumination = %d.%d, XR = %d, XG = %d, XB = %d\n", als_info.illumination / 10, als_info.illumination % 10, als_info.XR, als_info.XG, als_info.XB);
+			}
+
+			for (i = 0; i < others; i++) {
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_ALS_LENGTH + i]);
+			}
+		} else if (ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+			index = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH + (2 * ilits->xch_num * ilits->ych_num) + (ilits->stx * 2) + (ilits->srx * 2) + (2 * 2);
+			
+			if (((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]) != 0xFFFFFFFF &&
+				((buf[4 + index] << 8) | buf[5 + index]) != 0xFFFF &&
+				((buf[6 + index] << 8) | buf[7 + index]) != 0xFFFF &&
+				((buf[8 + index] << 8) | buf[9 + index]) != 0xFFFF ) {
+
+				als_info.illumination = ((buf[index] << 24) | (buf[1 + index] << 16) | (buf[2 + index] << 8) | buf[3 + index]);
+				als_info.XR = (buf[4 + index] << 8) | buf[5 + index];
+				als_info.XG = (buf[6 + index] << 8) | buf[7 + index];
+				als_info.XB = (buf[8 + index] << 8) | buf[9 + index];
+				ILI_DBG("illumination = %d.%d, XR = %d, XG = %d, XB = %d\n", als_info.illumination / 10, als_info.illumination % 10, als_info.XR, als_info.XG, als_info.XB);
+			}
+
+			for (i = 0; i < others; i++) {
+				ILI_DBG("Other Information byte[%d]:%02x\n", i, buf[index + P5_X_CUSTOMER_ALS_LENGTH + i]);
 			}
 		}
 	}
-
 }
 
 void ili_touch_press(u16 x, u16 y, u16 pressure, u16 id)
@@ -1190,6 +1540,8 @@ void ili_touch_release(u16 x, u16 y, u16 id)
 	if (MT_B_TYPE) {
 		input_mt_slot(ilits->input, id);
 		input_mt_report_slot_state(ilits->input, MT_TOOL_FINGER, false);
+		if (MT_PRESSURE)
+			input_report_abs(ilits->input, ABS_MT_PRESSURE, 0);
 	} else {
 		input_report_key(ilits->input, BTN_TOUCH, 0);
 		input_mt_sync(ilits->input);
@@ -1210,64 +1562,6 @@ void ili_touch_release_all_point(void)
 		ili_touch_release(0, 0, 0);
 	}
 	input_sync(ilits->input);
-}
-
-void ili_report_touch_debug_info(u8 *buf) {
-	int rlen = 3;
-	u8 checksum = 0;
-	u8 pack_checksum = 0;
-
-	if (buf == NULL) {
-		ILI_ERR("Argument null\n");
-		return;
-	}
-
-	checksum = ili_calc_packet_checksum(buf, rlen - 1);
-	pack_checksum = buf[rlen-1];
-	if (checksum != pack_checksum) {
-		ILI_ERR("Debug info Checksum Error (0x%X)! Pack = 0x%X \n", checksum, pack_checksum);
-		return;
-	}
-
-	if (ilits->di.nGlove != ((buf[1] >> 7) & 1) ||
-		ilits->di.nHopping != ((buf[1] >> 6) & 1) ||
-		ilits->di.nCharge != ((buf[1] >> 5) & 1) ||
-		ilits->di.nNoiseWarning != ((buf[1] >> 4) & 1) ||
-		ilits->di.nRebase != ((buf[1] >> 3) & 1) ||
-		ilits->di.nBending != ((buf[1] >> 2) & 1) ||
-		ilits->di.nGndUnstable != ((buf[1] >> 1) & 1) ||
-		ilits->di.nPalm != ((buf[1] >> 0) & 1) )
-	{
-		ILI_INFO("Data[1]-[Byte0] = %#x Binary = %d %d %d %d  %d %d %d %d \n",
-			buf[1],
-			(buf[1] >> 7) & 1,
-			(buf[1] >> 6) & 1,
-			(buf[1] >> 5) & 1,
-			(buf[1] >> 4) & 1,
-			(buf[1] >> 3) & 1,
-			(buf[1] >> 2) & 1,
-			(buf[1] >> 1) & 1,
-			(buf[1] >> 0) & 1);//12 = 0001 0010
-	}
-
-	ilits->di.nGlove = (buf[1] >> 7) & 1;
-	ilits->di.nHopping = (buf[1] >> 6) & 1;
-	ilits->di.nCharge = (buf[1] >> 5) & 1;
-	ilits->di.nNoiseWarning = (buf[1] >> 4) & 1;
-	ilits->di.nRebase = (buf[1] >> 3) & 1;
-	ilits->di.nBending = (buf[1] >> 2) & 1;
-	ilits->di.nGndUnstable = (buf[1] >> 1) & 1;
-	ilits->di.nPalm = (buf[1] >> 0) & 1;
-
-	ILI_DBG("Byte[0]:\n");
-	ILI_DBG(" Glove = %#x\n", ilits->di.nGlove);
-	ILI_DBG(" Hopping = %#x\n", ilits->di.nHopping);
-	ILI_DBG(" Charge = %#x\n", ilits->di.nCharge);
-	ILI_DBG(" NoiseWarning = %#x\n", ilits->di.nNoiseWarning);
-	ILI_DBG(" Rebase = %#x\n", ilits->di.nRebase);
-	ILI_DBG(" Bending = %#x\n", ilits->di.nBending);
-	ILI_DBG(" GndUnstable = %#x\n", ilits->di.nGndUnstable);
-	ILI_DBG(" Palm = %#x\n", ilits->di.nPalm);
 }
 
 static struct ilitek_touch_info touch_info[MAX_TOUCH_NUM + MAX_PEN_NUM];
@@ -1381,8 +1675,6 @@ void ili_report_ap_mode(u8 *buf, int len)
 			}
 			input_sync(ilits->input);
 			ilits->last_touch = 0;
-			ilits->last_event_time = ktime_get_boottime();
-			ILI_DBG("last touch, save last_event_time\n");
 		}
 	}
 	ilitek_tddi_touch_customer_data_parsing(buf);
@@ -1431,6 +1723,206 @@ void ili_pen_release(void)
 #endif
 }
 
+void ili_report_separating_finger_pen_ap_mode(u8 *buf, int len)
+{
+	int i = 0, pen_id_index = 0, FigType = 0;
+	u32 xop = 0, yop = 0, PenStartIdx = P5_X_INFO_HEADER_LENGTH + 1;
+
+	memset(touch_info, 0x0, sizeof(touch_info));
+
+	ilits->finger = 0;
+	ilits->pen = 0;
+
+	if ((buf[len - P5_X_INFO_CHECKSUM_LENGTH - 2] & BIT(1)) != ONLY_REPORT_HAND) {
+		ILI_DBG("Pen Switch = 0x%X\n", buf[PenStartIdx]);
+		if ((buf[PenStartIdx] & TIPSWITCH_HOVER_BIT) == RELEASE_PEN) {
+			ilits->pen_info.active = false;
+		} else {
+			ilits->pen_info.active = true;
+		}
+	} else {
+		ilits->pen_info.active = false;
+	}
+	ILI_DBG("Pen is active : %s\n", ilits->pen_info.active ? "True" : "False");
+
+	if(buf[0] == P5_X_DEMO_FINGER_PACKET_ID) {
+		FigType = buf[3] & 0x7;
+		for (i = 0; i < MAX_TOUCH_NUM; i++) {
+			if (FigType == 3) {
+				if ((buf[(6 * i) + 1 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF) && (buf[(6 * i) + 2 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF) &&
+					(buf[(6 * i) + 3 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF) && (buf[(6 * i) + 4 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF)) {
+					if (MT_B_TYPE)
+						ilits->curt_touch[i] = 0;
+					continue;
+				}
+				xop = ((buf[(6 * i) + 1 + P5_X_DEMO_MODE_PACKET_INFO_LEN] << 8) | (buf[(6 * i) + 2 + P5_X_DEMO_MODE_PACKET_INFO_LEN]));
+				yop = ((buf[(6 * i) + 3 + P5_X_DEMO_MODE_PACKET_INFO_LEN] << 8) | (buf[(6 * i) + 4 + P5_X_DEMO_MODE_PACKET_INFO_LEN]));
+			} else if (FigType == 5) {
+				if ((buf[(8 * i) + 1 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF) && (buf[(8 * i) + 2 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF) &&
+					(buf[(8 * i) + 3 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF) && (buf[(8 * i) + 4 + P5_X_DEMO_MODE_PACKET_INFO_LEN] == 0xFF)) {
+					if (MT_B_TYPE)
+						ilits->curt_touch[i] = 0;
+					continue;
+				}
+				xop = ((buf[(8 * i) + 1 + P5_X_DEMO_MODE_PACKET_INFO_LEN] << 8) | (buf[(8 * i) + 2 + P5_X_DEMO_MODE_PACKET_INFO_LEN]));
+				yop = ((buf[(8 * i) + 3 + P5_X_DEMO_MODE_PACKET_INFO_LEN] << 8) | (buf[(8 * i) + 4 + P5_X_DEMO_MODE_PACKET_INFO_LEN]));
+			} else {
+				continue;
+			}
+
+			if (ilits->trans_xy) {
+				touch_info[ilits->finger].x = xop;
+				touch_info[ilits->finger].y = yop;
+			} else {
+				/*POSITION_HIGH_RESOLUTION*/
+				touch_info[ilits->finger].x = xop * ilits->panel_wid / ilits->max_x;
+				touch_info[ilits->finger].y = yop * ilits->panel_hei / ilits->max_y;
+			}
+			touch_info[ilits->finger].id = i;
+
+			if (MT_PRESSURE) {
+				if (FigType == 3) {
+				touch_info[ilits->finger].pressure = buf[(6 * i) + 5 + P5_X_DEMO_MODE_PACKET_INFO_LEN];
+				} else if (FigType == 5) {
+					touch_info[ilits->finger].pressure = buf[(8 * i) + 5 + P5_X_DEMO_MODE_PACKET_INFO_LEN];
+				}
+			} else {
+				touch_info[ilits->finger].pressure = 1;
+			}
+
+			ilits->finger++;
+			if (MT_B_TYPE)
+				ilits->curt_touch[i] = 1;
+
+			ILI_DBG("original x = %d, y = %d\n", xop, yop);
+		}
+	} else {
+		if (ilits->pen_info.active) {
+			xop = ((buf[PenStartIdx + 2] << 8) | (buf[PenStartIdx + 3]));
+			yop = ((buf[PenStartIdx + 4] << 8) | (buf[PenStartIdx + 5]));
+
+			ilits->pen_info.TipSwitch = buf[PenStartIdx] & BIT(0);
+			ilits->pen_info.BarelSwitch = (buf[PenStartIdx] & BIT(1)) >> 1;
+			ilits->pen_info.Eraser = (buf[PenStartIdx] & BIT(2)) >> 2;
+			ilits->pen_info.InRange = (buf[PenStartIdx] & BIT(4)) >> 4;
+
+			if ( buf[PenStartIdx + TOUCH_TILT_OFFSET] & NEGITIVE_FLAG ) {
+				/* Transfer Tilt to Negitive */
+				ilits->pen_info.tilt_x = (buf[PenStartIdx + TOUCH_TILT_OFFSET] << 8) | buf[PenStartIdx + TOUCH_TILT_OFFSET + 1] | 0xFFFF0000 ;
+			} else {
+				ilits->pen_info.tilt_x = (buf[PenStartIdx + TOUCH_TILT_OFFSET] << 8) | buf[PenStartIdx + TOUCH_TILT_OFFSET + 1];
+			}
+
+			if ( buf[PenStartIdx + TOUCH_TILT_OFFSET + 2] & NEGITIVE_FLAG ) {
+				/* Transfer Tilt to Negitive */
+				ilits->pen_info.tilt_y = (buf[PenStartIdx + TOUCH_TILT_OFFSET + 2] << 8) | buf[PenStartIdx + TOUCH_TILT_OFFSET + 3] | 0xFFFFFF00;
+			} else {
+				ilits->pen_info.tilt_y = (buf[PenStartIdx + TOUCH_TILT_OFFSET + 2] << 8) | buf[PenStartIdx + TOUCH_TILT_OFFSET + 3];
+			}
+
+			/* Pen ID */
+			for (pen_id_index = 0; pen_id_index < P5_X_PEN_ID_LEN; pen_id_index++) {
+				ilits->pen_info.pen_id[pen_id_index] = buf[PenStartIdx + PEN_ID_OFFSET + 2 + pen_id_index];
+			}
+
+			if (ilits->trans_xy) {
+				touch_info[PEN_INDEX].x = xop;
+				touch_info[PEN_INDEX].y = yop;
+			} else {
+				/*POSITION_HIGH_RESOLUTION*/
+				touch_info[PEN_INDEX].x = xop * ilits->panel_wid / ilits->max_x;
+				touch_info[PEN_INDEX].y = yop * ilits->panel_hei / ilits->max_y;
+			}
+			touch_info[PEN_INDEX].id = i;
+			touch_info[PEN_INDEX].pressure = ( buf[PenStartIdx + TOUCH_PRESS_OFFSET + 2] << 8 ) + buf[PenStartIdx + TOUCH_PRESS_OFFSET + 3];
+			
+			ilits->pen++;
+			ilits->curt_touch[PEN_INDEX] = 1;
+			ilits->prev_touch[PEN_INDEX] = 1;
+		} else {
+			ilits->curt_touch[PEN_INDEX] = 0;
+			ILI_DBG("Report Switch is Only Report Hand\n");
+		}
+	}
+
+#ifdef ROI
+	ili_read_knuckle_roi_data();
+#endif
+	ILI_DBG("figner number = %d, LastTouch = %d\n", ilits->finger, ilits->last_touch);
+
+	if (ilits->pen) {
+		if (ilits->pen_info.finger_touch) {
+			ilits->pen_info.finger_touch = false;
+			ili_touch_release_all_point();
+
+			if (MT_PRESSURE)
+				input_report_abs(ilits->input, ABS_MT_PRESSURE, 0);
+		}
+		/* Pen Down */
+		ili_pen_down(touch_info[PEN_INDEX].x, touch_info[PEN_INDEX].y, touch_info[PEN_INDEX].pressure);
+	} else {
+		/* Pen Up */
+		if (ilits->curt_touch[PEN_INDEX] == 0 && ilits->prev_touch[PEN_INDEX] == 1) {
+			ili_pen_release();
+		}
+		ilits->prev_touch[PEN_INDEX] = ilits->curt_touch[PEN_INDEX];
+	}
+
+	if (ilits->pen == 0) {
+		if (ilits->finger) {
+			if (MT_B_TYPE) {
+				/* Finger Touch */
+				for (i = 0; i < ilits->finger; i++) {
+					if (touch_info[i].id < MAX_TOUCH_NUM) {
+						ilits->pen_info.finger_touch = true;
+						input_report_key(ilits->input, BTN_TOUCH, 1);
+						ili_touch_press(touch_info[i].x, touch_info[i].y, touch_info[i].pressure, touch_info[i].id);
+						input_report_key(ilits->input, BTN_TOOL_FINGER, 1);
+					}
+				}
+				/* Finger Release */
+				for (i = 0; i < MAX_TOUCH_NUM; i++) {
+					if (ilits->curt_touch[i] == 0 && ilits->prev_touch[i] == 1) {
+						ili_touch_release(0, 0, i);
+					}
+					ilits->prev_touch[i] = ilits->curt_touch[i];
+				}
+			} else {
+				for (i = 0; i < ilits->finger; i++) {
+					if (touch_info[i].id < MAX_TOUCH_NUM) {
+						ili_touch_press(touch_info[i].x, touch_info[i].y, touch_info[i].pressure, touch_info[i].id);
+					}
+				}
+			}
+			input_sync(ilits->input);
+			ilits->last_touch = ilits->finger;
+		} else {
+			if (ilits->last_touch) {
+				if (MT_B_TYPE) {
+					for (i = 0; i < MAX_TOUCH_NUM; i++) {
+						if (ilits->curt_touch[i] == 0 && ilits->prev_touch[i] == 1)
+							ili_touch_release(0, 0, i);
+						ilits->prev_touch[i] = ilits->curt_touch[i];
+					}
+
+					if (MT_PRESSURE)
+						input_report_abs(ilits->input, ABS_MT_PRESSURE, 0);
+
+					input_report_key(ilits->input, BTN_TOUCH, 0);
+					input_report_key(ilits->input, BTN_TOOL_FINGER, 0);
+				} else {
+					ili_touch_release(0, 0, 0);
+				}
+				input_sync(ilits->input);
+				ilits->last_touch = 0;
+				ilits->pen_info.finger_touch = false;
+			}
+		}
+	}
+
+	ilitek_tddi_touch_send_debug_data(buf, len);
+}
+
 void ili_pen_demo_mode_report_point(u8 *buf, int len)
 {
 	int i = 0, pen_id_index = 0;
@@ -1443,10 +1935,14 @@ void ili_pen_demo_mode_report_point(u8 *buf, int len)
 
 	if (ilits->rib.nCustomerType == ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
 		PenStartIdx = P5_X_DEMO_LOW_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH;
-	} else if (ilits->rib.nCustomerType != ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
-		PenStartIdx = P5_X_DEMO_LOW_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH + P5_X_CUSTOMER_LENGTH;
-	} else if (ilits->rib.nCustomerType != ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
-		PenStartIdx = P5_X_DEMO_HIGH_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH + P5_X_CUSTOMER_LENGTH;		
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+		PenStartIdx = P5_X_DEMO_LOW_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH + P5_X_CUSTOMER_AXIS_LENGTH;
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+		PenStartIdx = P5_X_DEMO_HIGH_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH + P5_X_CUSTOMER_AXIS_LENGTH;		
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+		PenStartIdx = P5_X_DEMO_LOW_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH + P5_X_CUSTOMER_ALS_LENGTH;
+	} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+		PenStartIdx = P5_X_DEMO_HIGH_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH + P5_X_CUSTOMER_ALS_LENGTH;		
 	} else if (ilits->rib.nCustomerType == ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
 		PenStartIdx = P5_X_DEMO_HIGH_RESOLUTION_FINGER_DATA_LENGTH + P5_X_P_SENSOR_KEY_LENGTH;
 	}
@@ -1682,10 +2178,14 @@ void ili_pen_debug_mode_report_point(u8 *buf, int len, u8 offset)
 	for (i = 0; i < ilits->touch_num; i++) {
 		if (ilits->rib.nCustomerType == ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
 			PenStartIdx = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len;
-		} else if (ilits->rib.nCustomerType != ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
-			PenStartIdx = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len + P5_X_CUSTOMER_LENGTH;
-		} else if (ilits->rib.nCustomerType != ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
-			PenStartIdx = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len + P5_X_CUSTOMER_LENGTH;					
+		} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+			PenStartIdx = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len + P5_X_CUSTOMER_AXIS_LENGTH;
+		} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_AXIS && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+			PenStartIdx = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len + P5_X_CUSTOMER_AXIS_LENGTH;					
+		} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+			PenStartIdx = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len + P5_X_CUSTOMER_ALS_LENGTH;
+		} else if (ilits->rib.nCustomerType == POSITION_CUSTOMER_TYPE_ALS && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+			PenStartIdx = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len + P5_X_CUSTOMER_ALS_LENGTH;					
 		} else if (ilits->rib.nCustomerType == ilits->customertype_off && ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
 			PenStartIdx = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH + ilits->cdc_data_len;
 		}
@@ -1695,7 +2195,7 @@ void ili_pen_debug_mode_report_point(u8 *buf, int len, u8 offset)
 			|| ilits->tp_data_format == DATA_FORMAT_DEBUG_LITE_AREA) {
 			/* PenStartIdx = P5_X_DEBUG_LITE_LENGTH - Pendata - other len - checksum */
 			PenStartIdx = 284;
-		} else if (ilits->tp_data_format == DATA_FORMAT_DEBUG_LITE_PEN) {
+		} else if (ilits->tp_data_format == DATA_FORMAT_DEBUG_LITE_PEN || ilits->tp_data_format == DATA_FORMAT_DEBUG_LITE_PEN_AREA) {
 			/* PenStartIdx = P5_X_DEBUG_LITE_PEN_LENGTH - Pendata - PenCDCData - other len - checksum */
 			PenStartIdx = 39;
 			/* debug lite pen only support pen and 1 finger */
@@ -1906,7 +2406,7 @@ void ili_pen_debug_mode_report_point(u8 *buf, int len, u8 offset)
 	}
 }
 
-void ili_debug_mode_report_point(u8 *buf, int len)
+static void ili_debug_mode_report_point(u8 *buf, int len)
 {
 	int i = 0;
 	u32 xop = 0, yop = 0;
@@ -2015,7 +2515,6 @@ void ili_report_debug_mode(u8 *buf, int len)
 	ilitek_tddi_touch_customer_data_parsing(buf);
 
 	ilitek_tddi_touch_send_debug_data(buf, len);
-	ili_get_frame_log_capture(buf, len);
 }
 
 void ili_report_pen_debug_mode(u8 *buf, int len)
@@ -2031,7 +2530,6 @@ void ili_report_pen_debug_mode(u8 *buf, int len)
 	}
 	
 	ilitek_tddi_touch_send_debug_data(buf, len);
-	ili_get_frame_log_capture(buf, len);
 }
 
 void ili_report_debug_lite_mode(u8 *buf, int len)
@@ -2138,9 +2636,9 @@ void ili_report_gesture_mode(u8 *buf, int len)
 	switch (gc->code) {
 	case GESTURE_SINGLECLICK:
 		ILI_INFO("Single Click key event\n");
-		input_report_key(input, KEY_GESTURE_TAP1, 1);
+		input_report_key(input, KEY_GESTURE_POWER, 1);
 		input_sync(input);
-		input_report_key(input, KEY_GESTURE_TAP1, 0);
+		input_report_key(input, KEY_GESTURE_POWER, 0);
 		input_sync(input);
 		gc->type  = GESTURE_SINGLECLICK;
 		gc->clockwise = 1;
@@ -2149,9 +2647,9 @@ void ili_report_gesture_mode(u8 *buf, int len)
 		break;
 	case GESTURE_DOUBLECLICK:
 		ILI_INFO("Double Click key event\n");
-		input_report_key(input, KEY_GESTURE_TAP2, 1);
+		input_report_key(input, KEY_GESTURE_POWER, 1);
 		input_sync(input);
-		input_report_key(input, KEY_GESTURE_TAP2, 0);
+		input_report_key(input, KEY_GESTURE_POWER, 0);
 		input_sync(input);
 		gc->type  = GESTURE_DOUBLECLICK;
 		gc->clockwise = 1;

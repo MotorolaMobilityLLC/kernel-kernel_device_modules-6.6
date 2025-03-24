@@ -46,22 +46,24 @@ struct ilitek_ic_func_ctrl func_ctrl[FUNC_CTRL_NUM] = {
 	[5] = {"proximity", {0x1, 0x10, 0x0}, 3, 0x0, 0, 0xFF},
 	[6] = {"plug", {0x1, 0x11, 0x0}, 3, 0x1, 0, 0xFF},
 	[7] = {"edge_palm", {0x1, 0x12, 0x0}, 3, 0x1, 0, 0xFF},
-	[8] = {"lock_point", {0x1, 0x13, 0x0}, 3, 0x0, 0, 0xFF},
-	[9] = {"active", {0x1, 0x14, 0x0}, 3, 0x0, 2, 0xFF},
-	[10] = {"idle", {0x1, 0x19, 0x0}, 3, 0x1, 0, 0xFF},
-	[11] = {"gesture_demo_en", {0x1, 0x16, 0x0}, 3, 0x0, 0, 0xFF},
-	[12] = {"tp_recore", {0x1, 0x18, 0x0}, 3, 0x0, 2, 0xFF},
-	[13] = {"knock_en", {0x1, 0xA, 0x8, 0x03, 0x0, 0x0}, 6, 0xFF, 0, 0xFF},
-	[14] = {"int_trigger", {0x1, 0x1B, 0x0}, 3, 0x0, 2, 0xFF},
-	[15] = {"ear_phone", {0x1, 0x17, 0x0}, 3, 0x0, 0, 0xFF},
-	[16] = {"knuckle", {0x1, 0xF, 0x0}, 3, 0x0, 0, 0xFF},
+	[8] = {"lock_point", {0x1, 0x13, 0x0}, 3, 0x1, 0, 0xFF},
+	[9] = {"game_mode", {0x1, 0x13, 0x0}, 3, 0x1, 0, 0xFF},	
+	[10] = {"active", {0x1, 0x14, 0x0}, 3, 0x0, 2, 0xFF},
+	[11] = {"idle", {0x1, 0x19, 0x0}, 3, 0x1, 0, 0xFF},
+	[12] = {"gesture_demo_en", {0x1, 0x16, 0x0}, 3, 0x0, 0, 0xFF},
+	[13] = {"tp_recore", {0x1, 0x18, 0x0}, 3, 0x0, 2, 0xFF},
+	[14] = {"knock_en", {0x1, 0xA, 0x8, 0x03, 0x0, 0x0}, 6, 0xFF, 0, 0xFF},
+	[15] = {"int_trigger", {0x1, 0x1B, 0x0}, 3, 0x0, 2, 0xFF},
+	[16] = {"ear_phone", {0x1, 0x17, 0x0}, 3, 0x0, 0, 0xFF},
+	[17] = {"knuckle", {0x1, 0xF, 0x0}, 3, 0x0, 0, 0xFF},
+	[18] = {"nfc", {0x1, 0x3, 0x0}, 3, 0x0, 0, 0xFF},
 };
 
-static int ili_check_polling_bist(u8 GroupNumIdx, u32 SramRsultStatus)
+static int ili_check_polling_bist(u8 GroupNumIdx, u32* SramRsultStatus, u8 len, u32 mask)
 {
 	u32 Bist_Sram_Fail = 0xFFFFFFFF;
 	int CheckCount = 10, ret = 0;
-	u32 bist_done = 0, bist_fail = 0, bist_fail_bus = 0;
+	u32 i, bist_done = 0, bist_fail = 0;
 
 	ili_ice_mode_write(0x46000, 0, 4);
 
@@ -69,22 +71,11 @@ static int ili_check_polling_bist(u8 GroupNumIdx, u32 SramRsultStatus)
 	ili_ice_mode_read(0x04600D, &bist_fail, 1);
 
 	/* Check Clear MBist Status */
-	if (ilits->sram_para.check_failbus == ENABLE) {
-		ili_ice_mode_read(0x046010, &bist_fail_bus, sizeof(bist_fail_bus));
-
-		if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01) || (bist_fail_bus != 0xFFFFFFFF)) {
-			ILI_ERR("Clear MBist Fail\n");
-			ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X, bist_fail_bus = 0x%X\n", bist_done, bist_fail, bist_fail_bus);
-			ret = -1;
-			goto out;
-		}
-	} else {
-		if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01)) {
-			ILI_ERR("Clear MBist Fail\n");
-			ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X\n", bist_done, bist_fail);
-			ret = -1;
-			goto out;
-		}
+	if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01)) {
+		ILI_ERR("Clear MBist Fail\n");
+		ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X\n", bist_done, bist_fail);
+		ret = -1;
+		goto out;
 	}
 
 	ili_ice_mode_write(0x046000, 0x00000001, 4);
@@ -107,33 +98,59 @@ static int ili_check_polling_bist(u8 GroupNumIdx, u32 SramRsultStatus)
 	}
 
 	ili_ice_mode_read(0x04600D, &bist_fail, 1);
-
 	if(ilits->sram_para.sram_group_en == ENABLE) {
-		ili_ice_mode_read(ilits->sram_para.read_addr, &Bist_Sram_Fail, 4);
+		if (SramRsultStatus != NULL) {
+			if (len < SRAM_TEST_SETTING_LEN) {
+				for (i = 0; i < len; i++) {
+					ILI_DBG("status read_addr[%d] : 0x%X , Read Sram Partial Area En : 0x%X\n", i, ilits->sram_para.read_addr[i], ilits->sram_para.SramResult[GroupNumIdx][i]);
 
-		if ((Bist_Sram_Fail & SramRsultStatus) > 0) {
-			ILI_ERR("Check Bist Fail Flag Fail!\n");
-			ILI_ERR("Bist Sram Fail Status = 0x%X, Sram Rsult Status = 0x%X\n", Bist_Sram_Fail, SramRsultStatus);
+					if (ilits->cascade_info_block.nNum != 0) {
+						ili_ice_mode_read_by_mode(ilits->sram_para.read_addr[i], &Bist_Sram_Fail, 4, MASTER);
+						if ((Bist_Sram_Fail & SramRsultStatus[i] & mask) > 0) {
+							ILI_ERR("Check Master Bist Fail Flag , Addr[%d] = 0x%X : Fail!\n", i, ilits->sram_para.read_addr[i]);
+							ILI_ERR("Bist Sram Fail Status = 0x%X, Sram Rsult Status = 0x%X, mask = 0x%X\n", Bist_Sram_Fail, SramRsultStatus[i], mask);
+							ILI_ERR("Check Bist_Fail_Flag Fail!!,FailValue= = 0x%X\n", Bist_Sram_Fail & SramRsultStatus[i] & mask);
+							ret = -1;
+						}
+
+						ili_ice_mode_read_by_mode(ilits->sram_para.read_addr[i], &Bist_Sram_Fail, 4, SLAVE);
+						if ((Bist_Sram_Fail & SramRsultStatus[i] & mask) > 0) {
+							ILI_ERR("Check Slave Bist Fail Flag , Addr[%d] = 0x%X : Fail!\n", i, ilits->sram_para.read_addr[i]);
+							ILI_ERR("Bist Sram Fail Status = 0x%X, Sram Rsult Status = 0x%X, mask = 0x%X\n", Bist_Sram_Fail, SramRsultStatus[i], mask);
+							ILI_ERR("Check Bist_Fail_Flag Fail!!,FailValue= = 0x%X\n", Bist_Sram_Fail & SramRsultStatus[i] & mask);
+							ret = -1;
+						}
+					}
+					else {
+						ili_ice_mode_read(ilits->sram_para.read_addr[i], &Bist_Sram_Fail, 4);
+						ILI_DBG("Bist_Sram_Fail : 0x%X\n", Bist_Sram_Fail);
+						if ((Bist_Sram_Fail & SramRsultStatus[i] & mask) > 0) {
+							ILI_ERR("Check Bist Fail Flag , Addr[%d] = 0x%X : Fail!\n", i, ilits->sram_para.read_addr[i]);
+							ILI_ERR("Bist Sram Fail Status = 0x%X, Sram Rsult Status = 0x%X, mask = 0x%X\n", Bist_Sram_Fail, SramRsultStatus[i], mask);
+							ILI_ERR("Check Bist_Fail_Flag Fail!!,FailValue= = 0x%X\n", Bist_Sram_Fail & SramRsultStatus[i] & mask);
+							ret = -1;
+						}
+					}
+					ILI_DBG("ret : %d\n", ret);
+				}
+			} else {
+				ILI_ERR("read_setting_num is out of range!\n");
+				ret = -1;
+			}			
+		} else {
+			ILI_ERR("Invalid, SramRsultStatus is NULL!\n");
 			ret = -1;
+		}
+		
+		if (ret == -1) {
 			goto out;
 		}
 	} else {
-		if (ilits->sram_para.check_failbus == ENABLE) {
-			ili_ice_mode_read(0x046010, &bist_fail_bus, sizeof(bist_fail_bus));
-
-			if (((bist_fail & BIT(0)) != 0x00) || (bist_fail_bus != 0x00000000)) {
-				ILI_ERR("Check Bist Fail Flag Fail\n");
-				ILI_DBG("bist_fail = %d, bist_fail_bus = %d\n", bist_fail, bist_fail_bus);
-				ret = -1;
-				goto out;
-			}
-		} else {
-			if ((bist_fail & BIT(0)) != 0x00) {
-				ILI_ERR("Check Bist Fail Flag Fail\n");
-				ILI_DBG("bist_fail = %d\n", bist_fail);
-				ret = -1;
-				goto out;
-			}
+		if ((bist_fail & BIT(0)) != 0x00) {
+			ILI_ERR("Check Bist Fail Flag Fail\n");
+			ILI_DBG("bist_fail = %d\n", bist_fail);
+			ret = -1;
+			goto out;
 		}
 	}
 
@@ -168,17 +185,17 @@ static void ili_sram_test(u32 MaxAddr, u32 MinAddr)
 static int ili_sram_by_partial_area_test(void)
 {
 	int ret = 0;
-	u8 nSramNumIdx;
+	u8 i, nSramNumIdx;
 
 	for(nSramNumIdx = 0; nSramNumIdx < ilits->sram_para.group_num; nSramNumIdx++) {
-		ILI_DBG("Sram Partial Area : %s\n", ilits->sram_para.strSramPartialArea[nSramNumIdx]);
-
-		ili_ice_mode_write_by_mode(ilits->sram_para.write_addr, ilits->sram_para.SramPartialAreaTest_en[nSramNumIdx], 4, BOTH);
-		ILI_DBG("Write Sram Partial Area En : 0x%X\n", ilits->sram_para.SramPartialAreaTest_en[nSramNumIdx]);
-
+		ILI_DBG("Group No : %d , Sram Partial Area : %s\n", nSramNumIdx, ilits->sram_para.strSramPartialArea[nSramNumIdx]);
+		for(i = 0; i < ilits->sram_para.write_setting_num; i++) {
+			ili_ice_mode_write_by_mode(ilits->sram_para.write_addr[i], ilits->sram_para.SramPartialAreaTest_en[nSramNumIdx][i], ilits->sram_para.write_addr_len[i], BOTH);
+			ILI_DBG("write_addr : 0x%X , write_addr_len : %d , Write Sram Partial Area En : 0x%X\n", ilits->sram_para.write_addr[i], ilits->sram_para.write_addr_len[i], ilits->sram_para.SramPartialAreaTest_en[nSramNumIdx][i]);
+		}
 		ili_sram_test(ilits->sram_para.MaxAddr, ilits->sram_para.MinAddr);
 
-		if (ili_check_polling_bist(nSramNumIdx, ilits->sram_para.SramResult[nSramNumIdx]) < 0) {
+		if (ili_check_polling_bist(nSramNumIdx, ilits->sram_para.SramResult[nSramNumIdx], ilits->sram_para.read_setting_num, 0xFFFFFFFF) < 0) {
 			ILI_ERR("Check March_LR Bist Fail during partial area test\n");
 			ret = -1;
 		}
@@ -190,9 +207,8 @@ static int ili_sram_by_partial_area_test(void)
 static int ili_ic_cascade_polling_bist(void)
 {
 	int retry = 10, ret = 0;
-	u32 bist_done = 0, bist_fail = 0, bist_fail_bus = 0;
-	u32 bist_slave_done = 0, bist_slave_fail = 0, bist_slave_fail_bus = 0;
-	u32 pen_bist_fail_bus = 0, pen_bist_slave_fail_bus = 0;
+	u32 bist_done = 0, bist_fail = 0;
+	u32 bist_slave_done = 0, bist_slave_fail = 0;
 
 	ili_ice_mode_write_by_mode(0x046000, 0x000000, 4, BOTH);
 
@@ -206,37 +222,16 @@ static int ili_ic_cascade_polling_bist(void)
 		ili_ice_mode_read(0x04600C, &bist_done, sizeof(bist_done));
 		ili_ice_mode_read(0x04600D, &bist_fail, sizeof(bist_fail));
 
-		if (ilits->sram_para.check_failbus == ENABLE) {
-			ilits->i2c_addr_change = SLAVE;
-			ili_ice_mode_read(0x046010, &bist_slave_fail_bus, sizeof(bist_slave_fail_bus));
-			ili_ice_mode_read(0x046048, &pen_bist_slave_fail_bus, sizeof(pen_bist_slave_fail_bus));
+		if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01) || ((bist_slave_done & BIT(0)) != 0x00)
+			|| ((bist_slave_fail & BIT(0)) != 0x01)) {
 
-			ilits->i2c_addr_change = MASTER;
-			ili_ice_mode_read(0x046010, &bist_fail_bus, sizeof(bist_fail_bus));
-			ili_ice_mode_read(0x046048, &pen_bist_fail_bus, sizeof(pen_bist_fail_bus));
-
-			if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01) || (bist_fail_bus != 0xFFFFFFFF)
-				|| ((bist_slave_done & BIT(0)) != 0x00) || ((bist_slave_fail & BIT(0)) != 0x01)
-				|| (bist_slave_fail_bus != 0xFFFFFFFF)) {
-
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X, bist_fail_bus = 0x%X\n", bist_done, bist_fail, bist_fail_bus);
-				ILI_ERR("bist_slave_done = 0x%X, bist_slave_fail = 0x%X, bist_slave_fail_bus = 0x%X\n", bist_slave_done, bist_slave_fail, bist_slave_fail_bus);
-				ILI_ERR("pen_bist_fail_bus = 0x%X, pen_bist_slave_fail_bus = 0x%X\n", pen_bist_fail_bus, pen_bist_slave_fail_bus);
-				ret = -1;
-				goto out;
-			}
-		} else {
-			if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01) || ((bist_slave_done & BIT(0)) != 0x00)
-				|| ((bist_slave_fail & BIT(0)) != 0x01)) {
-
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X\n", bist_done, bist_fail);
-				ILI_ERR("bist_slave_done = 0x%X, bist_slave_fail = 0x%X\n", bist_slave_done, bist_slave_fail);
-				ret = -1;
-				goto out;
-			}
+			ILI_ERR("SRAM TEST FAIL\n");
+			ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X\n", bist_done, bist_fail);
+			ILI_ERR("bist_slave_done = 0x%X, bist_slave_fail = 0x%X\n", bist_slave_done, bist_slave_fail);
+			ret = -1;
+			goto out;
 		}
+
 
 		ili_ice_mode_write_by_mode(0x046000, 0x00000001, 4, BOTH);
 		ili_ice_mode_write_by_mode(0x046000, 0x00000101, 4, BOTH);
@@ -269,32 +264,11 @@ static int ili_ic_cascade_polling_bist(void)
 		ilits->i2c_addr_change = MASTER;
 		ili_ice_mode_read(0x04600D, &bist_fail, sizeof(bist_fail));
 
-		if (ilits->sram_para.check_failbus == ENABLE) {
-			ilits->i2c_addr_change = SLAVE;
-			ili_ice_mode_read(0x046010, &bist_slave_fail_bus, sizeof(bist_slave_fail_bus));
-			ili_ice_mode_read(0x046048, &pen_bist_slave_fail_bus, sizeof(pen_bist_slave_fail_bus));
-
-			ilits->i2c_addr_change = MASTER;
-			ili_ice_mode_read(0x046010, &bist_fail_bus, sizeof(bist_fail_bus));
-			ili_ice_mode_read(0x046048, &pen_bist_fail_bus, sizeof(pen_bist_fail_bus));
-
-			if (((bist_fail & BIT(0)) != 0x00) || (bist_fail_bus != 0x00000000) || (((bist_slave_fail & BIT(24)) >> 24) != 0x00)
-				|| (bist_slave_fail_bus != 0x00000000)) {
-
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_fail = 0x%X, bist_fail_bus = 0x%X\n", bist_fail, bist_fail_bus);
-				ILI_ERR("bist_slave_fail = 0x%X, bist_slave_fail_bus = 0x%X\n", bist_slave_fail, bist_slave_fail_bus);
-				ILI_ERR("pen_bist_fail_bus = 0x%X, pen_bist_slave_fail_bus = 0x%X\n", pen_bist_fail_bus, pen_bist_slave_fail_bus);
-				ret = -1;
-				goto out;
-			}
-		} else {
-			if (((bist_fail & BIT(0)) != 0x00) || (((bist_slave_fail & BIT(24)) >> 24) != 0x00)) {
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_fail = 0x%X, bist_slave_fail = 0x%X\n", bist_fail, bist_slave_fail);
-				ret = -1;
-				goto out;
-			}
+		if (((bist_fail & BIT(0)) != 0x00) || (((bist_slave_fail & BIT(24)) >> 24) != 0x00)) {
+			ILI_ERR("SRAM TEST FAIL\n");
+			ILI_ERR("bist_fail = 0x%X, bist_slave_fail = 0x%X\n", bist_fail, bist_slave_fail);
+			ret = -1;
+			goto out;
 		}
 
 
@@ -307,37 +281,16 @@ static int ili_ic_cascade_polling_bist(void)
 		ili_ice_mode_read(0x04600D, &bist_fail, sizeof(bist_fail));
 		ili_ice_mode_read(SLAVE_READ_BACK_WORD_REG, &bist_slave_fail, sizeof(bist_slave_fail));
 
-		if (ilits->sram_para.check_failbus == ENABLE) {
-			ili_ice_mode_write(READ_BACK_LOCK_REG, 0x01, 1);
-			ili_ice_mode_read(0x046010, &bist_fail_bus, sizeof(bist_fail_bus));
-			ili_ice_mode_read(SLAVE_READ_BACK_WORD_REG, &bist_slave_fail_bus, sizeof(bist_slave_fail_bus));
+		if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01) || (((bist_slave_done & BIT(24) >> 24)) != 0x00)
+			|| (((bist_slave_fail & BIT(24)) >> 24) != 0x01)) {
 
-			ili_ice_mode_write(READ_BACK_LOCK_REG, 0x01, 1);
-			ili_ice_mode_read(0x046048, &pen_bist_fail_bus, sizeof(pen_bist_fail_bus));
-			ili_ice_mode_read(SLAVE_READ_BACK_WORD_REG, &pen_bist_slave_fail_bus, sizeof(pen_bist_slave_fail_bus));
-
-			if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01) || (bist_fail_bus != 0xFFFFFFFF)
-				|| (((bist_slave_done & BIT(24)) >> 24) != 0x00) || (((bist_slave_fail & BIT(24)) >> 24) != 0x01)
-				|| (bist_slave_fail_bus != 0xFFFFFFFF)) {
-
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X, bist_fail_bus = 0x%X\n", bist_done, bist_fail, bist_fail_bus);
-				ILI_ERR("bist_slave_done = 0x%X, bist_slave_fail = 0x%X, bist_slave_fail_bus = 0x%X\n", bist_slave_done, bist_slave_fail, bist_slave_fail_bus);
-				ILI_ERR("pen_bist_fail_bus = 0x%X, pen_bist_slave_fail_bus = 0x%X\n", pen_bist_fail_bus, pen_bist_slave_fail_bus);
-				ret = -1;
-				goto out;
-			}
-		} else {
-			if (((bist_done & BIT(0)) != 0x00) || ((bist_fail & BIT(0)) != 0x01) || (((bist_slave_done & BIT(24) >> 24)) != 0x00)
-				|| (((bist_slave_fail & BIT(24)) >> 24) != 0x01)) {
-
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X\n", bist_done, bist_fail);
-				ILI_ERR("bist_slave_done = 0x%X, bist_slave_fail = 0x%X\n", bist_slave_done, bist_slave_fail);
-				ret = -1;
-				goto out;
-			}
+			ILI_ERR("SRAM TEST FAIL\n");
+			ILI_ERR("bist_done = 0x%X, bist_fail = 0x%X\n", bist_done, bist_fail);
+			ILI_ERR("bist_slave_done = 0x%X, bist_slave_fail = 0x%X\n", bist_slave_done, bist_slave_fail);
+			ret = -1;
+			goto out;
 		}
+
 
 		ili_ice_mode_write(0x046000, 0x00000001, 4);
 		ili_ice_mode_write(0x046000, 0x00000101, 4);
@@ -365,37 +318,77 @@ static int ili_ic_cascade_polling_bist(void)
 		ili_ice_mode_read(0x04600D, &bist_fail, sizeof(bist_fail));
 		ili_ice_mode_read(SLAVE_READ_BACK_WORD_REG, &bist_slave_fail, sizeof(bist_slave_fail));
 
-		if (ilits->sram_para.check_failbus == ENABLE) {
-			ili_ice_mode_write(READ_BACK_LOCK_REG, 0x01, 1);
-			ili_ice_mode_read(0x046010, &bist_fail_bus, sizeof(bist_fail_bus));
-			ili_ice_mode_read(SLAVE_READ_BACK_WORD_REG, &bist_slave_fail_bus, sizeof(bist_slave_fail_bus));
+		if (((bist_fail & BIT(0)) != 0x00) || (((bist_slave_fail & BIT(24)) >> 24) != 0x00)) {
+			ILI_ERR("SRAM TEST FAIL\n");
+			ILI_ERR("bist_fail = 0x%X, bist_slave_fail = 0x%X\n", bist_fail, bist_slave_fail);
 
-			ili_ice_mode_write(READ_BACK_LOCK_REG, 0x01, 1);
-			ili_ice_mode_read(0x046048, &pen_bist_fail_bus, sizeof(pen_bist_fail_bus));
-			ili_ice_mode_read(SLAVE_READ_BACK_WORD_REG, &pen_bist_slave_fail_bus, sizeof(pen_bist_slave_fail_bus));
-
-			if (((bist_fail & BIT(0)) != 0x00) || (bist_fail_bus != 0x00000000) || (((bist_slave_fail & BIT(24)) >> 24) != 0x00)
-				|| (bist_slave_fail_bus != 0x00000000)) {
-
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_fail = 0x%X, bist_fail_bus = 0x%X\n", bist_fail, bist_fail_bus);
-				ILI_ERR("bist_slave_fail = 0x%X, bist_slave_fail_bus = 0x%X\n", bist_slave_fail, bist_slave_fail_bus);
-				ILI_ERR("pen_bist_fail_bus = 0x%X, pen_bist_slave_fail_bus = 0x%X\n", pen_bist_fail_bus, pen_bist_slave_fail_bus);
-
-				ret = -1;
-				goto out;
-			}
-		} else {
-			if (((bist_fail & BIT(0)) != 0x00) || (((bist_slave_fail & BIT(24)) >> 24) != 0x00)) {
-				ILI_ERR("SRAM TEST FAIL\n");
-				ILI_ERR("bist_fail = 0x%X, bist_slave_fail = 0x%X\n", bist_fail, bist_slave_fail);
-
-				ret = -1;
-				goto out;
-			}
+			ret = -1;
+			goto out;
 		}
 
 #endif
+out:
+	return ret;
+}
+
+static int ili_IL79451A_sram_test(void)
+{
+	int ret = 0, i, j;
+	u8 nSramNumIdx;
+	u32 mask[2][2] = {{0x05, 0x60}, {0x06, 0x18}};
+	u16 max_addr[2][2] = {{0x27FF, 0x27}, {0x27FF, 0x7F}};
+
+	max_addr[0][0] = ilits->sram_para.MaxAddr;
+	max_addr[1][0] = ilits->sram_para.MaxAddr;
+	for (nSramNumIdx = 0; nSramNumIdx < ilits->sram_para.group_num; nSramNumIdx++) {
+		for (i = 0; i < 2; i++) {
+
+			ILI_DBG("Reset \n");
+			if (ili_reset_ctrl(ilits->reset) < 0) {
+				ILI_ERR("Reset Failed\n");
+				ret = -1;
+				goto out;
+			}
+
+			mdelay(30);
+			
+			ili_ice_mode_ctrl(ENABLE, OFF);
+
+			if (ilits->sram_para.tpu_clock_en == ENABLE) {
+				ILI_INFO("close FW SRAM power saving\n");
+				ili_ice_mode_write_by_mode(0x8003F, 0x8A, 1, BOTH);
+				ili_ice_mode_write_by_mode(0x8003C, 0x00, 1, BOTH);
+			}
+			
+			ili_ice_mode_write_by_mode(0x047003, 0x00, 1, BOTH);
+			ili_ice_mode_write_by_mode(0x04001C, 0x01, 1, BOTH);
+			ili_ice_mode_write_by_mode(0x071001, 0x02, 1, BOTH);
+			ili_ice_mode_write_by_mode(0x071005, 0x3C, 1, BOTH);
+			ili_ice_mode_write_by_mode(0x046003, 0x00, 1, BOTH);
+
+			ILI_DBG("Sram Partial Area : %s\n", ilits->sram_para.strSramPartialArea[nSramNumIdx]);
+
+			ili_ice_mode_write_by_mode(0x04605C, 0x00, 1, BOTH); //reg_bist_start_clear_disable
+
+			for (j = 0; j < ilits->sram_para.write_setting_num; j++) {
+				/* 0x04603C 0x65 or 0x04603C 0x1E*/
+				ili_ice_mode_write_by_mode(ilits->sram_para.write_addr[i], ilits->sram_para.SramPartialAreaTest_en[nSramNumIdx][i], 4, BOTH);
+				ILI_DBG("Write Sram Partial Area En : 0x%X\n", ilits->sram_para.SramPartialAreaTest_en[nSramNumIdx][i]);
+			}
+
+
+			ili_sram_test(max_addr[nSramNumIdx][i], ilits->sram_para.MinAddr);
+			ILI_DBG("max_addr : 0x%X, min_addr : 0x%X\n", max_addr[nSramNumIdx][i], ilits->sram_para.MinAddr);
+
+			if (ili_check_polling_bist(nSramNumIdx, ilits->sram_para.SramResult[nSramNumIdx], ilits->sram_para.read_setting_num, mask[nSramNumIdx][i]) < 0) {
+				ILI_ERR("Check March_LR Bist Fail during partial area test\n");
+				ret = -1;
+				goto out;
+			}
+
+			ili_ice_mode_write_by_mode(0x04605C, 0x01, 1, BOTH);
+		}
+	}
 out:
 	return ret;
 }
@@ -404,13 +397,12 @@ int ili_tddi_ic_sram_test(void)
 {
 	int ret = 0;
 
-	ili_ice_mode_write_by_mode(0x047003, 0x00, 1, BOTH);
-	ili_ice_mode_write_by_mode(0x04001C, 0x01, 1, BOTH);
-	ili_ice_mode_write_by_mode(0x071001, 0x02, 1, BOTH);
-	ili_ice_mode_write_by_mode(0x071005, 0x3C, 1, BOTH);
-	ili_ice_mode_write_by_mode(0x046003, 0x00, 1, BOTH);
-	ili_ice_mode_write_by_mode(0x046000, 0x010001, 3, BOTH);
-	ili_ice_mode_write_by_mode(0x046002, 0x00, 1, BOTH);
+	atomic_set(&ilits->mp_stat, ENABLE);
+
+	if (ilits->chip->id == ILI79451) {
+		ret = ili_IL79451A_sram_test();
+		goto out;
+	}
 
 	if (ilits->sram_para.sram_group_en == ENABLE) {
 		ret = ili_sram_by_partial_area_test();
@@ -422,7 +414,7 @@ int ili_tddi_ic_sram_test(void)
 	if (ilits->cascade_info_block.nNum != 0) {
 		ret = ili_ic_cascade_polling_bist();
 	} else {
-		ret = ili_check_polling_bist(false, false);
+		ret = ili_check_polling_bist(false, NULL, 0, 0xFFFFFFFF);
 	}
 out:
 #if (TDDI_INTERFACE == BUS_SPI)
@@ -430,6 +422,9 @@ out:
 		ili_core_spi_setup(SPI_CLK);
 	}
 #endif
+
+	atomic_set(&ilits->mp_stat, DISABLE);
+
 	return ret;
 }
 
@@ -485,7 +480,7 @@ int ili_config_get_knuckle_roi_status(void)
 }
 #endif
 
-static int ilitek_tddi_ic_check_info(u32 pid, u16 id)
+static int ilitek_tddi_ic_check_info(u32 pid, u32 id)
 {
 	ILI_INFO("ILITEK CHIP found.\n");
 
@@ -501,7 +496,7 @@ static int ilitek_tddi_ic_check_info(u32 pid, u16 id)
 	}
 
 	ilits->chip->no_bk_shift = RAWDATA_NO_BK_SHIFT;
-	ilits->chip->max_count = 0x1FFFF;
+	ilits->chip->max_count = 0x2FFFF;
 	return 0;
 }
 
@@ -521,6 +516,28 @@ int ili_ice_mode_bit_mask_write(u32 addr, u32 mask, u32 value)
 	ILI_DBG("mask value data = %x\n", data);
 
 	ret = ili_ice_mode_write(addr, data, sizeof(u32));
+	if (ret < 0)
+		ILI_ERR("Failed to re-write data in ICE mode, ret = %d\n", ret);
+
+	return ret;
+}
+
+int ili_ice_mode_bit_mask_write_cascade(u32 addr, u32 mask, u32 value, int mode)
+{
+	int ret = 0;
+	u32 data = 0;
+
+	if (ili_ice_mode_read_by_mode(addr, &data, sizeof(u32), MASTER) < 0) {
+		ILI_ERR("Read data error\n");
+		return -1;
+	}
+
+	data &= (~mask);
+	data |= (value & mask);
+
+	ILI_DBG("mask value data = %x\n", data);
+
+	ret = ili_ice_mode_write_by_mode(addr, data, sizeof(u32), mode);
 	if (ret < 0)
 		ILI_ERR("Failed to re-write data in ICE mode, ret = %d\n", ret);
 
@@ -666,7 +683,8 @@ int ili_ice_mode_ctrl(bool enable, bool mcu)
 
 		if (mcu)
 			cmd_open[0] = 0x1F;
-
+		if (ilits->change_ice_key)
+			cmd_open[0] = 0x66;
 		atomic_set(&ilits->ice_stat, ENABLE);
 
 		if (ilits->wrapper(cmd_open, sizeof(cmd_open), NULL, 0, OFF, OFF) < 0) {
@@ -723,20 +741,20 @@ int ili_ice_mode_ctrl(bool enable, bool mcu)
 #endif
 		}
 #endif
-#if (TDDI_INTERFACE == BUS_I2C && ENABLE_CASCADE)
-		if (atomic_read(&ilits->stop_sync_stat) == ENABLE) {
-			if ((ilits->cascade_ctrl_mode == BOTH && ilits->i2c_addr_change == MASTER)
-					|| (ilits->cascade_ctrl_mode != BOTH)) {
-				ilits->pll_clk_wakeup = true;
-				ili_cascade_sync_ctrl(true);
-			}
-		}
-#elif (TDDI_INTERFACE == BUS_SPI && ENABLE_CASCADE)
-		if (atomic_read(&ilits->stop_sync_stat) == ENABLE) {
-			ilits->pll_clk_wakeup = true;
-			ili_cascade_sync_ctrl(true);
-		}
-#endif
+// #if (TDDI_INTERFACE == BUS_I2C && ENABLE_CASCADE)
+// 		if (atomic_read(&ilits->stop_sync_stat) == ENABLE) {
+// 			if ((ilits->cascade_ctrl_mode == BOTH && ilits->i2c_addr_change == MASTER)
+// 					|| (ilits->cascade_ctrl_mode != BOTH)) {
+// 				ilits->pll_clk_wakeup = true;
+// 				ili_cascade_sync_ctrl(true);
+// 			}
+// 		}
+// #elif (TDDI_INTERFACE == BUS_SPI && ENABLE_CASCADE)
+// 		if (atomic_read(&ilits->stop_sync_stat) == ENABLE) {
+// 			ilits->pll_clk_wakeup = true;
+// 			ili_cascade_sync_ctrl(true);
+// 		}
+// #endif
 	}
 	ILI_INFO("%s ICE mode, mcu on = %d\n", (enable ? "Enable" : "Disable"), mcu);
 
@@ -877,6 +895,16 @@ int ili_ice_mode_read_by_mode(u32 addr, u32 *data, int len, int mode)
 #if (TDDI_INTERFACE == BUS_I2C && ENABLE_CASCADE)
 	switch (mode) {
 		case SLAVE:
+			ilits->i2c_addr_change = SLAVE;
+			if (ili_ice_mode_read(addr, data, len) < 0) {
+				ILI_ERR("Failed to read Slave, addr: 0x%x\n", addr);
+				ret = -1;
+			} else {
+				ILI_DBG("Slave [READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
+			}
+
+			ilits->i2c_addr_change = MASTER;
+			break;
 		case BOTH:
 			ilits->i2c_addr_change = SLAVE;
 			if (ili_ice_mode_read(addr, data, len) < 0) {
@@ -885,10 +913,15 @@ int ili_ice_mode_read_by_mode(u32 addr, u32 *data, int len, int mode)
 			} else {
 				ILI_DBG("Slave [READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
 			}
-			if (mode == SLAVE) {
-				ilits->i2c_addr_change = MASTER;
-				break;
+
+			ilits->i2c_addr_change = MASTER;
+			if (ili_ice_mode_read(addr, data, len) < 0) {
+				ILI_ERR("Failed to read Master, addr: 0x%x\n", addr);
+				ret = -1;
+			} else {
+				ILI_DBG("Master [READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
 			}
+			break;
 		case MASTER:
 			ilits->i2c_addr_change = MASTER;
 			if (ili_ice_mode_read(addr, data, len) < 0) {
@@ -902,12 +935,47 @@ int ili_ice_mode_read_by_mode(u32 addr, u32 *data, int len, int mode)
 		break;
 	}
 #else
-	if (ili_ice_mode_read(addr, data, len) < 0) {
-		ILI_ERR("Failed to write addr: 0x%x\n", addr);
-		ret = -1;
-	}  else {
-		ILI_DBG("[READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
+	switch (mode) {
+		case SLAVE:
+			if (ili_spi_ice_mode_read(addr, data, len, SLAVE) < 0) {
+				ILI_ERR("Failed to read Slave, addr: 0x%x\n", addr);
+				ret = -1;
+			} else {
+				ILI_DBG("Slave [READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
+			}
+			break;
+		case BOTH:
+			if (ili_spi_ice_mode_read(addr, data, len, SLAVE) < 0) {
+				ILI_ERR("Failed to read Slave, addr: 0x%x\n", addr);
+				ret = -1;
+			} else {
+				ILI_DBG("Slave [READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
+			}
+			if (ili_spi_ice_mode_read(addr, data, len, MASTER) < 0) {
+				ILI_ERR("Failed to read Master, addr: 0x%x\n", addr);
+				ret = -1;
+			} else {
+				ILI_DBG("Master [READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
+			}
+			break;
+		case MASTER:
+			if (ili_spi_ice_mode_read(addr, data, len, MASTER) < 0) {
+				ILI_ERR("Failed to read Master, addr: 0x%x\n", addr);
+				ret = -1;
+			} else {
+				ILI_DBG("Master [READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
+			}
+			break;
+	default:
+		break;
 	}
+
+	// if (ili_ice_mode_read(addr, data, len) < 0) {
+	// 	ILI_ERR("Failed to write addr: 0x%x\n", addr);
+	// 	ret = -1;
+	// }  else {
+	// 	ILI_DBG("[READ]:addr = 0x%06x, read = 0x%08x\n", addr, *data);
+	// }
 #endif
 	return ret;
 }
@@ -1257,37 +1325,58 @@ void ili_mspi_read_slave_register(u32 addr, u32 *data, int len)
 }
 #endif
 
-void ili_spi_ms_register_read(u32 addr, u32 *data, int len, u8 msmode)
+#if ENABLE_SPICASCADE_V2
+int ili_spi_ms_register_read(u32 addr, u32 *data, int len, u8 msmode)
 {
+	int ret = 0;
+
 	if (msmode == SLAVE) {
-		if (ili_ice_mode_write(MS_MISO_SEL_REG, 0x0, 1) < 0)
+		if (ili_ice_mode_write(MS_MISO_SEL_REG, 0x0, 1) < 0){
 			ILI_ERR("Write miso sel to slave failed\n");
+			ret = -1;
+		}
 		ilits->spi_ms_mode = SLAVE;
 	} else {
-		if (ili_ice_mode_write(MS_MISO_SEL_REG, 0x1, 1) < 0)
+		if (ili_ice_mode_write(MS_MISO_SEL_REG, 0x1, 1) < 0){
 			ILI_ERR("Write miso sel to master failed\n");
+			ret = -1;
+		}
 		ilits->spi_ms_mode = MASTER;
 	}
 
-	ili_ice_mode_read(addr, data, len);
+	if (ili_ice_mode_read(addr, data, len) < 0) 
+		ret = -1;
 
-	ilits->spi_ms_mode = MASTER;
+	if(ilits->spi_ms_mode == SLAVE) {
+		ilits->spi_ms_mode = MASTER;
+		if (ili_ice_mode_write(MS_MISO_SEL_REG, 0x1, 1) < 0) {
+			ILI_ERR("Write miso sel to master failed\n");
+			ret = -1;
+		}
+		//ilits->spi_ms_mode = MASTER;
+	}	
 
 	ILI_DBG("read %s addr = 0x%08x, read = 0x%08x\n", (msmode == MASTER) ? "MASTER" : "SLAVE", (u32)addr, (u32) *data);
-}
 
-void ili_spi_ice_mode_read(u32 addr, u32 *data, int len, u8 msmode)
+	return ret;
+}
+#endif
+
+int ili_spi_ice_mode_read(u32 addr, u32 *data, int len, u8 msmode)
 {
+	int ret = 0;
+
 #if ENABLE_SPICASCADE_V2
-	ili_spi_ms_register_read(addr, data, len, msmode);
+	ret = ili_spi_ms_register_read(addr, data, len, msmode);
 #else
 	if (msmode == SLAVE) {
 		ILI_INFO("ili_mspi_read_slave_register\n");
 		ili_mspi_read_slave_register(addr, data, len);
 	} else {
-		ili_ice_mode_read(addr, data, len);
+		ret = ili_ice_mode_read(addr, data, len);
 	}
 #endif
+	return ret;
 }
 
 int ili_set_bypass_mode(bool mcu)
@@ -1308,7 +1397,8 @@ int ili_set_bypass_mode(bool mcu)
 	}
 
 	/* set s_to_q bit[1] = 1 */
-	ili_ice_mode_write(SINGLE_TO_QUAL_REG, 0x02, 1);
+	//ili_ice_mode_write(INGLE_TO_QUAL_REG, 0x02, 1);
+	ili_ice_mode_bit_mask_write(SINGLE_TO_QUAL_REG, BIT(1), BIT(1));
 
 	/* set slave ic to ice mode */
 	atomic_set(&ilits->ice_stat, DISABLE);
@@ -1320,7 +1410,7 @@ int ili_set_bypass_mode(bool mcu)
 	ILI_INFO("Set ByPass Mode\n");
 
 #if (ENABLE_SPICASCADE_V2)
-	if (ili_ice_mode_write_by_mode(CMD_MODE_EN_REG, 0x22, 1, BOTH) < 0) {
+	if (ili_ice_mode_bit_mask_write(CMD_MODE_EN_REG, BIT(1) | BIT(5), BIT(1) | BIT(5)) < 0) {
 		ILI_ERR("Failed to enable cmd mode\n");
 	}
 #endif
@@ -1418,62 +1508,14 @@ void ili_ic_send_edge_palm_para(void)
 
 int ili_ic_func_ctrl_export(const char *name, int ctrl)
 {
-	int i = 0, ret;
+	int ret;
 	if (ERR_ALLOC_MEM(ilits)) {
 		ILI_ERR("Failed to allocate ts memory, ilits is NULL.\n");
 		return -ENOMEM;
 	}
 
 	mutex_lock(&ilits->touch_mutex);
-	for (i = 0; i < FUNC_CTRL_NUM; i++) {
-		if (ipio_strcmp(name, func_ctrl[i].name) == 0) {
-			if (strlen(name) != strlen(func_ctrl[i].name))
-				continue;
-			break;
-		}
-	}
-
-	if (i >= FUNC_CTRL_NUM) {
-		ILI_ERR("Not found function ctrl, %s\n", name);
-		ret = -1;
-		goto out;
-	}
-
-	if (ilits->protocol->ver == PROTOCOL_VER_500) {
-		ILI_ERR("Non support function ctrl with protocol v5.0\n");
-		ret = -1;
-		goto out;
-	}
-
-	if (ilits->protocol->ver >= PROTOCOL_VER_560) {
-		if (ipio_strcmp(func_ctrl[i].name, "gesture") == 0 ||
-			ipio_strcmp(func_ctrl[i].name, "phone_cover_window") == 0) {
-			ILI_INFO("Non support %s function ctrl\n", func_ctrl[i].name);
-			ret = -1;
-			goto out;
-		}
-	}
-
-	func_ctrl[i].cmd[2] = ctrl;
-
-	ILI_INFO("func = %s, len = %d, cmd = 0x%x, 0%x, 0x%x\n", func_ctrl[i].name, func_ctrl[i].len,
-		func_ctrl[i].cmd[0], func_ctrl[i].cmd[1], func_ctrl[i].cmd[2]);
-
-	ret = ilits->wrapper(func_ctrl[i].cmd, func_ctrl[i].len, NULL, 0, OFF, OFF);
-	if (ret < 0)
-		ILI_ERR("Write TP function failed\n");
-
-	if (func_ctrl[i].rec_state < 2) {
-		if (ctrl == func_ctrl[i].def_cmd)
-			func_ctrl[i].rec_state = DISABLE;
-		else
-			func_ctrl[i].rec_state = ENABLE;
-
-		func_ctrl[i].rec_cmd = ctrl;
-	}
-
-	ILI_DBG("record %s func cmd %d, rec_state %d\n", func_ctrl[i].name, func_ctrl[i].rec_cmd, func_ctrl[i].rec_state);
-out:
+	ret = ili_ic_func_ctrl(name, ctrl);
 	mutex_unlock(&ilits->touch_mutex);
 	return ret;
 }
@@ -1598,6 +1640,15 @@ void ili_get_dma1_config(struct ilitek_dma_config *dma)
 		ILI_ERR("read block size (%d) failed\n", dma->block_size);
 	ILI_DBG("dma.src_addr=0x%x, dma.src_fmt=0x%x, dma.dest_addr=0x%x, dma.dest_fmt=0x%x, dma.block_size=0x%x\n"
 		, dma->src_addr, dma->src_fmt, dma->dest_addr, dma->dest_fmt, dma->block_size);
+	/* DMA Control Switch */
+	if (ilits->chip->id == ILI9882_CHIP && ilits->chip->type == ILI_V) {
+		if (ili_ice_mode_read(0x0722B8, &dma->dmaControlSwitch, 1) < 0)
+			ILI_ERR("read dma control switch (%d) failed\n", dma->dmaControlSwitch);
+		ILI_DBG("dma.dma_control_switch=0x%x\n", dma->dmaControlSwitch);
+		if (ili_ice_mode_write(0x0722B8, dma->dmaControlSwitch & 0xFD, 1) < 0)
+			ILI_ERR("Write dma control switch (%d) failed\n", dma->dmaControlSwitch & 0xFD);
+		ILI_DBG("dma.dma_control_switch=0x%x\n", dma->dmaControlSwitch & 0xFD);
+	}
 }
 
 void ili_set_dma1_config(struct ilitek_dma_config *dma)
@@ -1631,6 +1682,12 @@ void ili_set_dma1_config(struct ilitek_dma_config *dma)
 	/* Dma1 start */
 	if (ili_ice_mode_write(0x072100, 0x01040000, 4) < 0)
 		ILI_ERR("Write dma1 start failed\n");
+	/* DMA Control Switch */
+	if (ilits->chip->id == ILI9882_CHIP && ilits->chip->type == ILI_V) {
+		if (ili_ice_mode_write(0x0722B8, dma->dmaControlSwitch, 1) < 0)
+			ILI_ERR("Write dma control switch (%d) failed\n", dma->dmaControlSwitch);
+		ILI_DBG("dma.dma_control_switch=0x%x\n", dma->dmaControlSwitch);
+	}
 }
 
 int ili_ic_whole_reset(bool mcu, bool withflash)
@@ -1645,14 +1702,6 @@ int ili_ic_whole_reset(bool mcu, bool withflash)
 
 	if (!ice) {
 		ilits->ice_mode_ctrl(ENABLE, mcu, BOTH);
-#if (TDDI_INTERFACE == BUS_I2C && ENABLE_CASCADE)
-		ili_ice_mode_ctrl_by_mode(ENABLE, mcu, BOTH);
-#elif (TDDI_INTERFACE == BUS_SPI && ENABLE_CASCADE)
-		ili_set_bypass_mode(mcu);
-#else
-		if (ili_ice_mode_ctrl(ENABLE, mcu) < 0)
-			ILI_ERR("Enable ice mode failed before chip reset\n");
-#endif
 	}
 
 	if (!withflash)
@@ -1664,22 +1713,13 @@ int ili_ic_whole_reset(bool mcu, bool withflash)
 	ret = ili_ice_mode_write_by_mode(ilits->chip->reset_addr, ilits->chip->reset_key, sizeof(u32), BOTH);
 	if (ret < 0) {
 		ILI_ERR("ic whole reset failed\n");
-		goto out;
-	}
-
-	/* Need accurate power sequence, do not change it to msleep */
-	mdelay(ilits->rst_edge_delay);
-
-out:
-	if (!ice) {
-#if (TDDI_INTERFACE == BUS_I2C && ENABLE_CASCADE)
-		ili_ice_mode_ctrl_by_mode(DISABLE, mcu, BOTH);
-#elif (TDDI_INTERFACE == BUS_SPI && ENABLE_CASCADE)
-		ili_ice_mode_ctrl_by_mode(DISABLE, mcu, BOTH);
-#else
-		if (ili_ice_mode_ctrl(DISABLE, mcu) < 0)
-			ILI_ERR("Enable ice mode failed after chip reset\n");
-#endif
+		/*only fail need disable ice*/
+		if (!ice) {
+			ilits->ice_mode_ctrl(DISABLE, mcu, BOTH);
+		}
+	} else {
+		/* Need accurate power sequence, do not change it to msleep */
+		mdelay(ilits->rst_edge_delay);		
 	}
 
 	return ret;
@@ -1863,6 +1903,7 @@ void ili_ic_get_cascade_ddi_reg_onepage(u8 page, u8 reg, u8 *data, bool mcu)
 	int ret = 0;
 	u32 setpage = 0x1FFFFF00 | page;
 	u32 setreg = 0x2F000100 | (reg << 16);
+	u32 reg_data = 0;
 	bool ice = atomic_read(&ilits->ice_stat);
 	u8 spiclk_num = 3;
 
@@ -1884,6 +1925,17 @@ void ili_ic_get_cascade_ddi_reg_onepage(u8 page, u8 reg, u8 *data, bool mcu)
 			ILI_ERR("Enable ice mode failed before reading ddi reg\n");
 		}
 #endif
+	}
+						
+	if (ilits->chip->id == ILI79900) {
+	    /* reduce clk, otherwise Polling 0x4800A Read done will fail
+	       5 bit, 0x01~0x1F, */
+	    if (ili_ice_mode_read(0x73008, &reg_data, sizeof(u32)) < 0) {
+	        ILI_ERR("Failed to read from 0x73008\n");
+	    }
+	    if (ili_ice_mode_write(0x73008, (reg_data | 0x01), sizeof(u32)) < 0) {
+	        ILI_ERR("Failed to write to 0x73008\n");
+	    }
 	}
 
 	/*TDI_WR_KEY*/
@@ -2014,6 +2066,7 @@ void ili_ic_get_ddi_reg_onepage(u8 page, u8 reg, u8 *data, bool mcu)
 {
 	u32 setpage = 0x1FFFFF00 | page;
 	u32 setreg = 0x2F000100 | (reg << 16);
+	u32 reg_data = 0;
 	bool ice = atomic_read(&ilits->ice_stat);
 
 	ILI_INFO("setpage = 0x%X setreg = 0x%X\n", setpage, setreg);
@@ -2021,6 +2074,17 @@ void ili_ic_get_ddi_reg_onepage(u8 page, u8 reg, u8 *data, bool mcu)
 	if (!ice)
 		if (ili_ice_mode_ctrl(ENABLE, mcu) < 0)
 			ILI_ERR("Enable ice mode failed before reading ddi reg\n");
+	
+	if (ilits->chip->id == ILI79900) {
+	    /* reduce clk, otherwise Polling 0x4800A Read done will fail
+	       5 bit, 0x01~0x1F, */
+	    if (ili_ice_mode_read(0x73008, &reg_data, sizeof(u32)) < 0) {
+	        ILI_ERR("Failed to read from 0x73008\n");
+	    }
+	    if (ili_ice_mode_write(0x73008, (reg_data | 0x01), sizeof(u32)) < 0) {
+	        ILI_ERR("Failed to write to 0x73008\n");
+	    }
+	}
 
 	/*TDI_WR_KEY*/
 	ilitek_tddi_ic_wr_pack(0x1FFF9527);
@@ -2259,60 +2323,92 @@ int ili_ic_check_busy(int count, int delay, bool irq)
 
 int ili_ic_get_project_id(u8 *pdata, int size)
 {
-	int i;
+	int ret = 0, i = 0, retry = 0;
 	u32 tmp;
-	bool ice = atomic_read(&ilits->ice_stat);
+	bool ice;
+	u8 block_info[20] = {0x0};
+	u8 cmd;
+	u32 customerFlashAddrStart = 0x0;
 
-	if (!pdata) {
-		ILI_ERR("pdata is null\n");
-		return -ENOMEM;
+	if (ilits->fw_upgrade_mode == UPGRADE_FLASH) {
+		if (!pdata) {
+			ILI_ERR("pdata is null\n");
+			return -ENOMEM;
+		}
+		/* To get block info must be after FW running */
+		if (ilits->chip->core_ver >= CORE_VER_2100) {
+			do {
+				cmd = P5_X_GET_BLOCK_INFOMATION;
+				ret = ilits->wrapper(&cmd, sizeof(u8), block_info, sizeof(block_info), ON, OFF);
+				if (ret < 0) {
+					ILI_ERR("Failed to get block info\n");
+					continue;
+				}
+				if (block_info[0] != cmd) {
+					ILI_INFO("Invalid block info\n");
+				} else {
+					ILI_INFO("Get block info successfully, retry %d times\n", retry);
+					break;
+				}
+				mdelay(5);
+			} while (++retry < 3);
+		}
+
+		if (block_info[0] == P5_X_GET_BLOCK_INFOMATION) {
+			ili_dump_data(block_info, 8, 20, 10, "CUSTOMER");
+			customerFlashAddrStart = (block_info[3] << 16) + (block_info[2] << 8) + block_info[1];
+		} else {
+			customerFlashAddrStart = RSV_BK_ST_ADDR;
+		}
+		ILI_INFO("BK_ST_addr = %x\n", customerFlashAddrStart);
+
+		ice = atomic_read(&ilits->ice_stat);
+
+		ILI_INFO("Read size = %d\n", size);
+
+		if (!ice)
+			if (ili_ice_mode_ctrl(ENABLE, OFF) < 0)
+				ILI_ERR("Enable ice mode failed while reading project id\n");
+
+		if (ili_ice_mode_write(0x041000, 0x0, 1) < 0)
+			ILI_ERR("Pull cs low failed\n");
+		if (ili_ice_mode_write(0x041004, 0x66aa55, 3) < 0)
+			ILI_ERR("Write key failed\n");
+
+		if (ili_ice_mode_write(0x041008, 0x03, 1) < 0)
+			ILI_ERR("Write 0x03 at 0x041008\n");
+
+		if (ili_ice_mode_write(0x041008, (customerFlashAddrStart & 0xFF0000) >> 16, 1) < 0)
+			ILI_ERR("Write address failed\n");
+		if (ili_ice_mode_write(0x041008, (customerFlashAddrStart & 0x00FF00) >> 8, 1) < 0)
+			ILI_ERR("Write address failed\n");
+		if (ili_ice_mode_write(0x041008, (customerFlashAddrStart & 0x0000FF), 1) < 0)
+			ILI_ERR("Write address failed\n");
+
+		for (i = 0; i < size; i++) {
+			if (ili_ice_mode_write(0x041008, 0xFF, 1) < 0)
+				ILI_ERR("Write dummy failed\n");
+			if (ili_ice_mode_read(0x41010, &tmp, sizeof(u8)) < 0)
+				ILI_ERR("Read project id error\n");
+			pdata[i] = tmp;
+			ILI_INFO("project_id[%d] = 0x%x\n", i, pdata[i]);
+		}
+
+		ili_flash_clear_dma();
+
+		if (ili_ice_mode_write(0x041000, 0x1, 1) < 0)
+			ILI_ERR("Pull cs high\n");
+
+		if (!ice)
+			if (ili_ice_mode_ctrl(DISABLE, OFF) < 0)
+				ILI_ERR("Disable ice mode failed while reading project id\n");
 	}
-
-	ILI_INFO("Read size = %d\n", size);
-
-	if (!ice)
-		if (ili_ice_mode_ctrl(ENABLE, OFF) < 0)
-			ILI_ERR("Enable ice mode failed while reading project id\n");
-
-	if (ili_ice_mode_write(0x041000, 0x0, 1) < 0)
-		ILI_ERR("Pull cs low failed\n");
-	if (ili_ice_mode_write(0x041004, 0x66aa55, 3) < 0)
-		ILI_ERR("Write key failed\n");
-
-	if (ili_ice_mode_write(0x041008, 0x03, 1) < 0)
-		ILI_ERR("Write 0x03 at 0x041008\n");
-
-	if (ili_ice_mode_write(0x041008, (RSV_BK_ST_ADDR & 0xFF0000) >> 16, 1) < 0)
-		ILI_ERR("Write address failed\n");
-	if (ili_ice_mode_write(0x041008, (RSV_BK_ST_ADDR & 0x00FF00) >> 8, 1) < 0)
-		ILI_ERR("Write address failed\n");
-	if (ili_ice_mode_write(0x041008, (RSV_BK_ST_ADDR & 0x0000FF), 1) < 0)
-		ILI_ERR("Write address failed\n");
-
-	for (i = 0; i < size; i++) {
-		if (ili_ice_mode_write(0x041008, 0xFF, 1) < 0)
-			ILI_ERR("Write dummy failed\n");
-		if (ili_ice_mode_read(0x41010, &tmp, sizeof(u8)) < 0)
-			ILI_ERR("Read project id error\n");
-		pdata[i] = tmp;
-		ILI_INFO("project_id[%d] = 0x%x\n", i, pdata[i]);
-	}
-
-	ili_flash_clear_dma();
-
-	if (ili_ice_mode_write(0x041000, 0x1, 1) < 0)
-		ILI_ERR("Pull cs high\n");
-
-	if (!ice)
-		if (ili_ice_mode_ctrl(DISABLE, OFF) < 0)
-			ILI_ERR("Disable ice mode failed while reading project id\n");
-
 	return 0;
 }
 
 int ili_ic_get_core_ver(void)
 {
-	int i = 0, ret = 0;
+	int ret = 0, retry = 0;
 	u8 cmd[2] = {0}, buf[10] = {0};
 
 	ilits->protocol->core_ver_len = P5_X_CORE_VER_FOUR_LENGTH;
@@ -2326,9 +2422,10 @@ int ili_ic_get_core_ver(void)
 	}
 
 	do {
-		if (i == 0) {
+		if (retry%2 == 0) {
 			cmd[0] = P5_X_READ_DATA_CTRL;
 			cmd[1] = P5_X_GET_CORE_VERSION_NEW;
+			ilits->protocol->core_ver_len = P5_X_CORE_VER_FOUR_LENGTH;
 		} else {
 			cmd[0] = P5_X_READ_DATA_CTRL;
 			cmd[1] = P5_X_GET_CORE_VERSION;
@@ -2344,15 +2441,17 @@ int ili_ic_get_core_ver(void)
 		ILI_DBG("header = 0x%x\n", buf[0]);
 
 		if (buf[0] == P5_X_GET_CORE_VERSION ||
-			buf[0] == P5_X_GET_CORE_VERSION_NEW)
+			buf[0] == P5_X_GET_CORE_VERSION_NEW) {
+			ILI_INFO("Get core ver successfully, retry %d times\n", retry);
 			break;
+		}
 
-	} while (++i < 2);
+	} while (++retry < 6);
 
 	if (buf[0] == P5_X_GET_CORE_VERSION)
 		buf[4] = 0;
 
-	if (i >= 2) {
+	if (retry >= 6) {
 		ILI_ERR("Invalid header (0x%x)\n", buf[0]);
 		ret = -EINVAL;
 	}
@@ -2387,7 +2486,7 @@ void ili_fw_uart_ctrl(u8 ctrl)
 
 int ili_ic_get_fw_ver(void)
 {
-	int ret = 0;
+	int ret = 0, retry = 0;
 	u8 cmd[2] = {0};
 	u8 buf[10] = {0};
 
@@ -2403,30 +2502,37 @@ int ili_ic_get_fw_ver(void)
 		goto out;
 	}
 
-	cmd[0] = P5_X_READ_DATA_CTRL;
-	cmd[1] = P5_X_GET_FW_VERSION;
+	do {
+		cmd[0] = P5_X_READ_DATA_CTRL;
+		cmd[1] = P5_X_GET_FW_VERSION;
 
-	if (ilits->wrapper(cmd, sizeof(cmd), NULL, 0, OFF, OFF) < 0) {
-		ILI_ERR("Write pre cmd failed\n");
-		ret = -EINVAL;
-		goto out;
+		if (ilits->wrapper(cmd, sizeof(cmd), NULL, 0, OFF, OFF) < 0) {
+			ILI_ERR("Write pre cmd failed\n");
+			ret = -EINVAL;
+			continue;
 
-	}
+		}
 
-	if (ilits->wrapper(&cmd[1], sizeof(u8), buf, ilits->protocol->fw_ver_len, ON, OFF) < 0) {
-		ILI_ERR("Write fw version cmd failed\n");
-		ret = -EINVAL;
-		goto out;
-	}
+		if (ilits->wrapper(&cmd[1], sizeof(u8), buf, ilits->protocol->fw_ver_len, ON, OFF) < 0) {
+			ILI_ERR("Write fw version cmd failed\n");
+			ret = -EINVAL;
+			continue;
+		}
 
-	if (buf[0] != P5_X_GET_FW_VERSION) {
-		ILI_ERR("Invalid firmware ver\n");
-		ret = -1;
-	}
-
+		if (buf[0] != P5_X_GET_FW_VERSION) {
+			ILI_ERR("Invalid firmware ver\n");
+			ret = -1;
+			continue;
+		} else{
+			ILI_INFO("Get firmware ver successfully, retry %d times\n", retry);
+			ret = 0;
+			break;
+		}
+	} while(++retry < 3);
+	
 out:
-	ILI_INFO("Firmware version = %d.%d.%d.%d\n", buf[1], buf[2], buf[3], buf[4]);
-	ILI_INFO("Firmware MP version = %d.%d.%d.%d\n", buf[5], buf[6], buf[7], buf[8]);
+	ILI_INFO("Firmware AP Version = %d.%d.%d.%d\n", buf[1], buf[2], buf[3], buf[4]);
+	ILI_INFO("Firmware MP Version = %d.%d.%d.%d\n", buf[5], buf[6], buf[7], buf[8]);
 	ilits->chip->fw_ver = buf[1] << 24 | buf[2] << 16 | buf[3] << 8 | buf[4];
 	ilits->chip->fw_mp_ver = buf[5] << 24 | buf[6] << 16 | buf[7] << 8 | buf[8];
 	return ret;
@@ -2434,7 +2540,7 @@ out:
 
 int ili_ic_get_panel_info(void)
 {
-	int ret = 0;
+	int ret = 0, retry = 0;
 	u8 cmd = P5_X_GET_PANEL_INFORMATION;
 	u8 buf[10] = {0};
 	u8 len = ilits->protocol->panel_info_len;
@@ -2454,56 +2560,67 @@ int ili_ic_get_panel_info(void)
 
 	len = (ilits->chip->core_ver >= CORE_VER_1430) ? 6 : len;
 
-	ret = ilits->wrapper(&cmd, sizeof(cmd), buf, len, ON, OFF);
-	if (ret < 0)
-		ILI_ERR("Read panel info error\n");
-
-	if (buf[0] != cmd) {
-		ILI_INFO("Invalid panel info, use default resolution\n");
-		ilits->panel_wid = TOUCH_SCREEN_X_MAX;
-		ilits->panel_hei = TOUCH_SCREEN_Y_MAX;
-		ilits->trans_xy = OFF;
-	} else {
-		ilits->panel_wid = buf[1] << 8 | buf[2];
-		ilits->panel_hei = buf[3] << 8 | buf[4];
-		ilits->trans_xy = (ilits->chip->core_ver >= CORE_VER_1430) ? buf[5] : OFF;
-	}
-
-	if (ilits->chip->core_ver >= CORE_VER_1470) {
-		cmd = P5_X_GET_REPORT_FORMAT;
-		ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 2, ON, OFF);
+	do {
+		cmd = P5_X_GET_PANEL_INFORMATION;
+		ret = ilits->wrapper(&cmd, sizeof(cmd), buf, len, ON, OFF);
 		if (ret < 0)
-			ILI_ERR("Read report format info error\n");
+			ILI_ERR("Read panel info error\n");
 
 		if (buf[0] != cmd) {
-			ILI_INFO("Invalid report format info, use default report format resolution\n");
-			ilits->rib.nReportResolutionMode = POSITION_LOW_RESOLUTION;
-			ilits->rib.nCustomerType = POSITION_CUSTOMER_TYPE_OFF;
-			ilits->PenType = POSITION_PEN_TYPE_OFF;
-			if (ilits->chip->core_ver >= CORE_VER_1700) {
-				ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF_3BITS;
-			} else {
-				ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF;
-			}
+			ILI_INFO("Invalid panel info, use default resolution\n");
+			ilits->panel_wid = TOUCH_SCREEN_X_MAX;
+			ilits->panel_hei = TOUCH_SCREEN_Y_MAX;
+			ilits->trans_xy = OFF;
 		} else {
-			ilits->rib.nReportResolutionMode = buf[1] & 0x07;
+			ILI_INFO("Get panel info successfully, retry %d times\n", retry);
+			ilits->panel_wid = buf[1] << 8 | buf[2];
+			ilits->panel_hei = buf[3] << 8 | buf[4];
+			ilits->trans_xy = (ilits->chip->core_ver >= CORE_VER_1430) ? buf[5] : OFF;
+			break;
+		}
+	} while (++retry < 3);
+	retry = 0;
 
-			if (ilits->chip->core_ver >= CORE_VER_1700) {
-				ilits->rib.nCustomerType = (buf[1] >> 3) & 0x07;
-				ilits->PenType = buf[1] >> 6;
-				ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF_3BITS;
+	if (ilits->chip->core_ver >= CORE_VER_1470) {
+		do{
+			cmd = P5_X_GET_REPORT_FORMAT;
+			ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 2, ON, OFF);
+			if (ret < 0)
+				ILI_ERR("Read report format info error\n");
 
-				if (ilits->PenType == POSITION_PEN_TYPE_ON) {
-					ilits->touch_num = MAX_TOUCH_NUM + MAX_PEN_NUM;
-					ili_set_tp_data_len(DATA_FORMAT_DEMO, false, &data_type);
-					ILI_INFO("Panel support Pen Mode, Packet Len = %d, Touch Number = %d\n", ilits->tp_data_len, ilits->touch_num);
+			if (buf[0] != cmd) {
+				ILI_INFO("Invalid report format info, use default report format resolution\n");
+				ilits->rib.nReportResolutionMode = POSITION_LOW_RESOLUTION;
+				ilits->rib.nCustomerType = POSITION_CUSTOMER_TYPE_OFF;
+				ilits->PenType = POSITION_PEN_TYPE_OFF;
+				if (ilits->chip->core_ver >= CORE_VER_1700) {
+					ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF_3BITS;
+				} else {
+					ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF;
 				}
 			} else {
-				ilits->PenType = POSITION_PEN_TYPE_OFF;
-				ilits->rib.nCustomerType = buf[1] >> 3;
-				ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF;
+				ILI_INFO("Get report format info successfully, retry %d times\n", retry);
+				ilits->rib.nReportResolutionMode = buf[1] & 0x07;
+
+				if (ilits->chip->core_ver >= CORE_VER_1700) {
+					ilits->rib.nCustomerType = (buf[1] >> 3) & 0x07;
+					ilits->PenType = buf[1] >> 6;
+					ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF_3BITS;
+
+					if (ilits->PenType == POSITION_PEN_TYPE_ON) {
+						ilits->touch_num = MAX_TOUCH_NUM + MAX_PEN_NUM;
+						ili_set_tp_data_len(DATA_FORMAT_DEMO, false, &data_type);
+						ILI_INFO("Panel support Pen Mode, Packet Len = %d, Touch Number = %d\n", ilits->tp_data_len, ilits->touch_num);
+					}
+				} else {
+					ilits->PenType = POSITION_PEN_TYPE_OFF;
+					ilits->rib.nCustomerType = buf[1] >> 3;
+					ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF;
+				}
+				break;
 			}
-		}
+		} while (++retry < 3);
+		retry = 0;
 	} else {
 		ilits->PenType = POSITION_PEN_TYPE_OFF;
 		ilits->rib.nReportResolutionMode = POSITION_LOW_RESOLUTION;
@@ -2513,39 +2630,57 @@ int ili_ic_get_panel_info(void)
 	ILI_INFO("PenType = 0x%x, Customer Type OFF = 0x%x\n", ilits->PenType, ilits->customertype_off);
 
 #if ENABLE_PEN_MODE
-	cmd = P5_X_GET_PEN_INFO;
-	ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 9, ON, OFF);
-	ILI_INFO("cmd = 0x%X, buf[0] = 0x%X, buf[1] = 0x%X, buf[2] = 0x%X, buf[3] = 0x%X, buf[4] = 0x%X\n", cmd, buf[0], buf[1], buf[2], buf[3], buf[4]);
-	if (ret < 0)
-		ILI_ERR("Read report format info error\n");
+	do {
+		cmd = P5_X_GET_PEN_INFO;
+		ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 9, ON, OFF);
+		ILI_INFO("cmd = 0x%X, buf[0] = 0x%X, buf[1] = 0x%X, buf[2] = 0x%X, buf[3] = 0x%X, buf[4] = 0x%X, buf[5] = 0x%X, buf[6] = 0x%X, buf[7] = 0x%X\n", cmd, buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7]);
+		if (ret < 0)
+			ILI_ERR("Read pen info error\n");
 
-	if (buf[0] != cmd) {
-		ILI_INFO("Invalid Pen info, use default report format resolution\n");
-		ilits->pen_info_block.nPxRaw = P5_X_PEN_INFO_X_DATA_LEN;
-		ilits->pen_info_block.nPyRaw = P5_X_PEN_INFO_Y_DATA_LEN;
-		ilits->pen_info_block.nPxVa = 1;
-		ilits->pen_info_block.nPyVa = 1;
-	} else {
-		ilits->pen_info_block.nPxRaw = buf[1];
-		ilits->pen_info_block.nPyRaw = buf[2];
-		ilits->pen_info_block.nPxVa = buf[3];
-		ilits->pen_info_block.nPyVa = buf[4];
-	}
+		if (buf[0] != cmd) {
+			ILI_INFO("Invalid pen info, use default pen info resolution\n");
+			ilits->pen_info_block.nPxRaw = P5_X_PEN_INFO_X_DATA_LEN;
+			ilits->pen_info_block.nPyRaw = P5_X_PEN_INFO_Y_DATA_LEN;
+			ilits->pen_info_block.nPxVa = 1;
+			ilits->pen_info_block.nPyVa = 1;
+			ilits->pen_info_block.nPenX_MP = 0;
+			ilits->pen_info_block.nPenChipnum = 6;
+			ilits->pen_info_block.nPenSamplenum = 22;
+		} else {
+			ILI_INFO("Get pen info successfully, retry %d times\n", retry);
+			ilits->pen_info_block.nPxRaw = buf[1];
+			ilits->pen_info_block.nPyRaw = buf[2];
+			ilits->pen_info_block.nPxVa = buf[3];
+			ilits->pen_info_block.nPyVa = buf[4];
+			ilits->pen_info_block.nPenX_MP = buf[5];
+			ilits->pen_info_block.nPenChipnum = buf[6];
+			ilits->pen_info_block.nPenSamplenum = buf[7];
+			break;
+		}
+	} while (++retry < 3);
+	retry = 0;
 #endif
 #if ENABLE_CASCADE
-	cmd = P5_X_GET_CASCADE_INFO;
-	ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 5, ON, OFF);
-	ILI_INFO("cmd = 0x%X, buf[0] = 0x%X, buf[1] = 0x%X, buf[2] = 0x%X, buf[3] = 0x%X\n", cmd, buf[0], buf[1], buf[2], buf[3]);
-	if (ret < 0)
-		ILI_ERR("Read report format info error\n");
+	do {
+		cmd = P5_X_GET_CASCADE_INFO;
+		ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 5, ON, OFF);
+		ILI_INFO("cmd = 0x%X, buf[0] = 0x%X, buf[1] = 0x%X, buf[2] = 0x%X, buf[3] = 0x%X\n", cmd, buf[0], buf[1], buf[2], buf[3]);
+		if (ret < 0)
+			ILI_ERR("Read cascade info error\n");
 
-	if (buf[0] != cmd) {
-		ilits->cascade_info_block.nDisable = ENABLE;
-		ilits->cascade_info_block.nNum = 2;
-	} else {
-		ilits->cascade_info_block.nDisable = buf[1] & BIT(0);
-		ilits->cascade_info_block.nNum =  (buf[1] >> 1) & 0x07;
-	}
+		if (buf[0] != cmd) {
+			ILI_INFO("Invalid cascade info, use default value\n");
+			ilits->cascade_info_block.nDisable = ENABLE;
+			ilits->cascade_info_block.nNum = 2;
+		} else {
+			ILI_INFO("Get cascade info successfully, retry %d times\n", retry);
+			ilits->cascade_info_block.nDisable = buf[1] & BIT(0);
+			ilits->cascade_info_block.nNum =  (buf[1] >> 1) & 0x07;
+			break;
+		}
+	} while (++retry < 3);
+	retry = 0;
+	
 #else
 	ilits->cascade_info_block.nDisable = ENABLE;
 	ilits->cascade_info_block.nNum = 0;
@@ -2558,7 +2693,7 @@ out:
 
 	if (ilits->chip->core_ver >= CORE_VER_1700) {
 		ILI_INFO("Pen Type = %X\n", ilits->PenType);
-		ILI_INFO("Pen Info Data, nPxRaw = %d, nPyRaw = %d, nPxVa = %d, nPyVa = %d\n", ilits->pen_info_block.nPxRaw, ilits->pen_info_block.nPyRaw, ilits->pen_info_block.nPxVa, ilits->pen_info_block.nPyVa);
+		ILI_INFO("Pen Info Data, nPxRaw = %d, nPyRaw = %d, nPxVa = %d, nPyVa = %d, nPenX_MP = %d, nPenChipnum = %d, nPenSamplenum = %d\n", ilits->pen_info_block.nPxRaw, ilits->pen_info_block.nPyRaw, ilits->pen_info_block.nPxVa, ilits->pen_info_block.nPyVa, ilits->pen_info_block.nPenX_MP, ilits->pen_info_block.nPenChipnum, ilits->pen_info_block.nPenSamplenum);
 		ILI_INFO("Cascade Info Data, nDisable = %d, nNum = %d\n", ilits->cascade_info_block.nDisable, ilits->cascade_info_block.nNum);
 	}
 
@@ -2567,7 +2702,7 @@ out:
 
 int ili_ic_get_tp_info(void)
 {
-	int ret = 0;
+	int ret = 0, retry = 0;
 	u8 cmd[2] = {0};
 	u8 buf[20] = {0};
 
@@ -2590,27 +2725,33 @@ int ili_ic_get_tp_info(void)
 		goto out;
 	}
 
-	cmd[0] = P5_X_READ_DATA_CTRL;
-	cmd[1] = P5_X_GET_TP_INFORMATION;
+	do {
+		cmd[0] = P5_X_READ_DATA_CTRL;
+		cmd[1] = P5_X_GET_TP_INFORMATION;
 
-	if (ilits->wrapper(cmd, sizeof(cmd), NULL, 0, OFF, OFF) < 0) {
-		ILI_ERR("Write tp info pre cmd failed\n");
-		ret = -EINVAL;
-		goto out;
+		if (ilits->wrapper(cmd, sizeof(cmd), NULL, 0, OFF, OFF) < 0) {
+			ILI_ERR("Write tp info pre cmd failed\n");
+			ret = -EINVAL;
+			continue;
 
-	}
+		}
 
-	ret = ilits->wrapper(&cmd[1], sizeof(u8), buf, ilits->protocol->tp_info_len, ON, OFF);
-	if (ret < 0) {
-		ILI_ERR("Read tp info error\n");
-		goto out;
-	}
+		ret = ilits->wrapper(&cmd[1], sizeof(u8), buf, ilits->protocol->tp_info_len, ON, OFF);
+		if (ret < 0) {
+			ILI_ERR("Read tp info error\n");
+			continue;
+		}
 
-	if (buf[0] != P5_X_GET_TP_INFORMATION) {
-		ILI_ERR("Invalid tp info\n");
-		ret = -1;
-		goto out;
-	}
+		if (buf[0] != P5_X_GET_TP_INFORMATION) {
+			ILI_ERR("Invalid tp info\n");
+			ret = -1;
+			continue;
+		} else{
+			ILI_INFO("Get tp info successfully, retry %d times\n", retry);
+			ret = 0;
+			break;
+		}
+	} while (++retry < 3);
 
 out:
 	ilits->min_x = buf[1];
@@ -2627,39 +2768,83 @@ out:
 	return ret;
 }
 
-void ili_ic_get_compress_info(void)
+void ili_ic_get_report_info(void)
 {
-#if ENABLE_COMPRESS_MODE
-	int ret = 0;
-	u8 cmd = P5_X_GET_COMPRESS_INFORMATION;
+	int ret = 0, retry = 0;
+	u8 cmd = P5_X_GET_REPORT_INFORMATION;
 	u8 buf[10] = {0};
 
-	if (ilits->info_from_hex  && (ilits->chip->core_ver >= CORE_VER_1700)) {
-		buf[1] = ilits->fw_info[0];
-		goto out;
-	}
+	memset(buf, 0xFF, sizeof(buf));
 
-	ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 5, ON, OFF);
-	if (ret < 0)
-		ILI_ERR("Read compress info error\n");
+	if ( ilits->chip->core_ver >= CORE_VER_2100 ) {
+		if (ilits->info_from_hex) {
+			buf[1] = ilits->fw_info[0];
+			buf[3] = ilits->fw_info[2];
+			buf[4] = ilits->fw_info[3];
+			goto out;
+		}
 
-	if (buf[0] != cmd) {
-		ILI_INFO("Invalid compress info, use default value\n");
-		ilits->compress_disable = true;
-		ilits->compress_handonly_disable = true;
-		ilits->compress_penonly_disable = true;
-	} else {
+		do {
+			cmd = P5_X_GET_REPORT_INFORMATION;
+			ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 6, ON, OFF);
+			if (ret < 0)
+				ILI_ERR("Read report info error\n");
+
+			if (buf[0] != cmd) {
+				ILI_INFO("Invalid report info, use default value\n");
+				buf[1] = 0xFF; /*set compress disable*/
+				buf[3] = 0xFF;
+				buf[4] = 0xFF;
+			} else {
+				ILI_INFO("Get report info successfully, retry %d times\n", retry);
+				break;
+			}
+		} while(++retry < 3);
+#if ENABLE_COMPRESS_MODE
 		ilits->compress_disable = (buf[1] & 0x20) >> 5;
 		ilits->compress_handonly_disable = (buf[1] & 0x40) >> 6;
 		ilits->compress_penonly_disable = (buf[1] & 0x80) >> 7;
+		ILI_INFO("compress_disable = %d, compress_handonly_disable = %d, compress_penonly_disable = %d\n", ilits->compress_disable, ilits->compress_handonly_disable, ilits->compress_penonly_disable);
+#endif
+	} else if (ilits->chip->core_ver >= CORE_VER_1700 && ilits->chip->core_ver < CORE_VER_2100) {
+#if ENABLE_COMPRESS_MODE
+		if (ilits->info_from_hex) {
+			buf[1] = ilits->fw_info[0];
+			goto out;
+		}
+
+		do {
+			cmd = P5_X_GET_REPORT_INFORMATION;
+			ret = ilits->wrapper(&cmd, sizeof(cmd), buf, 6, ON, OFF);
+			if (ret < 0)
+				ILI_ERR("Read report info error\n");
+
+			if (buf[0] != cmd) {
+				ILI_INFO("Invalid report info, use default value\n");
+				buf[1] = 0xFF; /*set compress disable*/
+				buf[3] = 0xFF;
+				buf[4] = 0xFF;
+			} else {
+				ILI_INFO("Get report info successfully, retry %d times\n", retry);
+				break;
+			}
+		} while(++retry < 3);
+
+		ilits->compress_disable = (buf[1] & 0x20) >> 5;
+		ilits->compress_handonly_disable = (buf[1] & 0x40) >> 6;
+		ilits->compress_penonly_disable = (buf[1] & 0x80) >> 7;
+		ILI_INFO("compress_disable = %d, compress_handonly_disable = %d, compress_penonly_disable = %d\n",
+			ilits->compress_disable, ilits->compress_handonly_disable, ilits->compress_penonly_disable);
+#endif
 	}
 
 out:
-	ilits->compress_disable = (buf[1] & 0x20) >> 5;
-	ilits->compress_handonly_disable = (buf[1] & 0x40) >> 6;
-	ilits->compress_penonly_disable = (buf[1] & 0x80) >> 7;
-	ILI_INFO("compress_disable = %d, compress_handonly_disable = %d, compress_penonly_disable = %d\n", ilits->compress_disable, ilits->compress_handonly_disable, ilits->compress_penonly_disable);
-#endif
+	ilits->rib.nDemoPacketID = buf[3];
+	ilits->rib.nDemoFingerType = buf[4] & 0x07;
+	ilits->rib.nDemoCustomerType = (buf[4] >> 3) & 0x07;
+	ilits->rib.nDemoPenType = (buf[4] >> 6) & 0x03;
+	ILI_INFO("Report Info : nDemoPacketID = %x,  nDemoFingerType = %x, nDemoCustomerType = %x, nDemoPenType = %x\n",
+			ilits->rib.nDemoPacketID, ilits->rib.nDemoFingerType, ilits->rib.nDemoCustomerType, ilits->rib.nDemoPenType);
 }
 
 
@@ -2671,8 +2856,15 @@ int ili_ic_get_all_info(void)
 	u8 cmd = P5_X_GET_ALL_INFORMATION;
 	u8 buf[100] = {0};
 	bool get_all_info;
+#endif
 
-	if (ilits->wrapper(&cmd, sizeof(cmd), buf, 96, ON, OFF) < 0) {
+	ili_ic_get_protocl_ver();
+	if (ilits->info_from_hex)
+		goto out;
+#if (TDDI_INTERFACE == BUS_I2C && ENABLE_GET_ALL_INFO)
+
+
+	if (ilits->wrapper(&cmd, sizeof(cmd), buf, 97, ON, OFF) < 0) {
 		ILI_ERR("Write ALL info cmd failed\n");
 		get_all_info = false;
 		ret = -EINVAL;
@@ -2712,7 +2904,7 @@ int ili_ic_get_all_info(void)
 		}
 
 		/* GET_COMPRESS_INFORMATION */
-		cmd = P5_X_GET_COMPRESS_INFORMATION;
+		cmd = P5_X_GET_REPORT_INFORMATION;
 		if (buf[52] != cmd) {
 			ILI_INFO("Invalid compress & report format info, use default report format resolution\n");
 			ilits->compress_disable = true;
@@ -2726,6 +2918,10 @@ int ili_ic_get_all_info(void)
 			} else {
 				ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF;
 			}
+			ilits->rib.nDemoPacketID = 0xFF;
+			ilits->rib.nDemoFingerType = 0xFF & 0x07;
+			ilits->rib.nDemoCustomerType = (0xFF >> 3) & 0x07;
+			ilits->rib.nDemoPenType = (0xFF >> 6) & 0x03;
 		} else {
 			/* GET_COMPRESS_INFORMATION(0x2B) */
 			ilits->compress_disable = (buf[53] & 0x20) >> 5;
@@ -2739,13 +2935,16 @@ int ili_ic_get_all_info(void)
 			ilits->PenType = buf[54] >> 6;
 			ilits->customertype_off = POSITION_CUSTOMER_TYPE_OFF_3BITS;
 
+			ilits->rib.nDemoPacketID = buf[55];
+			ilits->rib.nDemoFingerType = buf[56] & 0x07;
+			ilits->rib.nDemoCustomerType = (buf[56] >> 3) & 0x07;
+			ilits->rib.nDemoPenType = (buf[56] >> 6) & 0x03;
+			
 			if (ilits->PenType == POSITION_PEN_TYPE_ON) {
 				ilits->touch_num = MAX_TOUCH_NUM + MAX_PEN_NUM;
 				ili_set_tp_data_len(DATA_FORMAT_DEMO, false, NULL);
 				ILI_INFO("Panel support Pen Mode, Packet Len = %d, Touch Number = %d\n", ilits->tp_data_len, ilits->touch_num);
 			}
-
-			/* reserved : buf[55] ~ buf[56] = 0xFF */
 		}
 
 #if ENABLE_PEN_MODE
@@ -2757,11 +2956,17 @@ int ili_ic_get_all_info(void)
 			ilits->pen_info_block.nPyRaw = P5_X_PEN_INFO_Y_DATA_LEN;
 			ilits->pen_info_block.nPxVa = 1;
 			ilits->pen_info_block.nPyVa = 1;
+			ilits->pen_info_block.nPenX_MP = 0;
+			ilits->pen_info_block.nPenChipnum = 6;
+			ilits->pen_info_block.nPenSamplenum = 22;
 		} else {
 			ilits->pen_info_block.nPxRaw = buf[58];
 			ilits->pen_info_block.nPyRaw = buf[59];
 			ilits->pen_info_block.nPxVa = buf[60];
 			ilits->pen_info_block.nPyVa = buf[61];
+			ilits->pen_info_block.nPenX_MP = buf[62];
+			ilits->pen_info_block.nPenChipnum = buf[63];
+			ilits->pen_info_block.nPenSamplenum = buf[64];
 		}
 		/* reserved : buf[62] ~ buf[65] = 0xFF */
 #endif
@@ -2786,32 +2991,27 @@ int ili_ic_get_all_info(void)
 	}
 
 	if (get_all_info == true) {
-		ILI_INFO("Firmware version(0x%8X) = %d.%d.%d.%d\n",ilits->chip->fw_ver , buf[16], buf[17], buf[18], buf[19]);
-		ILI_INFO("Firmware MP version(0x%8X) = %d.%d.%d.%d\n",ilits->chip->fw_mp_ver , buf[20], buf[21], buf[22], buf[23]);
+		ILI_INFO("Firmware AP Version(0x%8X) = %d.%d.%d.%d\n",ilits->chip->fw_ver , buf[16], buf[17], buf[18], buf[19]);
+		ILI_INFO("Firmware MP Version(0x%8X) = %d.%d.%d.%d\n",ilits->chip->fw_mp_ver , buf[20], buf[21], buf[22], buf[23]);
 		ILI_INFO("Core version = %d.%d.%d.%d\n", buf[25], buf[26], buf[27], buf[28]);
 		ILI_INFO("TP Info: min_x = %d, min_y = %d, max_x = %d, max_y = %d\n", ilits->min_x, ilits->min_y, ilits->max_x, ilits->max_y);
 		ILI_INFO("TP Info: xch = %d, ych = %d, stx = %d, srx = %d\n", ilits->xch_num, ilits->ych_num, ilits->stx, ilits->srx);
+		ILI_INFO("Report Info : nDemoPacketID = %x,  nDemoFingerType = %x, nDemoCustomerType = %x, nDemoPenType = %x\n", ilits->rib.nDemoPacketID, ilits->rib.nDemoFingerType, ilits->rib.nDemoCustomerType, ilits->rib.nDemoPenType);
 		ILI_INFO("Compress Info : compress_disable = %d, compress_handonly_disable = %d, compress_penonly_disable = %d\n",ilits->compress_disable, ilits->compress_handonly_disable, ilits->compress_penonly_disable);
-		ILI_INFO("Pen Len Info : PxRaw = %d, PyRaw = %d, PxVa = %d, PyVa = %d\n", ilits->pen_info_block.nPxRaw, ilits->pen_info_block.nPyRaw, ilits->pen_info_block.nPxVa, ilits->pen_info_block.nPyVa);
+		ILI_INFO("Pen Len Info : PxRaw = %d, PyRaw = %d, PxVa = %d, PyVa = %d, nPenX_MP = %d, nPenChipnum = %d, nPenSamplenum = %d\n", ilits->pen_info_block.nPxRaw, ilits->pen_info_block.nPyRaw, ilits->pen_info_block.nPxVa, ilits->pen_info_block.nPyVa, ilits->pen_info_block.nPenX_MP, ilits->pen_info_block.nPenChipnum, ilits->pen_info_block.nPenSamplenum);
 		ILI_INFO("CASCADE Info : cascade_info_block.nDisable = %d, cascade_info_block.nNum = %d\n", ilits->cascade_info_block.nDisable, ilits->cascade_info_block.nNum);
 		ILI_INFO("Panel info: width = %d, height = %d\n", ilits->panel_wid, ilits->panel_hei);
 		ILI_INFO("Transfer touch coordinate = %s, Customer Type = %X, Report Resolution Format Mode = %X\n", ilits->trans_xy ? "ON" : "OFF", ilits->rib.nCustomerType, ilits->rib.nReportResolutionMode);
-	} else {
-		ili_ic_get_core_ver();
-		ili_ic_get_protocl_ver();
-		ili_ic_get_fw_ver();
-		ili_ic_get_tp_info();
-		ili_ic_get_panel_info();
-		ili_ic_get_compress_info();
+		return ret;
 	}
-#else
+#endif
+
+out:
 	ili_ic_get_core_ver();
-	ili_ic_get_protocl_ver();
 	ili_ic_get_fw_ver();
 	ili_ic_get_tp_info();
 	ili_ic_get_panel_info();
-	ili_ic_get_compress_info();
-#endif
+	ili_ic_get_report_info();
 
 	return ret;
 }
@@ -2839,7 +3039,7 @@ static void ilitek_tddi_ic_check_protocol_ver(u32 pver)
 
 int ili_ic_get_protocl_ver(void)
 {
-	int ret = 0;
+	int ret = 0, retry = 0;
 	u8 cmd[2] = {0};
 	u8 buf[10] = {0};
 	u32 ver;
@@ -2851,27 +3051,33 @@ int ili_ic_get_protocl_ver(void)
 		goto out;
 	}
 
-	cmd[0] = P5_X_READ_DATA_CTRL;
-	cmd[1] = P5_X_GET_PROTOCOL_VERSION;
+	do {
+		cmd[0] = P5_X_READ_DATA_CTRL;
+		cmd[1] = P5_X_GET_PROTOCOL_VERSION;
 
-	if (ilits->wrapper(cmd, sizeof(cmd), NULL, 0, OFF, OFF) < 0) {
-		ILI_ERR("Write protocol ver pre cmd failed\n");
-		ret = -EINVAL;
-		goto out;
+		if (ilits->wrapper(cmd, sizeof(cmd), NULL, 0, OFF, OFF) < 0) {
+			ILI_ERR("Write protocol ver pre cmd failed\n");
+			ret = -EINVAL;
+			continue;
 
-	}
+		}
 
-	if (ilits->wrapper(&cmd[1], sizeof(u8), buf, ilits->protocol->pro_ver_len, ON, OFF) < 0) {
-		ILI_ERR("Read protocol version error\n");
-		ret = -EINVAL;
-		goto out;
-	}
+		if (ilits->wrapper(&cmd[1], sizeof(u8), buf, ilits->protocol->pro_ver_len, ON, OFF) < 0) {
+			ILI_ERR("Read protocol version error\n");
+			ret = -EINVAL;
+			continue;
+		}
 
-	if (buf[0] != P5_X_GET_PROTOCOL_VERSION) {
-		ILI_ERR("Invalid protocol ver\n");
-		ret = -1;
-		goto out;
-	}
+		if (buf[0] != P5_X_GET_PROTOCOL_VERSION) {
+			ILI_ERR("Invalid protocol ver\n");
+			ret = -1;
+			continue;
+		} else{
+			ILI_INFO("Get protocol ver successfully, retry %d times\n", retry);
+			ret = 0;
+			break;
+		}
+	} while(++retry < 3);
 
 out:
 	ver = buf[1] << 16 | buf[2] << 8 | buf[3];
@@ -2883,10 +3089,22 @@ out:
 	return ret;
 }
 
+static u8 ili_chip_id_translate_to_ascii(u8 data)
+{
+	u8 ret = 0;
+	if (data >= 0 && data <= 9) {
+		ret = data + 48;
+	} else if (data >= 0x0A && data <= 0x23) {
+		ret = data - 0x0A + 65;
+	}
+	return ret;
+}
+
 int ili_ic_get_info(void)
 {
 	int ret = 0;
 	u8 ddi_data = 0;
+	u8 tmp1 = 0, tmp2 = 0;
 
 	if (!atomic_read(&ilits->ice_stat)) {
 		ILI_ERR("ice mode doesn't enable\n");
@@ -2897,25 +3115,42 @@ int ili_ic_get_info(void)
 	if (ili_ice_mode_read(ilits->chip->pid_addr, &ilits->chip->pid, sizeof(u32)) < 0)
 		ILI_ERR("Read chip pid error\n");
 
+	if (((ilits->chip->pid >> 28) & 0xF) == 0xF) {
+		/* Need to Read Second Chip ID */
+		if (ili_ice_mode_read(ilits->chip->second_pid_addr, &ilits->chip->second_pid, sizeof(u32)) < 0)
+			ILI_ERR("Read second chip pid error\n");
+		ilits->chip->id = ((ilits->chip->second_pid & 0x0000FFFF) << 12) + ((ilits->chip->pid & 0x0FFF0000) >> 16);
+
+		tmp1 = (ilits->chip->second_pid & 0xFF00) >> 8;
+		tmp2 = (ilits->chip->pid & 0x00FF0000) >> 16;
+		tmp1 = ili_chip_id_translate_to_ascii(tmp1);
+		tmp2 = ili_chip_id_translate_to_ascii(tmp2);
+		if (tmp1 == 0 || tmp2 == 0) {
+			ILI_ERR("Chip id translate error\n");
+		}
+		snprintf(ilits->chip->product_id, sizeof(ilits->chip->product_id), "%c%02X%X%c",
+			tmp1, ilits->chip->second_pid & 0xFF, (ilits->chip->pid & 0x0F000000) >> 24, tmp2);
+	} else {
+		ilits->chip->id = ilits->chip->pid >> 16;
+		snprintf(ilits->chip->product_id, sizeof(ilits->chip->product_id), "%04X", ilits->chip->id);
+		if (ilits->chip->id == ILI9882_CHIP) {
+			ili_ic_get_ddi_reg_onepage(0x6, 0xF3, &ddi_data, OFF);
+			if (ddi_data == 0x30)
+				snprintf(ilits->chip->product_id, sizeof(ilits->chip->product_id), "%04X", ILI2882_CHIP);
+		}
+	}
+
 	if (ili_ice_mode_read(ilits->chip->otp_addr, &ilits->chip->otp_id, sizeof(u32)) < 0)
 		ILI_ERR("Read otp id error\n");
 	if (ili_ice_mode_read(ilits->chip->ana_addr, &ilits->chip->ana_id, sizeof(u32)) < 0)
 		ILI_ERR("Read ana id error\n");
 
-	ilits->chip->id = ilits->chip->pid >> 16;
 	ilits->chip->type = (ilits->chip->pid & 0x0000FF00) >> 8;
 	ilits->chip->ver = ilits->chip->pid & 0xFF;
 	ilits->chip->otp_id &= 0xFF;
 	ilits->chip->ana_id &= 0xFF;
-
-	ilits->chip->product_id = ilits->chip->id;
-	if (ilits->chip->id == ILI9882_CHIP) {
-		ili_ic_get_ddi_reg_onepage(0x6, 0xF3, &ddi_data, OFF);
-		if (ddi_data == 0x30)
-			ilits->chip->product_id = ILI2882_CHIP;
-	}
-
-	ILI_INFO("CHIP ID = %x\n", ilits->chip->product_id);
+	
+	ILI_INFO("CHIP ID = %s\n", ilits->chip->product_id);
 
 	ret = ilitek_tddi_ic_check_info(ilits->chip->pid, ilits->chip->id);
 	return ret;
@@ -2924,6 +3159,7 @@ int ili_ic_get_info(void)
 int ili_cascade_ic_get_info(bool enter_ice, bool exit_ice)
 {
 	int ret = 0;
+	bool needSecondSlaveChipID = false;
 
 #if (TDDI_INTERFACE == BUS_I2C)
 	if (enter_ice) {
@@ -2933,6 +3169,11 @@ int ili_cascade_ic_get_info(bool enter_ice, bool exit_ice)
 	if (ili_ice_mode_read_by_mode(ilits->chip->pid_addr, &ilits->chip->slave_pid, sizeof(u32), SLAVE) < 0)
 		ILI_ERR("Read Slave chip pid error\n");
 
+	if (((ilits->chip->slave_pid >> 28) & 0xF) == 0xF) {
+		needSecondSlaveChipID = true;
+		if (ili_ice_mode_read_by_mode(ilits->chip->second_pid_addr, &ilits->chip->slave_second_pid, sizeof(u32), SLAVE) < 0)
+			ILI_ERR("Read second slave chip pid error\n");
+	}
 
 	ili_ic_get_info();
 
@@ -2944,6 +3185,11 @@ int ili_cascade_ic_get_info(bool enter_ice, bool exit_ice)
 	ili_ic_get_info();
 
 	ili_spi_ice_mode_read(TDDI_PID_ADDR, &ilits->chip->slave_pid, sizeof(u32), SLAVE);
+
+	if (((ilits->chip->slave_pid >> 28) & 0xF) == 0xF) {
+		needSecondSlaveChipID = true;
+		ili_spi_ice_mode_read(TDDI_SECOND_PID_ADDR, &ilits->chip->slave_second_pid, sizeof(u32), SLAVE);
+	}
 
 	/* set mspi 0 */
 	if (ili_ice_mode_write_by_mode(MSPI_REG, 0x00, 1, MASTER) < 0) {
@@ -2958,12 +3204,17 @@ int ili_cascade_ic_get_info(bool enter_ice, bool exit_ice)
 
 	ilits->chip->slave_id = ilits->chip->slave_pid >> 16;
 
-	if (ilits->chip->pid != ilits->chip->slave_pid) {
+	/* Compare chip id and chip type.*/
+	if (((ilits->chip->pid & 0xFFFFFF00) != (ilits->chip->slave_pid & 0xFFFFFF00)) ||
+			(needSecondSlaveChipID && ((ilits->chip->second_pid & 0xFFFF) != (ilits->chip->slave_second_pid & 0xFFFF)))) {
 		ILI_ERR("Slave chip pid different from Master\n");
 		ret = -1;
 	}
 
 	ILI_INFO("Read Slave CHIP PID = 0x%X, CHIP ID = 0x%X\n", ilits->chip->slave_pid, ilits->chip->slave_id);
+	if (needSecondSlaveChipID) {
+		ILI_INFO("Read Slave Second CHIP PID = 0x%X\n", ilits->chip->second_pid);
+	}
 	return ret;
 }
 
@@ -3091,10 +3342,10 @@ int ili_ic_check_debug_lite_support(int format, bool send, u8 *data)
 	cmd[0] = P5_X_NEW_CONTROL_FORMAT;
 	cmd[1] = ctrl;
 	cmd[2] = data_type;
-	cmd[3] = debug_ctrl;
+	cmd[3] = 0x0A;	/* pre command */
 	cmd[9] = 0x0A;	/* pre command */
 
-	ret = ilits->wrapper(cmd, 10, buf, 2, ON, OFF);
+	ret = ilits->wrapper(cmd, 10, buf, 1, ON, OFF);
 	if (ret < 0) {
 		ILI_ERR("check debug lite function failed\n");
 		return ret;
@@ -3142,6 +3393,7 @@ static struct ilitek_ic_info chip;
 void ili_ic_init(void)
 {
 	chip.pid_addr =		   	TDDI_PID_ADDR;
+	chip.second_pid_addr =	TDDI_SECOND_PID_ADDR;
 	chip.pc_counter_addr = 		TDDI_PC_COUNTER_ADDR;
 	chip.pc_latch_addr =		TDDI_PC_LATCH_ADDR;
 	chip.otp_addr =		   	TDDI_OTP_ID_ADDR;

@@ -72,7 +72,6 @@
 #include <linux/security.h>
 #include <linux/mount.h>
 #include <linux/firmware.h>
-#include <linux/pinctrl/consumer.h>
 
 #ifdef CONFIG_OF
 #include <linux/of_address.h>
@@ -88,20 +87,13 @@
 #endif
 #include <linux/notifier.h>
 #include <linux/fb.h>
-#else
-//#include <linux/earlysuspend.h>
 #endif
 
 #ifdef CONFIG_DRM_MSM
 #include <linux/msm_drm_notify.h>
 #endif
 
-#ifdef CONFIG_MTK_SPI
-#include "mt_spi.h"
-#include "sync_write.h"
-#endif
-
-#define DRIVER_VERSION			"3.0.9.2.230412"
+#define DRIVER_VERSION			"3.0.12.0.250325"
 
 #define ENABLE			1
 #define DISABLE			0
@@ -121,10 +113,10 @@
 #define VCC_VOLTAGE					1800000
 #define SPI_CLK						9		/* follow by clk list */
 #define IRQ_GPIO_NUM				66
-#define TR_BUF_SIZE					(6*K)	/* Buffer size of touch report */
+#define TR_BUF_SIZE					(10*K)	/* Buffer size of touch report */
 #define TR_BUF_LIST_SIZE			(256)	/* Buffer size of touch report for debug data */
 #define SPI_TX_BUF_SIZE  			(6*K)
-#define SPI_RX_BUF_SIZE  			(6*K)
+#define SPI_RX_BUF_SIZE  			(10*K)
 #define WQ_ESD_DELAY				4000
 #define WQ_BAT_DELAY				2000
 #define AP_INT_TIMEOUT				600		/*600ms*/
@@ -138,26 +130,37 @@
 #define REGULATOR_POWER				DISABLE
 #define TP_SUSPEND_PRIO				ENABLE
 #define BOOT_FW_UPDATE				DISABLE
-#define RESUME_BY_DDI				ENABLE
+#define RESUME_BY_DDI				DISABLE
 #define MP_INT_LEVEL				DISABLE
 #define PLL_CLK_WAKEUP_TP_RESUME	DISABLE
-#define CHARGER_NOTIFIER_CALLBACK	ENABLE
+#define CHARGER_NOTIFIER_CALLBACK	DISABLE
 #define ENABLE_EDGE_PALM_PARA		DISABLE
 #define MULTI_REPORT_RATE			DISABLE
 #define ENGINEER_FLOW				ENABLE
 #define DMESG_SEQ_FILE				ENABLE
-#define GENERIC_KERNEL_IMAGE		ENABLE/*follow gki */
+#define GENERIC_KERNEL_IMAGE		DISABLE/*follow gki */
 #define SUSPEND_RESUME_SUPPORT		ENABLE
 #define ENABLE_GET_ALL_INFO 		DISABLE /*GET_ALL_INFO options*/
-#define BOOT_FW_UPDATE_MODE			BOOT_FW_VER_DIFF
 #define ENABLE_PEN_MODE 			DISABLE	/*Pen mode options*/
 #define ENABLE_CASCADE  			DISABLE
-#define ENABLE_SPICASCADE_V2  		ENABLE /* for 9882V after spi flow*/
 #define ENABLE_COMPRESS_MODE 		DISABLE	/*Compress mode options*/
+
+#if (ENABLE_CASCADE && TDDI_INTERFACE == BUS_SPI)
+#define ENABLE_SPICASCADE_V2  		ENABLE /* if 9882T should set DISABLE*/
+#else
+#define ENABLE_SPICASCADE_V2  		DISABLE
+#endif
 
 #define BOOT_FW_VER_DIFF			0
 #define BOOT_FW_VER_UPGRADE			1
 #define BOOT_FW_VER_DOWNGRADE		2
+#define BOOT_FW_UPDATE_MODE			BOOT_FW_VER_DIFF
+#if (TDDI_INTERFACE == BUS_SPI)
+#ifdef CONFIG_MTK_SPI
+#include "mt_spi.h"
+#include "sync_write.h"
+#endif
+#endif
 
 #define COMPRESS_PACKET_LEN			4093
 
@@ -185,6 +188,22 @@
 #endif
 #define SPI_DMA_TRANSFER_SPLIT_OLD	DISABLE
 #define SPRD_SYSFS_SUSPEND_RESUME	DISABLE
+#define MTK_DISP_SUSPEND_RESUME		ENABLE
+#define QCOM_PANEL_SUSPEND_RESUME	DISABLE
+
+#if QCOM_PANEL_SUSPEND_RESUME
+#include <linux/soc/qcom/panel_event_notifier.h>
+#endif
+
+
+#if MTK_DISP_SUSPEND_RESUME
+/*
+add in Makefile
+ccflags-$(CONFIG_DRM_MEDIATEK_V2) += -I$(srctree)/drivers/gpu/drm/mediatek/mediatek_v2/
+*/
+#include "../../../drivers/gpu/drm/mediatek/mediatek_v2/mtk_disp_notify.h"
+#include "../../../drivers/gpu/drm/mediatek/mediatek_v2/mtk_panel_ext.h"
+#endif
 
 /* Path */
 #define DEBUG_DATA_FILE_SIZE		(10*K)
@@ -200,11 +219,7 @@
 #define DEBUG_NONE		0
 #define DEBUG_ALL		1
 #define DEBUG_OUTPUT	DEBUG_NONE
-#define GESTURE_SINGLE_DOUBLE       3
-#define GESTURE_DOUBLE              2
-#define GESTURE_SINGLE              1
-#define GESTURE_DISABLE             0
-extern int txd_ili_gesture_mode;
+
 #define ILI_INFO(fmt, arg...)						\
 ({									\
 	pr_info("ILITEK:[INFO] (%s, %d): " fmt, __func__, __LINE__, ##arg);	\
@@ -318,6 +333,7 @@ enum TP_SLEEP_CTRL {
 	DEEP_SLEEP_IN = 0x3
 };
 
+/* Tag Info 0xAF */
 enum TP_FW_BLOCK_NUM {
 	AP = 1,
 	DATA = 2,
@@ -337,9 +353,23 @@ enum TP_FW_BLOCK_NUM {
 	RESERVE_BLOCK10 = 16,
 };
 
+/* Tag Info 0xB1 */
+enum TP_FW_B1_BLOCK_NUM {
+	CUSTOMER = 1,
+	MPDATA = 2,
+	TRIMCODE = 3,
+};
+
+enum TP_FW_BLOCK_MODES_NEED_UPGRADE {	
+	NEED_UPGRADE_AP = 0,
+	NEED_UPGRADE_MP = 1,
+	NEED_UPGRADE_GESTURE = 2,
+};
+
 enum TP_FW_BLOCK_TAG {
 	BLOCK_TAG_AF = 0xAF,
-	BLOCK_TAG_B0 = 0xB0
+	BLOCK_TAG_B0 = 0xB0,
+	BLOCK_TAG_B2 = 0xB2
 };
 
 enum TP_WQ_TYPE {
@@ -366,6 +396,7 @@ enum TP_DATA_FORMAT {
 	DATA_FORMAT_DEBUG_LITE_WINDOW,
 	DATA_FORMAT_DEBUG_LITE_AREA,
 	DATA_FORMAT_DEBUG_LITE_PEN,
+	DATA_FORMAT_DEBUG_LITE_PEN_AREA,
 };
 
 enum NODE_MODE_SWITCH {
@@ -378,6 +409,7 @@ enum NODE_MODE_SWITCH {
 	DEBUG_PEN_ONLY_MODE,
 	DEBUG_HAND_ONLY_MODE,
 	DEBUG_LITE_PEN,
+	DEBUG_LITE_PEN_AREA,
 };
 
 enum TP_MODEL {
@@ -414,6 +446,9 @@ enum TP_ERR_CODE {
 	EFW_ERASE,
 	EFW_PROGRAM,
 	EFW_INTERFACE,
+	EFW_BACKUP,
+	EFW_FP,
+	EFW_GESRUN_FAIL,/*Can't polling gesture run key after gesture recovery*/
 };
 
 enum TP_IC_TYPE {
@@ -492,7 +527,8 @@ struct gesture_symbol {
 	u8 alphabet_two_line_2_bottom :1;
 	u8 alphabet_F                 :1;
 	u8 alphabet_AT                :1;
-	u8 reserve0 		      :5;
+	u8 single_tap                 :1;
+	u8 reserve0 		      :4;
 };
 
 struct report_info_block {
@@ -500,23 +536,14 @@ struct report_info_block {
 	u8 nIsHostDownload	:1;
 	u8 nIsSPIICE		:1;
 	u8 nIsSPISLAVE		:1;
-	u8 nIsI2C		:1;
+	u8 nIsI2C			:1;
 	u8 nReserved00		:3;
 	u8 nReportResolutionMode:3;
 	u8 nCustomerType	:5;
-	u8 nReserved02		:8;
-	u8 nReserved03		:8;
-};
-
-struct ili_debug_info{//Glove Hopping Charge NoiseWarning Rebase Bending GndUnstable Palm
-	u8 nGlove		    : 1;
-	u8 nHopping		    : 1;
-	u8 nCharge		    : 1;
-	u8 nNoiseWarning	: 1;
-	u8 nRebase		    : 1;
-	u8 nBending		    : 1;
-	u8 nGndUnstable  	: 1;
-	u8 nPalm			: 1;
+	u8 nDemoPacketID	:8;
+	u8 nDemoFingerType	:3;
+	u8 nDemoCustomerType:3;
+	u8 nDemoPenType		:2;
 };
 
 struct file_buffer {
@@ -541,9 +568,9 @@ struct pen_info_block {
 	u8 nPyRaw  :8;
 	u8 nPxVa   :8;
 	u8 nPyVa   :8;
-	u8 nReserved00  :8;
-	u8 nReserved01	:8;
-	u8 nReserved02  :8;
+	u8 nPenX_MP  :8;
+	u8 nPenChipnum	:8;
+	u8 nPenSamplenum  :8;
 	u8 nReserved03	:8;
 };
 
@@ -590,7 +617,7 @@ struct ilitek_pen_info {
 #define TOUCH_SCREEN_X_MIN			0
 #define TOUCH_SCREEN_Y_MIN			0
 #define TOUCH_SCREEN_X_MAX			720
-#define TOUCH_SCREEN_Y_MAX			1612
+#define TOUCH_SCREEN_Y_MAX			1440
 #define MAX_TOUCH_NUM				10
 #define MAX_PEN_NUM			     	1
 #define PEN_INDEX	 				10
@@ -610,7 +637,8 @@ struct ilitek_pen_info {
 #define CORE_VER_1470				0x01040700
 #define CORE_VER_1600				0x01060000
 #define CORE_VER_1700				0x01070000
-#define MAX_HEX_FILE_SIZE			(256*K)
+#define CORE_VER_2100				0x02010000
+#define MAX_HEX_FILE_SIZE			(1024*K)
 #define ILI_FILE_HEADER				256
 #define DLM_START_ADDRESS			0x20610
 #define DLM_HEX_ADDRESS				0x10000
@@ -621,10 +649,12 @@ struct ilitek_pen_info {
 #define RSV_BK_ST_ADDR				0x1E000
 #define RSV_BK_END_ADDR				0x1E3FF
 #define FW_BLOCK_INFO_NUM			17
+#define FW_BLOCK_INFO_B1_NUM		4
+#define DEFINED_MODE_NUM		    3
 #if SPI_DMA_TRANSFER_SPLIT
 #define SPI_UPGRADE_LEN				2048
 #else
-#define SPI_UPGRADE_LEN				0
+#define SPI_UPGRADE_LEN				(16*K)
 #endif
 #define SPI_BUF_SIZE				MAX_HEX_FILE_SIZE
 #define INFO_HEX_ST_ADDR			0x4F
@@ -688,8 +718,8 @@ struct ilitek_pen_info {
 #define INTR1_reserved_0			(BIT(1)|BIT(2)|BIT(3)|BIT(4)|BIT(5)|BIT(6)|BIT(7))
 #define INTR1_reg_wdt_alarm_int_flag		BIT(8)
 #define INTR1_reserved_1			(BIT(9)|BIT(10)|BIT(11)|BIT(12)|BIT(13)|BIT(14)|BIT(15))
-#define INTR1_reg_dma_ch1_int_flag		BIT(16)
-#define INTR1_reg_dma_ch0_int_flag		BIT(17)
+#define INTR1_reg_dma_ch0_int_flag		BIT(16)
+#define INTR1_reg_dma_ch1_int_flag		BIT(17)
 #define INTR1_reg_dma_frame_done_int_flag	BIT(18)
 #define INTR1_reg_dma_tdi_done_int_flag		BIT(19)
 #define INTR1_reserved_2			(BIT(20)|BIT(21)|BIT(22)|BIT(23))
@@ -743,8 +773,8 @@ struct ilitek_pen_info {
 #define INTR33_reserved_0				(BIT(1)|BIT(2)|BIT(3)|BIT(4)|BIT(5)|BIT(6)|BIT(7))
 #define INTR33_reg_wdt_alarm_int_en			BIT(8)
 #define INTR33_reserved_1				(BIT(9)|BIT(10)|BIT(11)|BIT(12)|BIT(13)|BIT(14)|BIT(15))
-#define INTR33_reg_dma_ch1_int_en			BIT(16)
-#define INTR33_reg_dma_ch0_int_en			BIT(17)
+#define INTR33_reg_dma_ch0_int_en			BIT(16)
+#define INTR33_reg_dma_ch1_int_en			BIT(17)
 #define INTR33_reg_dma_frame_done_int_en		BIT(18)
 #define INTR33_reg_dma_tdi_done_int_en			BIT(19)
 #define INTR33_reserved_2				(BIT(20)|BIT(21)|BIT(22)|BIT(23))
@@ -757,7 +787,7 @@ struct ilitek_pen_info {
 #define FLASH0_ADDR						(FLASH_BASED_ADDR + 0x0)
 #define FLASH0_reg_flash_csb			FLASH0_ADDR
 #define FLASH0_reserved_0				(BIT(8)|BIT(9)|BIT(10)|BIT(11)|BIT(12)|BIT(13)|BIT(14)|BIT(15))
-#define FLASH0_reg_preclk_sel			(BIT(16)|BIT(17)|BIT(18)|BIT(19)|BIT(20)|BIT(21)|BIT(22)|BIT(23))
+#define FLASH0_reg_preclk_sel			(BIT(16)|BIT(17)|BIT(18)|BIT(19))
 #define FLASH0_reg_rx_dual				BIT(24)
 #define FLASH0_reg_tx_dual				BIT(25)
 #define FLASH0_reserved_26				(BIT(26)|BIT(27)|BIT(28)|BIT(29)|BIT(30)|BIT(31))
@@ -780,6 +810,8 @@ struct ilitek_pen_info {
 #define FLASH4_reg_flash_rd_finish_state	BIT(17)
 #define FLASH4_reserved_2					(BIT(18)|BIT(19)|BIT(20)|BIT(21)|BIT(22)|BIT(23))
 #define FLASH4_reg_flash_dma_trigger_en		(BIT(24)|BIT(25)|BIT(26)|BIT(27)|BIT(28)|BIT(29)|BIT(30)|BIT(31))
+#define FLASH_CASCADE_ADDR				0x4104B
+#define FLASH_reg_cas_fw_trigger_en		BIT(7)
 
 /* Dummy Registers */
 #define WDT_DUMMY_BASED_ADDR				0x5101C
@@ -838,8 +870,6 @@ struct ilitek_pen_info {
 #define GESTURE_S						0x6A
 #define GESTURE_Z						0x6B
 #define KEY_GESTURE_POWER				KEY_POWER
-#define KEY_GESTURE_TAP2				KEY_POWER
-#define KEY_GESTURE_TAP1				KEY_U
 #define KEY_GESTURE_UP					KEY_UP
 #define KEY_GESTURE_DOWN				KEY_DOWN
 #define KEY_GESTURE_LEFT				KEY_LEFT
@@ -890,6 +920,7 @@ struct ilitek_pen_info {
 #define ALPHABET_TWO_LINE_2_BOTTOM			(ON)/* BIT16 */
 #define ALPHABET_F					(ON)/* BIT17 */
 #define ALPHABET_AT					(ON)/* BIT18 */
+#define SINGLE_TAP                  (ON)/* BIT19 */
 
 /* FW data format */
 #define DATA_FORMAT_DEMO_CMD							0x00
@@ -902,6 +933,7 @@ struct ilitek_pen_info {
 #define DATA_FORMAT_DEBUG_LITE_WINDOW_CMD				0x02
 #define DATA_FORMAT_DEBUG_LITE_AREA_CMD					0x03
 #define DATA_FORMAT_DEBUG_LITE_PEN_CMD					0x04
+#define DATA_FORMAT_DEBUG_LITE_PEN_AREA_CMD				0x06
 
 /* Pen data format */
 #define DATA_FORMAT_DEBUG_PEN_CMD						0x06
@@ -912,6 +944,8 @@ struct ilitek_pen_info {
 #define P5_X_DEMO_MODE_PACKET_LEN_HIGH_RESOLUTION		72
 #define P5_X_DEMO_LOW_RESOLUTION_FINGER_DATA_LENGTH		44
 #define P5_X_DEMO_HIGH_RESOLUTION_FINGER_DATA_LENGTH	54
+#define P5_X_DEMO_81_LENGTH_SIMPLE						74
+#define P5_X_DEMO_81_LENGTH_ABUNDANT					90
 #define P5_X_DEMO_MODE_AXIS_LEN							50
 #define P5_X_DEMO_MODE_STATE_INFO						16
 #define P5_X_INFO_HEADER_LENGTH							3
@@ -929,13 +963,14 @@ struct ilitek_pen_info {
 #define P5_X_DEBUG_LITE_LENGTH							300
 #endif
 #define P5_X_DEBUG_LITE_PEN_LENGTH						136
-#define P5_X_CORE_VER_THREE_LENGTH						5
-#define P5_X_CORE_VER_FOUR_LENGTH						6
+#define P5_X_CORE_VER_THREE_LENGTH						4
+#define P5_X_CORE_VER_FOUR_LENGTH						5
 #define P5_X_EDGE_PALM_PARA_LENGTH						31
 #define P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH	35
 #define P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH	45
 #define P5_X_5B_LOW_RESOLUTION_LENGTH					62
-#define P5_X_CUSTOMER_LENGTH							50
+#define P5_X_CUSTOMER_AXIS_LENGTH							50
+#define P5_X_CUSTOMER_ALS_LENGTH						10
 #define P5_X_DEBUG_MODE_PACKET_INFO_LEN					4
 
 /* Pen data info len */
@@ -977,9 +1012,10 @@ struct ilitek_pen_info {
 #define P5_X_GET_PROTOCOL_VERSION			0x22
 #define P5_X_GET_CORE_VERSION				0x23
 #define P5_X_GET_CORE_VERSION_NEW			0x24
-#define P5_X_GET_COMPRESS_INFORMATION		0x2B
+#define P5_X_GET_REPORT_INFORMATION			0x2B
 #define P5_X_GET_ALL_INFORMATION			0x2F
 #define P5_X_GET_REPORT_FORMAT				0x37
+#define P5_X_GET_BLOCK_INFOMATION			0x38
 #define P5_X_MODE_CONTROL					0xF0
 #define P5_X_NEW_CONTROL_FORMAT				0xF2
 #define P5_X_SET_CDC_INIT					0xF1
@@ -996,7 +1032,6 @@ struct ilitek_pen_info {
 #define P5_X_FW_SIGNAL_DATA_MODE			0x03
 #define P5_X_FW_RAW_DATA_MODE				0x08
 #define P5_X_DEMO_PACKET_ID					0x5A
-#define P5_X_DEBUG_INFO_PACKET_ID           0xBB
 #define P5_X_DEMO_AXIS_PACKET_ID			0x5B
 #define P5_X_DEBUG_PACKET_ID				0xA7
 #define P5_X_DEBUG_AXIS_PACKET_ID			0xA8
@@ -1018,6 +1053,9 @@ struct ilitek_pen_info {
 #define P5_X_DEMO_PROXIMITY_ID				0xBC
 #define P5_X_DEMO_HIGH_RESOLUTION_PACKET_ID		0x5B
 #define P5_X_DEBUG_HIGH_RESOLUTION_PACKET_ID	0xA8
+#define P5_X_DEBUG_LITE_A9_PACKET_ID        0xA9
+#define P5_X_DEMO_FINGER_PACKET_ID			0x81
+#define P5_X_DEMO_PEN_PACKET_ID				0x82
 
 /*Pen & Cascade info cmd*/
 #define P5_X_GET_PEN_INFO		            0x27
@@ -1041,7 +1079,11 @@ struct ilitek_pen_info {
 #define ILI9881N_AA						0x98811700
 #define ILI9882_CHIP					0x9882
 #define ILI9883_CHIP					0x9883
+#define ILI77600_CHIP					0x776000
+#define ILI79451						0x794501
+#define ILI79900						0x799000
 #define TDDI_PID_ADDR					0x4009C
+#define TDDI_SECOND_PID_ADDR			0x40098
 #define TDDI_OTP_ID_ADDR				0x400A0
 #define TDDI_ANA_ID_ADDR				0x400A4
 #define TDDI_PC_COUNTER_ADDR			0x44008
@@ -1070,27 +1112,33 @@ struct ilitek_pen_info {
 /* Report Format Resolution */
 #define POSITION_LOW_RESOLUTION				0X00
 #define POSITION_HIGH_RESOLUTION			0x01
-#define POSITION_CUSTOMER_TYPE_ON			0x00
+#define POSITION_CUSTOMER_TYPE_AXIS			0x00
+#define POSITION_CUSTOMER_TYPE_ALS			0x01
 #define POSITION_CUSTOMER_TYPE_OFF			0x1F
 #define POSITION_PEN_TYPE_ON				0x00
 #define POSITION_PEN_TYPE_OFF				0x03
 #define POSITION_CUSTOMER_TYPE_OFF_3BITS	0x07 /*core ver 1700, CustomerType 3 bits*/
 
 #define SRAM_TEST_GROUP_LEN     			16
+#define SRAM_TEST_SETTING_LEN     			16
 #define SRAM_TEST_GROUP_STR_LEN 			64
 
 struct sram_test_para {
 	/* ini param */
 	bool tpu_clock_en;
 	bool sram_group_en;
-	bool check_failbus;
 	u8 group_num;
+	u8 write_setting_num;
+	u8 read_setting_num;
 	u32 MaxAddr;
 	u32 MinAddr;
-	u32 write_addr;
-	u32 read_addr;
-	u32 SramPartialAreaTest_en[SRAM_TEST_GROUP_LEN];
-	u32 SramResult[SRAM_TEST_GROUP_LEN];
+	u32 write_addr[SRAM_TEST_SETTING_LEN];
+	u32 write_addr_len[SRAM_TEST_SETTING_LEN];
+	u32 read_addr[SRAM_TEST_SETTING_LEN];
+	char write_info[SRAM_TEST_GROUP_LEN][SRAM_TEST_GROUP_STR_LEN];
+	char read_info[SRAM_TEST_GROUP_LEN][SRAM_TEST_GROUP_STR_LEN];
+	u32 SramPartialAreaTest_en[SRAM_TEST_GROUP_LEN][SRAM_TEST_SETTING_LEN];
+	u32 SramResult[SRAM_TEST_GROUP_LEN][SRAM_TEST_SETTING_LEN];
 	char strSramPartialArea[SRAM_TEST_GROUP_LEN][SRAM_TEST_GROUP_STR_LEN];
 };
 
@@ -1109,14 +1157,17 @@ struct ilitek_ts_data {
 	struct regulator *vdd;
 	struct regulator *vcc;
 	struct sram_test_para sram_para;
-#if IS_ENABLED(CONFIG_DRM_MEDIATEK_V2)
+	
+#if MTK_DISP_SUSPEND_RESUME
 	struct notifier_block disp_notifier;
+#endif
+#if QCOM_PANEL_SUSPEND_RESUME
+	struct notifier_block drm_panel_notif;
+	void *notifier_cookie;
 #endif
 
 #ifdef CONFIG_FB
 	struct notifier_block notifier_fb;
-#else
-	//struct early_suspend early_suspend;
 #endif
 #if CHARGER_NOTIFIER_CALLBACK
 #if KERNEL_VERSION(4, 1, 0) <= LINUX_VERSION_CODE
@@ -1220,20 +1271,21 @@ struct ilitek_ts_data {
 
 	bool report;
 	bool gesture;
-	int gesture_tpye;
 	bool mp_retry;
 	bool knuckle;
 	int gesture_mode;
 	int gesture_demo_ctrl;
 	struct gesture_symbol ges_sym;
 	struct report_info_block rib;
-	struct ili_debug_info di;
 
+	char* flashName;
 	u16 flash_mid;
 	u16 flash_devid;
 	u8 current_report_rate_mode;
 	int program_page;
 	int flash_sector;
+	int supportFlashIndex;
+	bool isSupportFlash;
 
 	/* Sending report data to users for the debug */
 	bool dnp; /* debug node open */
@@ -1280,6 +1332,7 @@ struct ilitek_ts_data {
 	bool ice_flash_cs_ctrl;
 	bool prox_face_gesture;
 	bool skip_sync_cmd;
+	bool change_ice_key;
 	u8 prox_face_mode;
 	u8 spi_ms_mode;
 	/* module info */
@@ -1294,7 +1347,6 @@ struct ilitek_ts_data {
 	u8 *md_fw_ili;
 	char *mp_result;
 
-	bool allow_capture;
 	atomic_t irq_stat;
 	atomic_t tp_reset;
 	atomic_t ice_stat;
@@ -1320,9 +1372,6 @@ struct ilitek_ts_data {
 	void (*demo_debug_info[5])(u8 *, size_t);
 	int (*detect_int_stat)(bool status);
 	int (*ice_mode_ctrl)(bool enable, bool mcu, int mode);
-	struct pinctrl *pinctrl;
-	struct pinctrl_state *pin_spi_mode_default;
-	ktime_t last_event_time;
 };
 extern struct ilitek_ts_data *ilits;
 
@@ -1344,12 +1393,20 @@ struct ilitek_axis_info {
 	u16 width_minor;
 };
 
+struct ilitek_als_info {
+	u32 illumination;
+	s16 XR;
+	s16 XG;
+	s16 XB;
+};
+
 struct ilitek_dma_config {
 	u32 src_addr;
 	u32 src_fmt;
 	u32 dest_addr;
 	u32 dest_fmt;
 	u32 block_size;
+	u32 dmaControlSwitch;
 };
 
 struct gesture_coordinate {
@@ -1378,7 +1435,7 @@ struct ilitek_protocol_info {
 	int mp_info_len;
 };
 
-#define FUNC_CTRL_NUM	17
+#define FUNC_CTRL_NUM	19
 #define FUNC_CTRL_PROXIMITY_IDX 5
 struct ilitek_ic_func_ctrl {
 	const char *name;
@@ -1393,13 +1450,15 @@ extern struct ilitek_ic_func_ctrl func_ctrl[FUNC_CTRL_NUM];
 struct ilitek_ic_info {
 	u8 type;
 	u8 ver;
-	u16 id;
+	u32 id;
 	u8 slave_ver;
 	u16 slave_id;
 	u32 slave_pid;
+	u32 slave_second_pid;
 	u32 pid;
+	u32 second_pid;
 	u32 pid_addr;
-	u32 product_id;
+	u32 second_pid_addr;
 	u32 pc_counter_addr;
 	u32 pc_latch_addr;
 	u32 reset_addr;
@@ -1416,6 +1475,7 @@ struct ilitek_ic_info {
 	int no_bk_shift;
 	bool dma_reset;
 	int (*dma_crc)(u32 start_addr, u32 block_size);
+	u8 product_id[8];
 };
 
 struct ilitek_hwif_info {
@@ -1432,9 +1492,11 @@ struct ilitek_hwif_info {
 
 /* Prototypes for tddi firmware/flash functions */
 extern void ili_flash_dma_write(u32 start, u32 end, u32 len);
+extern void ili_flash_dma_write_cascade(u32 start, u32 end, u32 len);
 extern void ili_flash_clear_dma(void);
+extern void ili_flash_clear_dma_cascade(void);
 extern void ili_fw_read_flash_info(bool mcu);
-extern void ilitek_tddi_flash_protect(bool enable, bool mcu);
+extern int ilitek_tddi_flash_protect(bool enable, bool mcu);
 extern int ili_fw_read_hw_crc(u32 start, u32 end, u32 *flash_crc);
 extern int ili_fw_read_flash(u32 start, u32 end, u8 *data, int len);
 extern int ili_fw_dump_iram_data(u32 start, u32 end, bool save, bool mcu);
@@ -1443,9 +1505,6 @@ extern int ili_fw_upgrade(int op);
 
 /* Prototypes for tddi mp test */
 extern int ili_mp_test_main(char *apk, bool lcm_on);
-
-/* debug info for moto */
-extern void ili_report_touch_debug_info(u8 *buf);
 
 /* Prototypes for tddi core functions */
 extern int ili_touch_esd_gesture_flash(void);
@@ -1459,6 +1518,7 @@ extern void ili_touch_press(u16 x, u16 y, u16 pressure, u16 id);
 extern void ili_touch_release(u16 x, u16 y, u16 id);
 extern void ili_touch_release_all_point(void);
 extern void ili_report_ap_mode(u8 *buf, int len);
+extern void ili_report_separating_finger_pen_ap_mode(u8 *buf, int len);
 extern void ili_pen_release(void);
 extern void ili_pen_demo_mode_report_point(u8 *buf, int len);
 extern void ili_report_pen_ap_mode(u8 *buf, int len);
@@ -1493,7 +1553,7 @@ extern int ili_ic_get_protocl_ver(void);
 extern int ili_ic_get_fw_ver(void);
 extern int ili_ic_get_info(void);
 extern int ili_ic_get_all_info(void);
-extern void ili_ic_get_compress_info(void);
+extern void ili_ic_get_report_info(void);
 extern int ili_set_bypass_mode(bool mcu);
 extern int ili_cascade_ic_get_info(bool enter_ice, bool exit_ice);
 extern void ili_mspi_set_slave_to_qual_mode(void);
@@ -1507,6 +1567,7 @@ extern int ili_ic_report_rate_set(u8 mode);
 extern int ili_ic_report_rate_get(void);
 extern int ili_ic_report_rate_register_set(void);
 extern int ili_ice_mode_bit_mask_write(u32 addr, u32 mask, u32 value);
+extern int ili_ice_mode_bit_mask_write_cascade(u32 addr, u32 mask, u32 value, int mode);
 extern int ili_ice_mode_write(u32 addr, u32 data, int len);
 extern void ili_cascade_sync_ctrl(bool mode);
 extern int ili_ice_mode_ctrl_by_mode(bool enable, bool mcu, int mode);
@@ -1568,7 +1629,12 @@ extern void ili_tp_reset(void);
 extern void ili_irq_unregister(void);
 extern int ili_irq_register(int type);
 extern void ilitek_plat_charger_init(void);
-extern void ilitek_plat_sleep_init(void);
+
+#if SUSPEND_RESUME_SUPPORT
+#if QCOM_PANEL_SUSPEND_RESUME | (defined(__DRM_PANEL_H__) && defined(DRM_PANEL_EARLY_EVENT_BLANK))
+extern int ili_v3_drm_check_dt(struct device_node *np);
+#endif
+#endif
 
 /* Prototypes for miscs */
 extern void ili_node_init(void);
@@ -1590,18 +1656,9 @@ extern int file_write(struct file_buffer *file, bool new_open);
 extern int ili_ic_check_debug_lite_support(int format, bool send, u8 *data);
 extern int ili_ice_mode_ctrl_by_mode_spi(bool enable, bool mcu, int mode);
 extern int ili_ice_mode_ctrl_by_mode_i2c(bool enable, bool mcu, int mode);
-extern void ili_spi_ice_mode_read(u32 addr, u32 *data, int len, u8 msmode);
+extern int ili_spi_ice_mode_read(u32 addr, u32 *data, int len, u8 msmode);
 extern int ili_ice_slave_write_register(u32 addr, u32 data, int len);
-
-extern void touch_info_node_init(void);
-int ili_write_reg(void);
-
-extern void ili_clear_kfifo(void);
-extern void ili_put_fifo_with_discard(char *log_buf, int len);
-extern int ili_log_capture_register_misc(void);
-extern int ili_log_capture_unregister_misc(void);
-extern int ili_get_frame_log_capture(u8 *buf,u16 len);
-extern void frame_log_capture_stop(void);
+extern void get_mp_info_log(char *input, int len, int err_code);
 
 static inline void ipio_kfree(void **mem)
 {

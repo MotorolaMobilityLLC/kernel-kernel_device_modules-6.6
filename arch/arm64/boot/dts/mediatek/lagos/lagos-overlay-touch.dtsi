@@ -9,7 +9,7 @@
 	pinctrl-1 = <&ctp_lagos_spi_mode>;
 
     chipone_tddi@0 {
-        compatible = "chipone-tddi","omnivision,tcm-spi","novatek,NVT-ts-spi","tchip,ilitek";
+        compatible = "tchip,ilitek";
         reg = <0>;
         spi-max-frequency = <9600000>;
         interrupt-parent = <&pio>;
