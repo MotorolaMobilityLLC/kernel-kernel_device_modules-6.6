@@ -3,10 +3,6 @@
 #include <dt-bindings/phy/phy.h>
 #include <dt-bindings/pinctrl/mt6768-pinfunc.h>
 
-&usb {
-	dr_mode = "peripheral";
-};
-
 &lk_charger {
 	/* charging current */
 	usb_charger_current = <500000>;
