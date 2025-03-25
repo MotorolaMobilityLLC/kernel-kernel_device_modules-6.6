@@ -16,17 +16,6 @@
 #include "mt6768-afe-gpio.h"
 #include "../../codecs/mt6358.h"
 #include "../common/mtk-sp-spk-amp.h"
-#if IS_ENABLED(CONFIG_SND_SOC_AW87XXX)
-extern int aw87xxx_set_profile(int dev_index, char *profile);
-extern void aw87xxx_get_mode_profile(int dev_index, char **profile_name);
-
-#define AW87XXX_PROFILE_SIZE 6
-static char *aw_profile[] = {"Music", "Voice", "Ringtone", "Receiver", "Bypass", "Off"};
-enum aw87xxx_dev_index {
-	AW_DEV_0 = 0,
-	AW_DEV_1
-};
-#endif
 
 #if IS_ENABLED(CONFIG_SND_SOC_MT6358_ACCDET)
       #include "../../codecs/mt6358-accdet.h"
@@ -92,53 +81,15 @@ static int mt6768_mt6358_spk_amp_event(struct snd_soc_dapm_widget *w,
 {
 	struct snd_soc_dapm_context *dapm = w->dapm;
 	struct snd_soc_card *card = dapm->card;
-#if IS_ENABLED(CONFIG_SND_SOC_AW87XXX)
-	int ret = 0;
-	char *profile_name = NULL;
-#endif
 
 	dev_info(card->dev, "%s(), event %d\n", __func__, event);
 
 	switch (event) {
 	case SND_SOC_DAPM_POST_PMU:
-#if IS_ENABLED(CONFIG_SND_SOC_AW87XXX)
-		aw87xxx_get_mode_profile(AW_DEV_0, &profile_name);
-		if (profile_name == NULL) {
-			pr_err("[Awinic] %s: get dev0 mode profile failed!", __func__);
-			return -EINVAL;
-		}
-		ret = aw87xxx_set_profile(AW_DEV_0, profile_name);
-		if (ret < 0) {
-			pr_err("[Awinic] %s: set dev0 profile[%s] failed", __func__, profile_name);
-			return ret;
-		}
-
-		profile_name = NULL;
-		aw87xxx_get_mode_profile(AW_DEV_1, &profile_name);
-		if (profile_name == NULL) {
-			pr_err("[Awinic] %s: get dev1 mode profile failed!", __func__);
-			return -EINVAL;
-		}
-		ret = aw87xxx_set_profile(AW_DEV_1, profile_name);
-		if (ret < 0) {
-			pr_err("[Awinic] %s: set dev1 profile[%s] failed", __func__, profile_name);
-			return ret;
-		}
-#endif
 		/* spk amp on control */
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		/* spk amp off control */
-#if IS_ENABLED(CONFIG_SND_SOC_AW87XXX)
-		ret = aw87xxx_set_profile(AW_DEV_0, aw_profile[AW87XXX_PROFILE_SIZE - 1]);
-		if (ret < 0) {
-			pr_err("[Awinic] %s: set dev0 profile[%s] failed", __func__, aw_profile[AW87XXX_PROFILE_SIZE - 1]);
-		}
-		ret = aw87xxx_set_profile(AW_DEV_1, aw_profile[AW87XXX_PROFILE_SIZE - 1]);
-		if (ret < 0) {
-			pr_err("[Awinic] %s: set dev1 profile[%s] failed", __func__, aw_profile[AW87XXX_PROFILE_SIZE - 1]);
-		}
-#endif
 		break;
 	default:
 		break;
