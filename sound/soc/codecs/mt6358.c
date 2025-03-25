@@ -2748,9 +2748,9 @@ static int mt6358_amic_enable(struct mt6358_priv *priv)
 					   0xff00, 0x0000);
 			break;
 		}
-		/* Enable MICBIAS0, MISBIAS0 = 1P9V */
+		/* Enable MICBIAS0, MISBIAS0 = 2P7V */
 		regmap_update_bits(priv->regmap, MT6358_AUDENC_ANA_CON9,
-				   0xff, 0x51);                                      //chao.zhang1@ontim.com modify 1P9V-->2P5V
+				   0xff, 0x71);
 	}
 
 	/* mic bias 1 */
@@ -6422,8 +6422,8 @@ static int mt6358_rcv_mic_set(struct snd_kcontrol *kcontrol,
 		regmap_write(priv->regmap, MT6358_AFE_DCCLK_CFG1, 0x0100);
 	}
 
-	/* Enable MICBIAS0, MISBIAS0 = 1P9V */
-	regmap_write(priv->regmap, MT6358_AUDENC_ANA_CON9, 0x0051);      //chao.zhang1@ontim.com modify 1P9V-->2P5V
+	/* Enable MICBIAS0, MISBIAS0 = 2P7V */
+	regmap_write(priv->regmap, MT6358_AUDENC_ANA_CON9, 0x0071);
 
 	if (rcv_mic_type == RCV_MIC_DCC) {
 		/* Audio L preamplifier DCC precharge */
