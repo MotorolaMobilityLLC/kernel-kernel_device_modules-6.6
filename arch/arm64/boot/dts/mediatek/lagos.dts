@@ -128,7 +128,7 @@
 
 	flashlight_pins_hwen_high: hwen-high {
 		pins-cmd-dat {
-			pinmux = <PINMUX_GPIO165__FUNC_GPIO165>;
+			pinmux = <PINMUX_GPIO152__FUNC_GPIO152>;
 			slew-rate = <1>;
 			output-high;
 		};
@@ -136,7 +136,7 @@
 
 	flashlight_pins_hwen_low: hwen-low {
 		pins-cmd-dat {
-			pinmux = <PINMUX_GPIO165__FUNC_GPIO165>;
+			pinmux = <PINMUX_GPIO152__FUNC_GPIO152>;
 			slew-rate = <1>;
 			output-low;
 		};
