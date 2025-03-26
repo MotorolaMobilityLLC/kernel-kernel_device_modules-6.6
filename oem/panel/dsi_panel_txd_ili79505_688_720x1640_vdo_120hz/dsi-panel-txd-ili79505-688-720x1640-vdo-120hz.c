@@ -265,7 +265,7 @@ static void txd_panel_init(struct txd *ctx)
 	txd_dcs_write_seq_static(ctx,0xD6,0x55);
 	txd_dcs_write_seq_static(ctx,0xDC,0x88);
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x00);
-	txd_dcs_write_seq_static(ctx,0x51,0x07,0xFF);
+	txd_dcs_write_seq_static(ctx,0x51,0x00,0x00);
 	txd_dcs_write_seq_static(ctx,0x53,0x2C);
 	txd_dcs_write_seq_static(ctx,0x55,0x02);
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x00);
@@ -511,6 +511,7 @@ static int txd_enable(struct drm_panel *panel)
 #define VBP (28)
 #define VAC (1640)
 #define VFP_60 (2330)
+#define VFP_90 (1000)
 #define VFP_120 (330)
 
 
@@ -533,7 +534,19 @@ static const struct drm_display_mode default_mode = {
 	.vtotal = VAC + VFP_60 + VSA + VBP,
 };
 
-static const struct drm_display_mode performance_mode = {
+static const struct drm_display_mode performance_mode_90 = {
+	.clock = (int)((HAC + HFP + HSA + HBP) * (VAC + VFP_90+ VSA + VBP) * 90 / 1000),
+	.hdisplay = HAC,
+	.hsync_start = HAC + HFP,
+	.hsync_end = HAC + HFP + HSA,
+	.htotal = HAC + HFP + HSA + HBP,
+	.vdisplay = VAC,
+	.vsync_start = VAC + VFP_90,
+	.vsync_end = VAC + VFP_90 + VSA,
+	.vtotal = VAC + VFP_90 + VSA + VBP,
+};
+
+static const struct drm_display_mode performance_mode_120 = {
 	.clock = (int)((HAC + HFP + HSA + HBP) * (VAC + VFP_120+ VSA + VBP) * 120 / 1000),
 	.hdisplay = HAC,
 	.hsync_start = HAC + HFP,
@@ -721,6 +734,7 @@ static int txd_get_modes(struct drm_panel *panel, struct drm_connector *connecto
 {
 	struct drm_display_mode *mode;
 	struct drm_display_mode *mode2;
+	struct drm_display_mode *mode3;
 
 	mode = drm_mode_duplicate(connector->dev, &default_mode);
 	if (!mode) {
@@ -734,17 +748,29 @@ static int txd_get_modes(struct drm_panel *panel, struct drm_connector *connecto
 	mode->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
 	drm_mode_probed_add(connector, mode);
 
-	mode2 = drm_mode_duplicate(connector->dev, &performance_mode);
+	mode2 = drm_mode_duplicate(connector->dev, &performance_mode_90);
 	if (!mode2) {
 		dev_info(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
-			 performance_mode.hdisplay, performance_mode.vdisplay,
-			 drm_mode_vrefresh(&performance_mode));
+			 performance_mode_90.hdisplay, performance_mode_90.vdisplay,
+			 drm_mode_vrefresh(&performance_mode_90));
 		return -ENOMEM;
 	}
 
 	drm_mode_set_name(mode2);
 	mode2->type = DRM_MODE_TYPE_DRIVER;
 	drm_mode_probed_add(connector, mode2);
+
+	mode3 = drm_mode_duplicate(connector->dev, &performance_mode_120);
+	if (!mode3) {
+		dev_info(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
+			 performance_mode_120.hdisplay, performance_mode_120.vdisplay,
+			 drm_mode_vrefresh(&performance_mode_120));
+		return -ENOMEM;
+	}
+
+	drm_mode_set_name(mode3);
+	mode3->type = DRM_MODE_TYPE_DRIVER;
+	drm_mode_probed_add(connector, mode3);
 
 	connector->display_info.width_mm = 70;
 	connector->display_info.height_mm = 160;

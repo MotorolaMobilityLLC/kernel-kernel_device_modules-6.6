@@ -21,7 +21,9 @@
  */
 #include "firmware/ilitek_v3_fw.h"
 #include "ilitek_v3.h"
-
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+#include "../../devinfo/dev_info.h"
+#endif
 /* Debug level */
 bool debug_en = DEBUG_OUTPUT;
 EXPORT_SYMBOL(debug_en);
@@ -40,12 +42,12 @@ static int ilitek_charger_notifier_callback(struct notifier_block *nb, unsigned 
 	struct power_supply *psy = NULL;
 	union power_supply_propval prop;
 
-	psy = power_supply_get_by_name("usb");
+	psy = power_supply_get_by_name("primary_chg");
 	if (!psy) {
-		ILI_ERR("Couldn't get usbpsy\n");
+		ILI_ERR("Couldn't get primary_chg\n");
 		return -EINVAL;
 	}
-	if (!strcmp(psy->desc->name, "usb")) {
+	if (!strcmp(psy->desc->name, "primary_chg")) {
 		if (psy && val == POWER_SUPPLY_PROP_STATUS) {
 			ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_PRESENT, &prop);
 			if (ret < 0) {
@@ -1604,6 +1606,22 @@ static void ili_update_tp_module_info(void)
 	ilits->tp_module = module;
 }
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+static int ili_get_tp_info(char *buf, void *arg0)
+{
+	if ((ilits->chip->fw_ver & 0xFF) == 0) {
+	return sprintf(buf, "%s-%s-%s-0X%02x\n",
+			"TXD", "ILITEK", "ILI79505",
+			(ilits->chip->fw_ver >> 8) & 0xFF);
+	} else {
+	return sprintf(buf, "%s-%s-%s-0X%02x.%x\n",
+			"TXD", "ILITEK", "ILI79505",
+			(ilits->chip->fw_ver >> 8) &
+			0xFF, ilits->chip->fw_ver & 0xFF);
+	}
+}
+#endif
+
 int ili_tddi_init(void)
 {
 #if (BOOT_FW_UPDATE | HOST_DOWN_LOAD)
@@ -1674,6 +1692,7 @@ int ili_tddi_init(void)
 	ili_update_tp_module_info();
 
 	ili_node_init();
+	touch_info_node_init();
 
 	ili_fw_read_flash_info(OFF);
 
@@ -1723,7 +1742,9 @@ int ili_tddi_init(void)
 		ILI_ERR("wakeup source request failed\n");
 
 	ili_ic_edge_palm_para_init();
-
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+	FULL_PRODUCT_DEVICE_CB(ID_TP, ili_get_tp_info, NULL);
+#endif
 	return 0;
 }
 
