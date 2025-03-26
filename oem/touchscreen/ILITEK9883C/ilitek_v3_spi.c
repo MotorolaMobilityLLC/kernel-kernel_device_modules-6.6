@@ -747,6 +747,7 @@ static int ilitek_spi_probe(struct spi_device *spi)
 
 #if ENABLE_GESTURE
 	ilits->gesture = DISABLE;
+	ilits->gesture_tpye = GESTURE_DISABLE;
 	ilits->ges_sym.double_tap = DOUBLE_TAP;
 	ilits->ges_sym.alphabet_line_2_top = ALPHABET_LINE_2_TOP;
 	ilits->ges_sym.alphabet_line_2_bottom = ALPHABET_LINE_2_BOTTOM;
@@ -767,6 +768,7 @@ static int ilitek_spi_probe(struct spi_device *spi)
 	ilits->ges_sym.alphabet_F = ALPHABET_F;
 	ilits->ges_sym.alphabet_AT = ALPHABET_AT;
 	ilits->ges_sym.single_tap = SINGLE_TAP;
+	txd_ili_gesture_mode = ilits->gesture;
 #endif
 
 	if (ili_core_spi_setup(SPI_CLK) < 0)

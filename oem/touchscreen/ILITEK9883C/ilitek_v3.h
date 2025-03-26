@@ -133,12 +133,12 @@
 #define RESUME_BY_DDI				DISABLE
 #define MP_INT_LEVEL				DISABLE
 #define PLL_CLK_WAKEUP_TP_RESUME	DISABLE
-#define CHARGER_NOTIFIER_CALLBACK	DISABLE
+#define CHARGER_NOTIFIER_CALLBACK	ENABLE
 #define ENABLE_EDGE_PALM_PARA		DISABLE
 #define MULTI_REPORT_RATE			DISABLE
 #define ENGINEER_FLOW				ENABLE
 #define DMESG_SEQ_FILE				ENABLE
-#define GENERIC_KERNEL_IMAGE		DISABLE/*follow gki */
+#define GENERIC_KERNEL_IMAGE		ENABLE/*follow gki */
 #define SUSPEND_RESUME_SUPPORT		ENABLE
 #define ENABLE_GET_ALL_INFO 		DISABLE /*GET_ALL_INFO options*/
 #define ENABLE_PEN_MODE 			DISABLE	/*Pen mode options*/
@@ -219,6 +219,11 @@ ccflags-$(CONFIG_DRM_MEDIATEK_V2) += -I$(srctree)/drivers/gpu/drm/mediatek/media
 #define DEBUG_NONE		0
 #define DEBUG_ALL		1
 #define DEBUG_OUTPUT	DEBUG_NONE
+#define GESTURE_SINGLE_DOUBLE       3
+#define GESTURE_DOUBLE              2
+#define GESTURE_SINGLE              1
+#define GESTURE_DISABLE             0
+
 
 #define ILI_INFO(fmt, arg...)						\
 ({									\
@@ -870,6 +875,8 @@ struct ilitek_pen_info {
 #define GESTURE_S						0x6A
 #define GESTURE_Z						0x6B
 #define KEY_GESTURE_POWER				KEY_POWER
+#define KEY_GESTURE_TAP2				KEY_POWER
+#define KEY_GESTURE_TAP1				KEY_U
 #define KEY_GESTURE_UP					KEY_UP
 #define KEY_GESTURE_DOWN				KEY_DOWN
 #define KEY_GESTURE_LEFT				KEY_LEFT
@@ -1271,6 +1278,7 @@ struct ilitek_ts_data {
 
 	bool report;
 	bool gesture;
+	int gesture_tpye;
 	bool mp_retry;
 	bool knuckle;
 	int gesture_mode;
@@ -1659,6 +1667,8 @@ extern int ili_ice_mode_ctrl_by_mode_i2c(bool enable, bool mcu, int mode);
 extern int ili_spi_ice_mode_read(u32 addr, u32 *data, int len, u8 msmode);
 extern int ili_ice_slave_write_register(u32 addr, u32 data, int len);
 extern void get_mp_info_log(char *input, int len, int err_code);
+extern int txd_ili_gesture_mode;
+extern void touch_info_node_init(void);
 
 static inline void ipio_kfree(void **mem)
 {

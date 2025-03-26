@@ -2636,9 +2636,9 @@ void ili_report_gesture_mode(u8 *buf, int len)
 	switch (gc->code) {
 	case GESTURE_SINGLECLICK:
 		ILI_INFO("Single Click key event\n");
-		input_report_key(input, KEY_GESTURE_POWER, 1);
+		input_report_key(input, KEY_GESTURE_TAP1, 1);
 		input_sync(input);
-		input_report_key(input, KEY_GESTURE_POWER, 0);
+		input_report_key(input, KEY_GESTURE_TAP1, 0);
 		input_sync(input);
 		gc->type  = GESTURE_SINGLECLICK;
 		gc->clockwise = 1;
@@ -2647,9 +2647,9 @@ void ili_report_gesture_mode(u8 *buf, int len)
 		break;
 	case GESTURE_DOUBLECLICK:
 		ILI_INFO("Double Click key event\n");
-		input_report_key(input, KEY_GESTURE_POWER, 1);
+		input_report_key(input, KEY_GESTURE_TAP2, 1);
 		input_sync(input);
-		input_report_key(input, KEY_GESTURE_POWER, 0);
+		input_report_key(input, KEY_GESTURE_TAP2, 0);
 		input_sync(input);
 		gc->type  = GESTURE_DOUBLECLICK;
 		gc->clockwise = 1;

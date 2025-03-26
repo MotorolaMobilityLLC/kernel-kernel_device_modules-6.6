@@ -123,7 +123,11 @@
 #define ILITEK_COMPAT_IOCTL_SWITCH_SYNC_CTL 		_IOWR(ILITEK_IOCTL_MAGIC, 39, compat_uptr_t)
 #define ILITEK_COMPAT_IOCTL_SWITCH_ICE_FLASH_CS_CTL		_IOWR(ILITEK_IOCTL_MAGIC, 40, compat_uptr_t)
 #endif
-
+#define ILI_GESTURE_ON(flag)      (flag[0] == '3')
+#define ILI_DOUBLE_TAP_ON(flag)   (flag[0] == '2')
+#define ILI_SINGLE_TAP_ON(flag)   (flag[0] == '1')
+#define ILI_GESTURE_OFF(flag)     (flag[0] == '0')
+#define ILI_GESTURE_JUDGE(flag)   (flag[0] != '0')
 struct record_state {
 	u8 touch_palm_state_e : 2;
 	u8 app_an_statu_e : 3;
@@ -2016,6 +2020,146 @@ static ssize_t ilitek_proc_sram_test_info(struct file *filp, char __user *buff, 
 	return len;
 }
 
+static ssize_t tp_selftest_result_read(struct file *filp, char __user *buff, size_t size, loff_t *pos)
+{
+	int ret = 0, len = 2;
+	bool esd_en = ilits->wq_esd_ctrl, bat_en = ilits->wq_bat_ctrl;
+
+	if (ilits->tp_suspend) {
+		ILI_ERR("In suspend, can't echo, return now");
+		return -EINVAL;
+	}
+
+	if (atomic_read(&ilits->tp_reset) == START) {
+		ILI_ERR("ignore request! tp reset atomic is START.\n");
+		return -EINVAL;
+	}
+
+	if (*pos != 0)
+		return 0;
+
+	ILI_INFO("Run MP test with LCM on\n");
+
+	mutex_lock(&ilits->touch_mutex);
+
+	/* Create the directory for mp_test result */
+	if ((dev_mkdir(CSV_LCM_ON_PATH, S_IRUGO | S_IWUSR)) != 0)
+		ILI_ERR("Failed to create directory for mp_test\n");
+
+	if (esd_en)
+		ili_wq_ctrl(WQ_ESD, DISABLE);
+	if (bat_en)
+		ili_wq_ctrl(WQ_BAT, DISABLE);
+
+	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
+	ilits->mp_ret_len = 0;
+
+	ret = ili_mp_test_handler(g_user_buf, ON);
+	ILI_INFO("MP TEST %s, Error code = %d\n", (ret < 0) ? "FAIL" : "PASS", ret);
+
+	g_user_buf[0] = 3;
+	g_user_buf[1] = (ret < 0) ? -ret : ret;
+	len += ilits->mp_ret_len;
+
+	len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "MP TEST %s\n", (ret < 0) ? "FAIL" : "PASS");
+	if (g_user_buf[1] == EMP_MODE) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to switch MP mode, abort!");
+	} else if (g_user_buf[1] == EMP_FW_PROC) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "FW still upgrading, abort!");
+	} else if (g_user_buf[1] == EMP_FORMUL_NULL) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "MP formula is null, abort!");
+	} else if (g_user_buf[1] == EMP_INI) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Not found ini file, abort!");
+	} else if (g_user_buf[1] == EMP_NOMEM) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to allocated memory, abort!");
+	} else if (g_user_buf[1] == EMP_PROTOCOL) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Protocol version isn't matched, abort!");
+	} else if (g_user_buf[1] == EMP_TIMING_INFO) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get timing info, abort!");
+	} else if (g_user_buf[1] == EMP_PARA_NULL) {
+		len += snprintf(g_user_buf + len, USER_STR_BUFF - len, "%s\n", "Failed to get mp parameter, abort!");
+	}
+
+	if (copy_to_user((char *)buff, g_user_buf, len))
+		ILI_ERR("Failed to copy data to user space\n");
+
+	if (esd_en)
+		ili_wq_ctrl(WQ_ESD, ENABLE);
+	if (bat_en)
+		ili_wq_ctrl(WQ_BAT, ENABLE);
+
+	*pos += len;
+	mutex_unlock(&ilits->touch_mutex);
+	return len;
+}
+static ssize_t tp_gesture_mode_read(struct file *filp, char __user *buff, size_t size, loff_t *pos)
+{
+	u32 len = 0;
+	if (atomic_read(&ilits->tp_reset) == START) {
+		ILI_ERR("ignore request! tp reset atomic is START.\n");
+		return -EINVAL;
+	}
+	if (*pos != 0)
+		return 0;
+	mutex_lock(&ilits->touch_mutex);
+	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
+	len += snprintf(g_user_buf + len, USER_STR_BUFF - len,
+						"%d\n", ilits->gesture_tpye);
+	if (copy_to_user((char *)buff, g_user_buf, len))
+		ILI_ERR("Failed to copy data to user space\n");
+	*pos += len;
+	mutex_unlock(&ilits->touch_mutex);
+	return len;
+}
+
+static ssize_t tp_gesture_mode_write(struct file *filp, const char *buff, size_t size, loff_t *pos)
+{
+	char cmd[256] = { 0 };
+
+	if (ilits->tp_suspend) {
+		ILI_ERR("In suspend, can't echo, return now");
+		return -EINVAL;
+	}
+
+	if (atomic_read(&ilits->tp_reset) == START) {
+		ILI_ERR("ignore request! tp reset atomic is START.\n");
+		return -EINVAL;
+	}
+	if ((size) > sizeof(cmd)) {
+		ILI_ERR("ERROR! input length is larger than local buffer\n");
+		return -1;
+	}
+	mutex_lock(&ilits->touch_mutex);
+	if (buff != NULL) {
+		if (copy_from_user(cmd, buff, size)) {
+			ILI_INFO("Failed to copy data from user space\n");
+			size = -1;
+			goto out;
+		}
+	}
+
+	ilits->gesture = (ILI_GESTURE_JUDGE(cmd)) ? ENABLE:DISABLE;
+	txd_ili_gesture_mode = ilits->gesture;
+	if (ILI_GESTURE_ON(cmd)) {
+		ilits->gesture_tpye = GESTURE_SINGLE_DOUBLE;
+	} else if (ILI_DOUBLE_TAP_ON(cmd)) {
+		ilits->gesture_tpye = GESTURE_DOUBLE;
+	} else if (ILI_SINGLE_TAP_ON(cmd)) {
+		ilits->gesture_tpye = GESTURE_SINGLE;
+	} else if (ILI_GESTURE_OFF(cmd)) {
+		ilits->gesture_tpye = GESTURE_DISABLE;
+	} else {
+		ILI_INFO("error cmd %s!\n", cmd);
+		goto out;
+	}
+
+	ILI_INFO("ts_data->gesture = %d ,ts_data->gesture_tpye = %d\n",
+				ilits->gesture,ilits->gesture_tpye);
+out:
+	mutex_unlock(&ilits->touch_mutex);
+	return size;
+}
+
 int ili_get_tp_recore_ctrl(int data)
 {
 	int ret = 0;
@@ -3621,7 +3765,7 @@ out:
 }
 
 static struct proc_dir_entry *proc_dir_ilitek;
-
+static struct proc_dir_entry *proc_dir_ilitek_tp_info;
 #if LINUX_VERSION_CODE > KERNEL_VERSION(5, 6, 0)
 typedef struct {
 	char *name;
@@ -3951,6 +4095,31 @@ static struct file_operations proc_fw_cmd_fops = {
 };
 #endif
 
+#if LINUX_VERSION_CODE > KERNEL_VERSION(5, 6, 0)
+static struct proc_ops proc_show_selftest_result_fops = {
+	.proc_read = tp_selftest_result_read,
+	.proc_lseek = default_llseek,
+};
+#else
+static struct file_operations proc_show_selftest_result_fops = {
+	.read = tp_selftest_result_read,
+	.llseek = default_llseek,
+};
+#endif
+#if LINUX_VERSION_CODE > KERNEL_VERSION(5, 6, 0)
+static struct proc_ops proc_tp_gesture_mode_fops = {
+	.proc_read = tp_gesture_mode_read,
+	.proc_write = tp_gesture_mode_write,
+	.proc_lseek = default_llseek,
+};
+#else
+static struct file_operations proc_tp_gesture_mode_fops = {
+	.read = tp_gesture_mode_read,
+	.write = tp_gesture_mode_write,
+	.llseek = default_llseek,
+};
+#endif
+
 proc_node iliproc[] = {
 	{"ioctl", NULL, &proc_ioctl_fops, false},
 	{"fw_process", NULL, &proc_fw_process_fops, false},
@@ -3975,6 +4144,29 @@ proc_node iliproc[] = {
 	{"show_mp_test_result", NULL, &proc_show_mp_test_result_fops, false},
 #endif
 };
+
+proc_node tp_info_proc[] = {
+	{"tp_selftest_result", NULL, &proc_show_selftest_result_fops, false},
+	{"tp_gesture_mode", NULL, &proc_tp_gesture_mode_fops, false},
+};
+
+void touch_info_node_init(void)
+{
+	int i = 0;
+	ILI_INFO("touch_info_node_init\n");
+	proc_dir_ilitek_tp_info = proc_mkdir("touch_info", NULL);
+	for (; i < ARRAY_SIZE(tp_info_proc); i++) {
+		tp_info_proc[i].node = proc_create(tp_info_proc[i].name, 0644,
+					proc_dir_ilitek_tp_info, tp_info_proc[i].fops);
+		if (tp_info_proc[i].node == NULL) {
+			tp_info_proc[i].isCreated = false;
+			ILI_ERR("Failed to create %s under /proc\n", tp_info_proc[i].name);
+		} else {
+			tp_info_proc[i].isCreated = true;
+			ILI_INFO("Succeed to create %s under /proc\n", tp_info_proc[i].name);
+		}
+	}
+}
 
 void ili_node_init(void)
 {
