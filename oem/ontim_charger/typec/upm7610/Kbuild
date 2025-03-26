@@ -1,0 +1,6 @@
+ifdef CONFIG_OEM_TCPC_PD_UPM7610
+	TCPC_PD_upm7610_OBJS += tcpc_upm7610.o
+endif
+
+obj-$(CONFIG_OEM_TCPC_PD_UPM7610) += upm7610.o
+upm7610-y := $(TCPC_PD_upm7610_OBJS)

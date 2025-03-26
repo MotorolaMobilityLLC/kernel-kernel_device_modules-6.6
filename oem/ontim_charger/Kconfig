@@ -151,6 +151,13 @@ config OEM_TCPC_PD_AW35615
 	help
 	  support oem_tcpc_pd_aw35615
 
+config OEM_TCPC_PD_UPM7610
+	tristate "oem tcpc pd upm7610"
+	depends on OEM_TCPC
+	default n
+	help
+	  support oem_tcpc_pd_upm7610
+
 config OEM_TURBO_CHARGER
 	tristate "oem turbo charger"
 	default n

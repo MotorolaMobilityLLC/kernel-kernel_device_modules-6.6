@@ -2277,6 +2277,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/ontim_charger/typec/sc2150/sc2150.ko")
         mgk_64_device_modules.append("oem/ontim_charger/typec/cps8851/cps8851.ko")
         mgk_64_device_modules.append("oem/ontim_charger/typec/aw35615/aw35615.ko")
+        mgk_64_device_modules.append("oem/ontim_charger/typec/upm7610/upm7610.ko")
         mgk_64_device_modules.append("oem/ontim_charger/qc_logic/z350/z350.ko")
         mgk_64_device_modules.append("oem/ontim_charger/qc_logic/wt6670f/wt6670f.ko")
         mgk_64_device_modules.append("oem/ontim_charger/charger_pump/cps2011s/cps2011s.ko")
