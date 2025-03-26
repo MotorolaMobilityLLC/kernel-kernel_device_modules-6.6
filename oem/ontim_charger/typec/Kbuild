@@ -21,3 +21,7 @@ endif
 ifdef CONFIG_OEM_TCPC_PD_CPS8851
 	obj-y += cps8851/
 endif
+
+ifdef CONFIG_OEM_TCPC_PD_UPM7610
+	obj-y += upm7610/
+endif
