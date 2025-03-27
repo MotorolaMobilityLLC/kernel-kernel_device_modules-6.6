@@ -2755,13 +2755,13 @@ static int mt6358_amic_enable(struct mt6358_priv *priv)
 
 	/* mic bias 1 */
 	if (mux_pga_l == PGA_MUX_AIN1 || mux_pga_r == PGA_MUX_AIN1) {
-		/* Enable MICBIAS1, MISBIAS1 = 2P6V */
+		/* Enable MICBIAS1, MISBIAS1 = 2P7V */
 		if (mic_type == MIC_TYPE_MUX_DCC_ECM_SINGLE)
 			regmap_write(priv->regmap,
-				     MT6358_AUDENC_ANA_CON10, 0x0161);
+				     MT6358_AUDENC_ANA_CON10, 0x0171);
 		else
 			regmap_write(priv->regmap,
-				     MT6358_AUDENC_ANA_CON10, 0x0061);
+				     MT6358_AUDENC_ANA_CON10, 0x0071);
 	}
 
 	/* set mic pga gain */
@@ -3051,10 +3051,10 @@ static int mt6358_vow_amic_enable(struct mt6358_priv *priv)
 		/* Enable MICBIAS1, MISBIAS1 = 2P6V */
 		if (mic_type == MIC_TYPE_MUX_DCC_ECM_SINGLE)
 			regmap_write(priv->regmap,
-				     MT6358_AUDENC_ANA_CON10, 0x0161);
+				     MT6358_AUDENC_ANA_CON10, 0x0171);
 		else
 			regmap_write(priv->regmap,
-				     MT6358_AUDENC_ANA_CON10, 0x0061);
+				     MT6358_AUDENC_ANA_CON10, 0x0071);
 	}
 	/* mic bias 0 */
 	if (mux_pga_l == PGA_MUX_AIN2) {
