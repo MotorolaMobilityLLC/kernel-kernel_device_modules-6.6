@@ -3,6 +3,14 @@
 #include <dt-bindings/phy/phy.h>
 #include <dt-bindings/pinctrl/mt6768-pinfunc.h>
 
+&tboard_thermistor4 {
+	io-channels = <&auxadc 4>;
+};
+
+&tboard_thermistor5 {
+	io-channels = <&auxadc 3>;
+};
+
 &lk_charger {
 	/* charging current */
 	usb_charger_current = <500000>;
