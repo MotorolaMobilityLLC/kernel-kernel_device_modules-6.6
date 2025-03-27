@@ -58,7 +58,7 @@
 #define OEM_MANUAL_PROC_FILENAME            "cts_manual"
 #define OEM_DIFFDATA_PROC_FILENAME          "cts_diffdata"
 
-#define OEM_TEST_DATA_DIR                   "/sdcard"
+#define OEM_TEST_DATA_DIR                   "/data/local/tmp"
 #define OEM_RAWDATA_TEST_DATA_FILEPATH      OEM_TEST_DATA_DIR"/FWMutualTest.csv"
 #define OEM_NOISE_TEST_DATA_FILEPATH        OEM_TEST_DATA_DIR"/NoiseTest.csv"
 #define OEM_OPEN_TEST_DATA_FILEPATH         OEM_TEST_DATA_DIR"/OpenTest.csv"
