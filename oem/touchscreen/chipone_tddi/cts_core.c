@@ -1099,7 +1099,19 @@ const static struct cts_device_hwdata cts_device_hwdatas[] = {
         .sfctrl = &icnl9916c_sfctrl,
         .enable_access_ddi_reg = icnl9916_set_access_ddi_reg,
     },
+    {
+        .name = "ICNL9916X",
+        .hwid = CTS_DEV_HWID_ICNL9916X,
+        .fwid = CTS_DEV_FWID_ICNL9916X,
+        .num_row = 32,
+        .num_col = 18,
+        .sram_size = 96 * 1024,
 
+        .program_addr_width = 3,
+
+        .sfctrl = &icnl9916c_sfctrl,
+        .enable_access_ddi_reg = icnl9916_set_access_ddi_reg,
+    },
     {
         .name = "ICNL9922",
         .hwid = CTS_DEV_HWID_ICNL9922,

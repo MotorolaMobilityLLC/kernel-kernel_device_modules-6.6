@@ -185,7 +185,7 @@ int cts_plat_spi_write(struct cts_platform_data *pdata, u8 dev_addr,
     }
 
     if (pdata->cts_dev->rtdata.program_mode) {
-#ifdef CONFIG_CTS_ICTYPE_ICNL9922C
+#if defined(CONFIG_CTS_ICTYPE_ICNL9922C) || defined(CONFIG_CTS_ICTYPE_ICNL9916X)
         data_len = len - 3;
         pdata->spi_tx_buf[0] = dev_addr;
         memcpy(&pdata->spi_tx_buf[1], src, 3);
@@ -261,7 +261,7 @@ int cts_plat_spi_read(struct cts_platform_data *pdata, u8 dev_addr,
     }
 
     if (pdata->cts_dev->rtdata.program_mode) {
-#ifdef CONFIG_CTS_ICTYPE_ICNL9922C
+#if defined(CONFIG_CTS_ICTYPE_ICNL9922C) || defined(CONFIG_CTS_ICTYPE_ICNL9916X)
         memset(pdata->spi_tx_buf, 0, CFG_CTS_MAX_SPI_XFER_SIZE);
         pdata->spi_tx_buf[0] = dev_addr | 0x01;
         memcpy(&pdata->spi_tx_buf[1], wbuf, wlen);
@@ -364,7 +364,7 @@ int cts_plat_spi_read_delay_idle(struct cts_platform_data *pdata, u8 dev_addr,
     }
 
     if (pdata->cts_dev->rtdata.program_mode) {
-#ifdef CONFIG_CTS_ICTYPE_ICNL9922C
+#if defined(CONFIG_CTS_ICTYPE_ICNL9922C) || defined(CONFIG_CTS_ICTYPE_ICNL9916X)
         pdata->spi_tx_buf[0] = dev_addr | 0x01;
         memcpy(&pdata->spi_tx_buf[1], wbuf, wlen);
         put_unaligned_be24(rlen, &pdata->spi_tx_buf[4]);

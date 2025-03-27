@@ -9,15 +9,15 @@
 	pinctrl-1 = <&ctp_lagos_spi_mode>;
 
     chipone_tddi@0 {
-        compatible = "tchip,ilitek";
+        compatible = "tchip,ilitek","chipone-tddi";
         reg = <0>;
         spi-max-frequency = <9600000>;
         interrupt-parent = <&pio>;
         interrupts = <0 IRQ_TYPE_EDGE_FALLING 0 0>;
         chipone,rst-gpio = <&pio 23 0x00>;
         chipone,irq-gpio = <&pio 1 0x00>;
-        chipone,x-res = <4320>;
-        chipone,y-res = <9600>;
+        chipone,x-res = <2880>;
+        chipone,y-res = <6560>;
 
         touch,irq-gpio = <&pio 1 0x00>;
         touch,reset-gpio = <&pio 23 0x00>;
@@ -35,20 +35,6 @@
 
         novatek,reset-gpio = <&pio 23 0x00>;
         novatek,irq-gpio =<&pio 1 0x00>;
-
-        omnivision,irq-gpio = <&pio 1 0x00>;
-        omnivision,irq-on-state = <0>;
-        omnivision,reset-gpio = <&pio 23 0x00>;
-        omnivision,reset-on-state = <0>;
-        omnivision,reset-active-ms = <20>;
-        omnivision,reset-delay-ms = <200>;
-        omnivision,power-delay-ms = <200>;
-        omnivision,spi-mode = <3>;
-        omnivision,byte-delay-us = <0>;
-        omnivision,block-delay-us = <0>;
-        omnivision,ubl-max-freq = <3000000>;
-        omnivision,ubl-byte-delay-us = <20>;
-        //omnivision,display-reset-gpio = <&pio 45 0x00>;
     };
 
 };

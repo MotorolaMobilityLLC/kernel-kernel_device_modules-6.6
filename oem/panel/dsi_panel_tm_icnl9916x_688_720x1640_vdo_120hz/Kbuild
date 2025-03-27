@@ -1,0 +1,7 @@
+ifdef CONFIG_OEM_LAGOS_PANEL
+	PANEL_TM_ICNL9916X_OBJS += dsi-panel-tm-icnl9916x-688-720x1640-vdo-120hz.o
+endif
+
+obj-$(CONFIG_OEM_LAGOS_PANEL) += dsi_panel_tm_icnl9916x_688_720x1640_vdo_120hz.o
+dsi_panel_tm_icnl9916x_688_720x1640_vdo_120hz-y := $(PANEL_TM_ICNL9916X_OBJS)
+

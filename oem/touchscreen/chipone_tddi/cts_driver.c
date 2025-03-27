@@ -419,9 +419,9 @@ static int cts_get_tp_info(char *buf, void *arg0)
 {
         return sprintf(buf,
         "%s-%s-%s-v0x%04x",
-        "BOE",
+        "TM",
         "CHIPONE",
-        "ICNL9922C",
+        "ICNL9916X",
         cts_fw_ver);
 }
 #endif

@@ -13,7 +13,8 @@
 
 /** 1: hwid register addr 0x70000
  *  2: Use spi drw protocol */
-#define CONFIG_CTS_ICTYPE_ICNL9922C
+/* #define CONFIG_CTS_ICTYPE_ICNL9922C */
+#define CONFIG_CTS_ICTYPE_ICNL9916X
 
 /** Feature: hwid register addr 0x70000 */
 /* #define CONFIG_CTS_ICTYPE_ICNL9951 */
@@ -136,7 +137,7 @@
 #endif /* CFG_CTS_GESTURE */
 
 /* #define CONFIG_CTS_GLOVE */
-#define CONFIG_CTS_EARJACK_DETECT
+/* #define CONFIG_CTS_EARJACK_DETECT */
 #define CONFIG_CTS_CHARGER_DETECT
 
 /* #define CONFIG_CTS_TP_PROXIMITY */
