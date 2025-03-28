@@ -8,58 +8,15 @@
 #include <linux/i2c.h>
 
 #define SGM4154x_MANUFACTURER	"SGMICRO"
-
 #define __SGM41512S_CHIP_ID__
 
-#ifdef __SGM41541_CHIP_ID__
-#define SGM4154x_NAME		"sgm41541"
-#define SGM4154x_PN_ID		(BIT(6)| BIT(5))
-#endif
+#define SGM4154x_NAME		"sgm4154x"
+#define SGM41512SD_PN_ID	(BIT(6)| BIT(5)| BIT(4))
+#define SC89602D_PN_ID		(BIT(4)| BIT(3))
 
-#ifdef __SGM41542_CHIP_ID__
-#define SGM4154x_NAME		"sgm41542"
-#define SGM4154x_PN_ID		(BIT(6)| BIT(5)| BIT(3))
-#endif
-
-#ifdef __SGM41512S_CHIP_ID__
-#define SGM4154x_NAME		"sgm41512S"
-#define SGM4154x_PN_ID		(BIT(6)| BIT(5)| BIT(4))
-#endif
-
-#ifdef __SGM41513_CHIP_ID__
-#define SGM4154x_NAME		"sgm41513"
-#define SGM4154x_PN_ID		0
-#endif
-
-#ifdef __SGM41513A_CHIP_ID__
-#define SGM4154x_NAME		"sgm41513A"
-#define SGM4154x_PN_ID		BIT(3)
-#endif
-
-#ifdef __SGM41513D_CHIP_ID__
-#define SGM4154x_NAME		"sgm41513D"
-#define SGM4154x_PN_ID		BIT(3)
-#endif
-
-#ifdef __SGM41516_CHIP_ID__
-#define SGM4154x_NAME		"sgm41516"
-#define SGM4154x_PN_ID		(BIT(6)| BIT(5))
-#endif
-
-#ifdef __SGM41516D_CHIP_ID__
-#define SGM4154x_NAME		"sgm41516D"
-#define SGM4154x_PN_ID		(BIT(6)| BIT(5)| BIT(3))
-#endif
-
-#ifdef __SGM41543_CHIP_ID__
-#define SGM4154x_NAME		"sgm41543"
-#define SGM4154x_PN_ID		BIT(6)
-#endif
-
-#ifdef __SGM41543D_CHIP_ID__
-#define SGM4154x_NAME		"sgm41543D"
-#define SGM4154x_PN_ID		(BIT(6)| BIT(3))
-#endif
+/*define i2c address*/
+#define CHIP_ADDR_SGM41512SD	0x1a
+#define CHIP_ADDR_SC89602D	0x6b
 
 /*define register*/
 #define SGM4154x_CHRG_CTRL_0	0x00
@@ -242,6 +199,12 @@ struct sgm4154x_state {
 	u8 chrg_fault;
 	u8 ntc_fault;
 	bool input_det_done;
+};
+
+enum vendor_type {
+	VENDOR_ID_UNKNOW,
+	VENDOR_ID_SGM41512SD,
+	VENDOR_ID_SC89602D,
 };
 
 struct sgm4154x_device {

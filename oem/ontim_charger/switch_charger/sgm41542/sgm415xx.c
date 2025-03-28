@@ -89,24 +89,24 @@ enum vindpm_track {
 	SGM4154x_TRACK_300,
 };
 
+enum vendor_type g_vendor_type = VENDOR_ID_UNKNOW;
+
 /* SGM4154x REG06 BOOST_LIM[5:4], uV */
 static const unsigned int BOOST_VOLT_LIMIT[] = {
 	4850000, 5000000, 5150000, 5300000
 };
 
-/* SGM4154x REG02 BOOST_LIM[7:7], uA */
-#if (defined(__SGM41542_CHIP_ID__) || defined(__SGM41541_CHIP_ID__)|| defined(__SGM41543_CHIP_ID__)|| defined(__SGM41543D_CHIP_ID__))
-static const unsigned int BOOST_CURRENT_LIMIT[] = {
-	1200000, 2000000
-};
-#else
+#if defined(__SGM41512S_CHIP_ID__)
 static const unsigned int BOOST_CURRENT_LIMIT[] = {
 	500000, 1200000
 };
+#else
+static const unsigned int BOOST_CURRENT_LIMIT[] = {
+	1200000, 2000000
+};
 #endif
 
-#if (defined(__SGM41513_CHIP_ID__) || defined(__SGM41513A_CHIP_ID__) || defined(__SGM41513D_CHIP_ID__) || defined(__SGM41512S_CHIP_ID__))
-
+#if defined(__SGM41512S_CHIP_ID__)
 static const unsigned int IPRECHG_CURRENT_STABLE[] = {
 	5000, 10000, 15000, 20000, 30000, 40000, 50000, 60000,
 	80000, 100000, 120000, 140000, 160000, 180000, 200000, 240000
@@ -138,7 +138,6 @@ static const struct charger_properties sgm4154x_chg_props = {
  *********************************************************/
 static struct power_supply_desc sgm4154x_power_supply_desc;
 static struct charger_device *s_chg_dev_otg;
-
 /**********************************************************
  *
  *   [I2C Function For Read/Write sgm4154x]
@@ -339,18 +338,19 @@ static int sgm4154x_set_term_curr(struct charger_device *chg_dev, u32 uA)
 	u8 reg_val;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
-#if (defined(__SGM41513_CHIP_ID__) || defined(__SGM41513A_CHIP_ID__) || defined(__SGM41513D_CHIP_ID__) || defined(__SGM41512S_CHIP_ID__))
-	for (reg_val = 1; reg_val < 16 && uA >= ITERM_CURRENT_STABLE[reg_val]; reg_val++)
-		;
-	reg_val--;
-#else
-	if (uA < SGM4154x_TERMCHRG_I_MIN_uA)
-		uA = SGM4154x_TERMCHRG_I_MIN_uA;
-	else if (uA > SGM4154x_TERMCHRG_I_MAX_uA)
-		uA = SGM4154x_TERMCHRG_I_MAX_uA;
+	if (g_vendor_type == VENDOR_ID_SGM41512SD) {
+		for (reg_val = 1; reg_val < 16 && uA >= ITERM_CURRENT_STABLE[reg_val]; reg_val++)
+			;
+		reg_val--;
+	} else {
+		if (uA < SGM4154x_TERMCHRG_I_MIN_uA)
+			uA = SGM4154x_TERMCHRG_I_MIN_uA;
+		else if (uA > SGM4154x_TERMCHRG_I_MAX_uA)
+			uA = SGM4154x_TERMCHRG_I_MAX_uA;
 
-	reg_val = (uA - SGM4154x_TERMCHRG_I_MIN_uA) / SGM4154x_TERMCHRG_CURRENT_STEP_uA;
-#endif
+		reg_val = (uA - SGM4154x_TERMCHRG_I_MIN_uA) / SGM4154x_TERMCHRG_CURRENT_STEP_uA;
+	}
+
 	pr_info("iterm curr = %d uA\n", uA);
 	return sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_3,
 			SGM4154x_TERMCHRG_CUR_MASK, reg_val);
@@ -360,18 +360,19 @@ static int sgm4154x_set_prechrg_curr(struct sgm4154x_device *sgm, int uA)
 {
 	u8 reg_val;
 
-#if (defined(__SGM41513_CHIP_ID__) || defined(__SGM41513A_CHIP_ID__) || defined(__SGM41513D_CHIP_ID__) || defined(__SGM41512S_CHIP_ID__))
-	for(reg_val = 1; reg_val < 16 && uA >= IPRECHG_CURRENT_STABLE[reg_val]; reg_val++)
-		;
-	reg_val--;
-#else
-	if (uA < SGM4154x_PRECHRG_I_MIN_uA)
-		uA = SGM4154x_PRECHRG_I_MIN_uA;
-	else if (uA > SGM4154x_PRECHRG_I_MAX_uA)
-		uA = SGM4154x_PRECHRG_I_MAX_uA;
+	if (g_vendor_type == VENDOR_ID_SGM41512SD) {
+		for(reg_val = 1; reg_val < 16 && uA >= IPRECHG_CURRENT_STABLE[reg_val]; reg_val++)
+			;
+		reg_val--;
+	} else {
+		if (uA < SGM4154x_PRECHRG_I_MIN_uA)
+			uA = SGM4154x_PRECHRG_I_MIN_uA;
+		else if (uA > SGM4154x_PRECHRG_I_MAX_uA)
+			uA = SGM4154x_PRECHRG_I_MAX_uA;
 
-	reg_val = (uA - SGM4154x_PRECHRG_I_MIN_uA) / SGM4154x_PRECHRG_CURRENT_STEP_uA;
-#endif
+		reg_val = (uA - SGM4154x_PRECHRG_I_MIN_uA) / SGM4154x_PRECHRG_CURRENT_STEP_uA;
+	}
+
 	reg_val = reg_val << 4;
 	return sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_3,
 			SGM4154x_PRECHRG_CUR_MASK, reg_val);
@@ -407,24 +408,25 @@ static int sgm4154x_get_ichg_curr(struct charger_device *chg_dev, u32 *uA)
 		return ret;
 
 	ichg &= SGM4154x_ICHRG_I_MASK;
-#if (defined(__SGM41513_CHIP_ID__) || defined(__SGM41513A_CHIP_ID__) || defined(__SGM41513D_CHIP_ID__) || defined(__SGM41512S_CHIP_ID__))
-	if (ichg <= 0x8)
-		curr = ichg * 5000;
-	else if (ichg <= 0xF)
-		curr = 40000 + (ichg - 0x8) * 10000;
-	else if (ichg <= 0x17)
-		curr = 110000 + (ichg - 0xF) * 20000;
-	else if (ichg <= 0x20)
-		curr = 270000 + (ichg - 0x17) * 30000;
-	else if (ichg <= 0x30)
-		curr = 540000 + (ichg - 0x20) * 60000;
-	else if (ichg <= 0x3C)
-		curr = 1500000 + (ichg - 0x30) * 120000;
-	else
-		curr = 3000000;
-#else
-	curr = ichg * SGM4154x_ICHRG_I_STEP_uA;
-#endif
+	if (g_vendor_type == VENDOR_ID_SGM41512SD) {
+		if (ichg <= 0x8)
+			curr = ichg * 5000;
+		else if (ichg <= 0xF)
+			curr = 40000 + (ichg - 0x8) * 10000;
+		else if (ichg <= 0x17)
+			curr = 110000 + (ichg - 0xF) * 20000;
+		else if (ichg <= 0x20)
+			curr = 270000 + (ichg - 0x17) * 30000;
+		else if (ichg <= 0x30)
+			curr = 540000 + (ichg - 0x20) * 60000;
+		else if (ichg <= 0x3C)
+			curr = 1500000 + (ichg - 0x30) * 120000;
+		else
+			curr = 3000000;
+	} else {
+		curr = ichg * SGM4154x_ICHRG_I_STEP_uA;
+	}
+
 	*uA = curr;
 
 	return 0;
@@ -448,24 +450,25 @@ static int sgm4154x_set_ichrg_curr(struct charger_device *chg_dev, unsigned int 
 		uA = SGM4154x_ICHRG_I_MIN_uA;
 	else if ( uA > sgm->init_data.max_ichg)
 		uA = sgm->init_data.max_ichg;
-#if (defined(__SGM41513_CHIP_ID__) || defined(__SGM41513A_CHIP_ID__) || defined(__SGM41513D_CHIP_ID__) || defined(__SGM41512S_CHIP_ID__))
-	if (uA <= 40000)
-		reg_val = uA / 5000;
-	else if (uA <= 110000)
-		reg_val = 0x08 + (uA -40000) / 10000;
-	else if (uA <= 270000)
-		reg_val = 0x0F + (uA -110000) / 20000;
-	else if (uA <= 540000)
-		reg_val = 0x17 + (uA -270000) / 30000;
-	else if (uA <= 1500000)
-		reg_val = 0x20 + (uA -540000) / 60000;
-	else if (uA <= 2940000)
-		reg_val = 0x30 + (uA -1500000) / 120000;
-	else
-		reg_val = 0x3d;
-#else
-	reg_val = uA / SGM4154x_ICHRG_I_STEP_uA;
-#endif
+	if (g_vendor_type == VENDOR_ID_SGM41512SD) {
+		if (uA <= 40000)
+			reg_val = uA / 5000;
+		else if (uA <= 110000)
+			reg_val = 0x08 + (uA -40000) / 10000;
+		else if (uA <= 270000)
+			reg_val = 0x0F + (uA -110000) / 20000;
+		else if (uA <= 540000)
+			reg_val = 0x17 + (uA -270000) / 30000;
+		else if (uA <= 1500000)
+			reg_val = 0x20 + (uA -540000) / 60000;
+		else if (uA <= 2940000)
+			reg_val = 0x30 + (uA -1500000) / 120000;
+		else
+			reg_val = 0x3d;
+	} else {
+		reg_val = uA / SGM4154x_ICHRG_I_STEP_uA;
+	}
+
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_2,
 			SGM4154x_ICHRG_I_MASK, reg_val);
 
@@ -623,16 +626,17 @@ static int sgm4154x_set_input_curr_lim(struct charger_device *chg_dev, unsigned 
 		iindpm > SGM4154x_IINDPM_I_MAX_uA)
 		return -EINVAL;
 
-#if (defined(__SGM41513_CHIP_ID__) || defined(__SGM41513A_CHIP_ID__) || defined(__SGM41513D_CHIP_ID__) || defined(__SGM41512S_CHIP_ID__))
-	reg_val = (iindpm - SGM4154x_IINDPM_I_MIN_uA) / SGM4154x_IINDPM_STEP_uA;
-#else
-	if (iindpm >= SGM4154x_IINDPM_I_MIN_uA && iindpm <= 3100000) //default
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
 		reg_val = (iindpm - SGM4154x_IINDPM_I_MIN_uA) / SGM4154x_IINDPM_STEP_uA;
-	else if (iindpm > 3100000 && iindpm < SGM4154x_IINDPM_I_MAX_uA)
-		reg_val = 0x1E;
-	else
-		reg_val = SGM4154x_IINDPM_I_MASK;
-#endif
+	else {
+		if (iindpm >= SGM4154x_IINDPM_I_MIN_uA && iindpm <= 3100000) //default
+			reg_val = (iindpm - SGM4154x_IINDPM_I_MIN_uA) / SGM4154x_IINDPM_STEP_uA;
+		else if (iindpm > 3100000 && iindpm < SGM4154x_IINDPM_I_MAX_uA)
+			reg_val = 0x1E;
+		else
+			reg_val = SGM4154x_IINDPM_I_MASK;
+	}
+
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_0,
 			SGM4154x_IINDPM_I_MASK, reg_val);
 
@@ -1006,19 +1010,50 @@ static int sgm4154x_reset_registers(struct sgm4154x_device *sgm)
 
 static int sgm4154x_hw_chipid_detect(struct sgm4154x_device *sgm)
 {
+	struct i2c_client *client = sgm->client;
+	unsigned short i2c_addr = client->addr;
 	int ret = 0;
-	u8 val = 0;
+	u8 val = 0, reg = 0;
 
-	ret = sgm4154x_read_reg(sgm,SGM4154x_CHRG_CTRL_b, &val);
-	if (ret < 0) {
-		pr_info("read SGM4154x_CHRG_CTRL_b fail\n");
-		return ret;
+	pr_info("i2c_addr: 0x%x\n", i2c_addr);
+
+	if (i2c_addr == CHIP_ADDR_SGM41512SD) {
+		ret = sgm4154x_read_reg(sgm,SGM4154x_CHRG_CTRL_b, &reg);
+		if (ret < 0) {
+			pr_info("read chip id fail\n");
+			return ret;
+		}
+
+		val = reg & SGM4154x_PN_MASK;
+		if (val == SGM41512SD_PN_ID)
+			g_vendor_type = VENDOR_ID_SGM41512SD;
+		else {
+			pr_err("vendor id is Reg[0x0B]=0x%x\n", val);
+			g_vendor_type = VENDOR_ID_UNKNOW;
+			return -ENODEV;
+		}
+	} else if (i2c_addr == CHIP_ADDR_SC89602D) {
+		ret = sgm4154x_read_reg(sgm,SGM4154x_CHRG_CTRL_b, &reg);
+		if (ret < 0) {
+			pr_info("read chip id fail\n");
+			return ret;
+		}
+
+		val = reg & SGM4154x_PN_MASK;
+		if (val == SC89602D_PN_ID)
+			g_vendor_type = VENDOR_ID_SC89602D;
+		else {
+			pr_err("vendor id is Reg[0x0B]=0x%x\n", val);
+			g_vendor_type = VENDOR_ID_UNKNOW;
+			return -ENODEV;
+		}
+	} else {
+		pr_err("i2c_addr: 0x%x is mismatch!\n", i2c_addr);
+		g_vendor_type = VENDOR_ID_UNKNOW;
+		return -ENODEV;
 	}
 
-	val = val & SGM4154x_PN_MASK;
-	pr_info("Reg[0x0B]=0x%x\n", val);
-
-	return val;
+	return 0;
 }
 
 static int sgm4154x_reset_watch_dog_timer(struct charger_device *chg_dev)
@@ -1141,7 +1176,7 @@ static int sgm4154x_get_is_safetytimer_enable(struct charger_device *chg_dev, bo
 	return 0;
 }
 
-#if (defined(__SGM41542_CHIP_ID__)|| defined(__SGM41516D_CHIP_ID__)|| defined(__SGM41543D_CHIP_ID__)|| defined(__SGM41512S_CHIP_ID__))
+#if defined(__SGM41512S_CHIP_ID__)
 static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
@@ -1598,7 +1633,7 @@ static void charger_detect_work_func(struct work_struct *work)
 #endif
 /*TN End modified by maocai.cao/808964 20231120 CR/EKFOGO4G-3815*/
 
-#if (defined(__SGM41542_CHIP_ID__)|| defined(__SGM41516D_CHIP_ID__)|| defined(__SGM41543D_CHIP_ID__)|| defined(__SGM41512S_CHIP_ID__))
+#if defined(__SGM41512S_CHIP_ID__)
 	switch(sgm->state.chrg_type) {
 	case SGM4154x_USB_SDP:
 		pr_info("SGM4154x charger type: SDP\n");
@@ -2279,7 +2314,7 @@ static struct charger_ops sgm4154x_chg_ops = {
 	/* AICL */
 	//.run_aicl = mt6375_run_aicc,
 	/* PE+/PE+20 */
-#if (defined(__SGM41542_CHIP_ID__)|| defined(__SGM41516D_CHIP_ID__)|| defined(__SGM41543D_CHIP_ID__)|| defined(__SGM41512S_CHIP_ID__))
+#if defined(__SGM41512S_CHIP_ID__)
 	.send_ta_current_pattern = sgm4154x_en_pe_current_partern,
 #else
 	.send_ta_current_pattern = NULL,
@@ -2458,8 +2493,8 @@ static int sgm4154x_driver_probe(struct i2c_client *client,
 	}
 
 	ret = sgm4154x_hw_chipid_detect(sgm);
-	if (ret != SGM4154x_PN_ID) {
-		pr_info("device not found !!!\n");
+	if (ret < 0) {
+		pr_err("device not found !!!\n");
 		return ret;
 	}
 
@@ -2584,31 +2619,15 @@ static void sgm4154x_charger_shutdown(struct i2c_client *client)
 }
 
 static const struct i2c_device_id sgm4154x_i2c_ids[] = {
-	{ "sgm41541", 0 },
-	{ "sgm41542", 1 },
-	{ "sgm41543", 2 },
-	{ "sgm41543D", 3 },
-	{ "sgm41513", 4 },
-	{ "sgm41513A", 5 },
-	{ "sgm41513D", 6 },
-	{ "sgm41516", 7 },
-	{ "sgm41516D", 8 },
-	{ "sgm41512S", 9 },
+	{ "sgm41512S", 0 },
+	{ "sc89602D", 1 },
 	{},
 };
 MODULE_DEVICE_TABLE(i2c, sgm4154x_i2c_ids);
 
 static const struct of_device_id sgm4154x_of_match[] = {
-	{ .compatible = "sgm,sgm41541", },
-	{ .compatible = "sgm,sgm41542", },
-	{ .compatible = "sgm,sgm41543", },
-	{ .compatible = "sgm,sgm41543D", },
-	{ .compatible = "sgm,sgm41513", },
-	{ .compatible = "sgm,sgm41513A", },
-	{ .compatible = "sgm,sgm41513D", },
-	{ .compatible = "sgm,sgm41516", },
-	{ .compatible = "sgm,sgm41516D", },
 	{ .compatible = "sgm,sgm41512S", },
+	{ .compatible = "sgm,sc89602D", },
 	{ },
 };
 MODULE_DEVICE_TABLE(of, sgm4154x_of_match);
