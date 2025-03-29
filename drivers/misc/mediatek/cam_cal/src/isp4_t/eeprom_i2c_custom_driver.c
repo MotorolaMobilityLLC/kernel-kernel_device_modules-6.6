@@ -246,7 +246,7 @@ unsigned int sc820cs_sunwin_read_region(struct i2c_client *client, unsigned int 
     pr_err("sc820cs otp region addr = 0x%x, size = %d\n", addr, size);
     if (addr == 0x1 && size == 1) {//0xff
         *(u32 *)data = 0x00000006;
-    } else if (addr == 0x0 && size == 1938) {
+    } else if (addr == 0x0 && size == 1950) {
         unsigned int totalSize = sizeof(sc820cs_otp_info.module_flag) +
                                  sizeof(sc820cs_otp_info.module_param) +
                                  sizeof(sc820cs_otp_info.module_checksum) +

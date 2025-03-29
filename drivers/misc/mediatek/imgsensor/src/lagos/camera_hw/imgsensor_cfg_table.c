@@ -42,7 +42,7 @@ struct IMGSENSOR_HW_CFG imgsensor_custom_config[] = {
 			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_AVDD},
 			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_DOVDD},
 			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_DVDD},
-			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_PDN},
+			/* {IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_PDN}, */
 			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_RST},
 			{IMGSENSOR_HW_ID_NONE, IMGSENSOR_HW_PIN_NONE},
 		},
@@ -192,9 +192,9 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{RST, Vol_Low, 1},
 			{SensorMCLK, Vol_High, 1},
 			{DOVDD, Vol_1800, 1},
+			{DVDD, Vol_1200, 1},
 			{AVDD, Vol_2800, 1},
-			{DVDD, Vol_1200, 4},
-			{RST, Vol_High, 3}
+			{RST, Vol_High, 4}
 		},
 	},
 #endif
