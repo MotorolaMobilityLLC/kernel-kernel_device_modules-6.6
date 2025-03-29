@@ -146,7 +146,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 	.sensor_output_dataformat = SENSOR_OUTPUT_FORMAT_RAW_B,
 	.mclk = 24,
 	.mipi_lane_num = SENSOR_MIPI_4_LANE,
-	.i2c_addr_table = {0x20, 0x6c, 0xff},
+	.i2c_addr_table = {0x6c,0x20,0xff},
 	.i2c_speed = 400,
 };
 
@@ -1185,9 +1185,10 @@ static int sc820cs_iReadData(kal_uint16 page, unsigned int ui4_offset, unsigned 
     return 0;
 }
 
-static bool sc820cs_param_checksum(kal_uint8 *buf, unsigned int size, kal_uint8 checksum)
+static bool sc820cs_param_checksum(kal_uint8 *buf, unsigned int size, kal_uint8 * checksum)
 {
     int i, sum = 0;
+    int mCheckSum = (checksum[0] << 8) | checksum[1];
 
     for (i = 0; i < size; i++)
     {
@@ -1195,12 +1196,12 @@ static bool sc820cs_param_checksum(kal_uint8 *buf, unsigned int size, kal_uint8 
         //CAM_DBG(PFX,"buf[%d] = 0x%x %d", i, buf[i], buf[i]);
     }
 
-    if ((sum % 256) != checksum)
+    if ((sum % 0xFFFF) != mCheckSum)
     {
-        LOG_INF("checksum fail size = %d sum=%d sum-in-eeprom=%d", size, sum % 256, checksum);
+        LOG_INF("checksum fail size = %d sum=%d sum-in-eeprom=%d", size, sum % 0xFFFF, mCheckSum);
         return false;
     }
-    LOG_INF("checksum success size = %d sum=%d sum-in-eeprom=%d", size, sum % 256, checksum);
+    LOG_INF("checksum success size = %d sum=%d sum-in-eeprom=%d", size, sum % 0xFFFF, mCheckSum);
     return true;
 }
 
@@ -1210,15 +1211,15 @@ static bool sc820cs_read_module_info(kal_uint8 moduleflag)
     CAM_DBG(PFX,"--------------sc820cs module info read begin------------\n");
     if (moduleflag == 1) {
         sc820cs_iReadData(MODULE_GROUP1_INFO_PAGE, MODULE_GROUP1_INFO_ADDR, MODULE_INFO_LENGTH, &sc820cs_otp_info.module_param[0]);
-        sc820cs_iReadData(MODULE_GROUP1_INFO_PAGE, MODULE_GROUP1_CHECKSUM, 1, &sc820cs_otp_info.module_checksum);
+        sc820cs_iReadData(MODULE_GROUP1_INFO_PAGE, MODULE_GROUP1_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.module_checksum[0]);
     } else if (moduleflag  == 2) {
         sc820cs_iReadData(MODULE_GROUP2_INFO_PAGE, MODULE_GROUP2_INFO_ADDR, MODULE_INFO_LENGTH, &sc820cs_otp_info.module_param[0]);
-        sc820cs_iReadData(MODULE_GROUP2_INFO_PAGE, MODULE_GROUP2_CHECKSUM, 1, &sc820cs_otp_info.module_checksum);
+        sc820cs_iReadData(MODULE_GROUP2_INFO_PAGE, MODULE_GROUP2_CHECKSUM,MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.module_checksum[0]);
     } else {
         CAM_DBG(PFX,"--------------sc820cs module info read failed------------\n");
     }
     CAM_DBG(PFX,"--------------sc820cs module info read end------------\n");
-    ret = sc820cs_param_checksum(&sc820cs_otp_info.module_param[0], MODULE_INFO_LENGTH, sc820cs_otp_info.module_checksum);
+    ret = sc820cs_param_checksum(&sc820cs_otp_info.module_param[0], MODULE_INFO_LENGTH, &sc820cs_otp_info.module_checksum[0]);
     if (ret) {
         LOG_INF("--------------sc820cs module info checksum success------------\n");
     }
@@ -1231,15 +1232,15 @@ static bool sc820cs_read_awb_info(kal_uint8 moduleflag)
     CAM_DBG(PFX,"--------------sc820cs awb info read begin------------\n");
     if (moduleflag  == 1) {
         sc820cs_iReadData(AWB_GROUP1_INFO_PAGE, AWB_GROUP1_INFO_ADDR, AWB_INFO_LENGTH, &sc820cs_otp_info.awb_param[0]);
-        sc820cs_iReadData(AWB_GROUP1_INFO_PAGE, AWB_GROUP1_CHECKSUM, 1, &sc820cs_otp_info.awb_checksum);
+        sc820cs_iReadData(AWB_GROUP1_INFO_PAGE, AWB_GROUP1_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.awb_checksum[0]);
     } else if (moduleflag == 2) {
         sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, AWB_GROUP2_INFO_ADDR, AWB_INFO_LENGTH, &sc820cs_otp_info.awb_param[0]);
-        sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, AWB_GROUP2_CHECKSUM, 1, &sc820cs_otp_info.awb_checksum);
+        sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, AWB_GROUP2_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.awb_checksum[0]);
     } else {
         CAM_DBG(PFX,"--------------sc820cs awb info read failed------------\n");
     }
     CAM_DBG(PFX,"--------------sc820cs awb info read end------------\n");
-    ret = sc820cs_param_checksum(&sc820cs_otp_info.awb_param[0], AWB_INFO_LENGTH, sc820cs_otp_info.awb_checksum);
+    ret = sc820cs_param_checksum(&sc820cs_otp_info.awb_param[0], AWB_INFO_LENGTH, &sc820cs_otp_info.awb_checksum[0]);
     if (ret) {
         LOG_INF("--------------sc820cs awb info checksum success------------\n");
     }
@@ -1283,7 +1284,7 @@ static bool sc820cs_read_lsc_info(kal_uint8 moduleflag)
         }*/
 
         CAM_DBG(PFX,"--------------sc820cs lsc info read checksum ------------\n");
-        sc820cs_iReadData(LSC_GROUP1_PART5_INFO_PAGE, LSC_GROUP1_CHECKSUM, 1, &sc820cs_otp_info.lsc_checksum);
+        sc820cs_iReadData(LSC_GROUP1_PART5_INFO_PAGE, LSC_GROUP1_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.lsc_checksum[0]);
     } else if (moduleflag  == 2) {
         CAM_DBG(PFX,"--------------sc820cs lsc info read part1 ------------\n");
         sc820cs_iReadData(LSC_GROUP2_PART1_INFO_PAGE, LSC_GROUP2_PART1_INFO_ADDR, LSC_GROUP2_PART1_INFO_LENGTH, &sc820cs_otp_info.lsc_param[idex]);
@@ -1300,12 +1301,12 @@ static bool sc820cs_read_lsc_info(kal_uint8 moduleflag)
         CAM_DBG(PFX,"--------------sc820cs lsc info read part5 ------------\n");
         sc820cs_iReadData(LSC_GROUP2_PART5_INFO_PAGE, LSC_GROUP2_PART5_INFO_ADDR, LSC_GROUP2_PART5_INFO_LENGTH, &sc820cs_otp_info.lsc_param[idex]);
         CAM_DBG(PFX,"--------------sc820cs lsc info read checksum ------------\n");
-        sc820cs_iReadData(LSC_GROUP2_PART5_INFO_PAGE, LSC_GROUP2_CHECKSUM, 1, &sc820cs_otp_info.lsc_checksum);
+        sc820cs_iReadData(LSC_GROUP2_PART5_INFO_PAGE, LSC_GROUP2_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.lsc_checksum[0]);
     } else {
         CAM_DBG(PFX,"--------------sc820cs lsc info read failed------------\n");
     }
     CAM_DBG(PFX,"--------------sc820cs lsc info read end------------\n");
-    ret = sc820cs_param_checksum(&sc820cs_otp_info.lsc_param[0], LSC_INFO_LENGTH, sc820cs_otp_info.lsc_checksum);
+    ret = sc820cs_param_checksum(&sc820cs_otp_info.lsc_param[0], LSC_INFO_LENGTH, &sc820cs_otp_info.lsc_checksum[0]);
     if (ret) {
         LOG_INF("--------------sc820cs lsc info checksum success------------\n");
     }
@@ -1323,14 +1324,14 @@ static void read_sc820cs_otp_data(void)
     sensor_init();
     CAM_DBG(PFX,"sc820cs moduleflag read begin");
     sc820cs_iReadData(AWB_GROUP1_INFO_PAGE, OTP_GROUP1_FLAG, 1, &value);
+    CAM_DBG(PFX,"sc820cs group1 flag = 0x%x", value);
+
     if (value == 1) {
          moduleflag = 1;
-    } else {
-        CAM_DBG(PFX,"sc820cs group1 flag = 0x%x", value);
-        sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, OTP_GROUP2_FLAG, 1, &value);
-        if (value == 1) {
-            moduleflag = 2;
-        }
+    } else if(value == 7){
+        //sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, OTP_GROUP2_FLAG, 1, &value);
+        //CAM_DBG(PFX,"sc820cs group2 flag = 0x%x", value);
+        moduleflag = 2;
     }
     CAM_DBG(PFX,"sc820cs moduleflag = 0x%x end", moduleflag);
     if (moduleflag != 1 && moduleflag != 2) {

@@ -109,15 +109,15 @@
 			output-high;
 		};
 	};
-	camera1_rst_low: camera1_rst_output_low@gpio100 {
+	camera1_rst_low: camera1_rst_output_low@gpio102 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO100__FUNC_GPIO100>;
+			pinmux = <PINMUX_GPIO102__FUNC_GPIO102>;
 			output-low;
 		};
 	};
-	camera1_rst_high: camera1_rst_output_high@gpio100 {
+	camera1_rst_high: camera1_rst_output_high@gpio102 {
 		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO100__FUNC_GPIO100>;
+			pinmux = <PINMUX_GPIO102__FUNC_GPIO102>;
 			output-high;
 		};
 	};
@@ -204,7 +204,7 @@
 	status = "okay";
     pmic = <&main_pmic>;
 
-    cam0_enable_sensor = "gc13a0_mipi_raw sc1320cs_mipi_raw";
+    cam0_enable_sensor = "s5kjnssq_mipi_raw gc13a0_mipi_raw";
     cam1_enable_sensor = "sc820cs_mipi_raw gc08a8_mipi_raw mt815_mipi_raw";
 };
 /* CAMERA GPIO end */
