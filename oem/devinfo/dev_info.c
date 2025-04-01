@@ -26,7 +26,6 @@
 //#include <linux/dev_info.h>
 
 static unsigned int charge_power = 0;
-static unsigned int esim_exist = 0;
 static unsigned int nfc_exist = 0;
 static unsigned int boot_mode = 0;
 static unsigned int lcd_res = 0;
@@ -34,7 +33,6 @@ static unsigned int hw_sku = 0;
 static char batterysn_buff[OEM_BUFF_SIZE_16] = {0};
 
 module_param_named(chgpower, charge_power, int, 0644);
-module_param_named(esimexist, esim_exist, int, 0644);
 module_param_named(nfcexist, nfc_exist, int, 0644);
 module_param_named(bootmode, boot_mode, int, 0644);
 module_param_named(lcdres, lcd_res, int, 0644);
@@ -46,12 +44,6 @@ unsigned int oem_pcba_charge_power(void)
 	return charge_power;
 }
 EXPORT_SYMBOL(oem_pcba_charge_power);
-
-unsigned int oem_pcba_esim_exist(void)
-{
-	return esim_exist;
-}
-EXPORT_SYMBOL(oem_pcba_esim_exist);
 
 unsigned int oem_pcba_nfc_exist(void)
 {
@@ -128,7 +120,6 @@ static struct device_attribute product_dev_attr_array[] = {
 	PRODUCT_DEV_INFO_ATTR(info_front1_camera),
 	PRODUCT_DEV_INFO_ATTR(info_front2_camera),
 	PRODUCT_DEV_INFO_ATTR(info_fingerprint),
-	PRODUCT_DEV_INFO_ATTR(info_esim),
 	PRODUCT_DEV_INFO_ATTR(info_nfc),
 	PRODUCT_DEV_INFO_ATTR(info_hall),
 	PRODUCT_DEV_INFO_ATTR(info_panel),
@@ -203,8 +194,8 @@ static int dev_info_probe(struct platform_device *pdev)
 {
 	int i, rc;
 
-	pr_info( "[%s] charge power %d, esim exist %d, nfc exist %d, boot mode %d, oem battery sn %s, lcd_res %d, hwsku %d\n",
-		__func__, charge_power, esim_exist, nfc_exist, boot_mode, batterysn_buff, lcd_res, hw_sku);
+	pr_info( "[%s] charge power %d, nfc exist %d, boot mode %d, oem battery sn %s, lcd_res %d, hwsku %d\n",
+		__func__, charge_power, nfc_exist, boot_mode, batterysn_buff, lcd_res, hw_sku);
 
 	for (i = 0; i < ARRAY_SIZE(product_dev_attr_array); i++) {
 		rc = device_create_file(&pdev->dev, &product_dev_attr_array[i]);
