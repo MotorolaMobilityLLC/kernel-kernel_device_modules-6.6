@@ -56,7 +56,6 @@ enum product_dev_info_attribute {
 	ID_FRONT1_CAM,
 	ID_FRONT2_CAM,
 	ID_FINGERPRINT,
-	ID_ESIM,
 	ID_NFC,
 	ID_HALL,
 	ID_PANEL,
@@ -76,7 +75,6 @@ enum product_dev_info_attribute {
 
 extern int full_product_device_info(int id, const char *info, FuncPtr cb, void *args);
 
-extern unsigned int oem_pcba_esim_exist(void);
 extern unsigned int oem_pcba_nfc_exist(void);
 extern unsigned int oem_pcba_charge_power(void);
 extern char *oem_battery_sn(void);
