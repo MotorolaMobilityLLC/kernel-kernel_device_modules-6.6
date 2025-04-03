@@ -35,8 +35,7 @@
     ant_det: ant_det {
 		status = "okay";
 		compatible = "ontim,ant_det";
-		ontim,ant-det-gpio = <&pio 3 0>;
-                ontim,lna-en-gpio = <&pio 4 0>;
+		ontim,ant-det-gpio = <&pio 4 0>;
 	};
 };
 /*[TN.NJDC] sensor overlay file.end*/
