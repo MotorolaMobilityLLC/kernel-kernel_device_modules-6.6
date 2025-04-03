@@ -15,7 +15,7 @@
 		/* private node belongs to aw963xx */
 		start-mode = < 1 >; // 0: start in rom  1: start in ram
 		irq-mux = < 2 >; // set csx as irq pin. config this field when connect to aw96308/aw96310
-		status = "okay";
+		status = "disabled";
 	};
 
 	sar_hx9031as@28 {
@@ -28,7 +28,7 @@
 		irq-gpio = <&pio 19 0>;
 		tyhx,channel-flag = <0x1F>;     //必要，每个channel对应一个input设备，每个bit对应一个channel（channel）。如0xF代表开启0，1，2，3通道
 		//tyhx,power-supply-type =<1>;  //可选，如何供电，如果有的话，客户自行移植
-		status = "okay";
+		status = "disabled";
     };
 };
 &odm {

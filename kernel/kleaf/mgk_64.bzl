@@ -2284,8 +2284,6 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/ontim_charger/charger_pump/sgm41600s/sgm41600s.ko")
         mgk_64_device_modules.append("oem/ontim_charger/turbo_charger/oem_turbo_charger.ko")
         mgk_64_device_modules.append("oem/ontim_charger/charge_misc/charge_misc/oem_ontim_charge_misc.ko")
-        mgk_64_device_modules.append("oem/sensors/aw_sar/awinic_sar.ko")
-        mgk_64_device_modules.append("oem/sensors/hx9031/hx9031_sar.ko")
         mgk_64_device_modules.append("oem/nfc/nxppn560/pn553_i2c.ko")
         mgk_64_device_modules.append("oem/sensors/ant_det/oem_antdet.ko")
         mgk_64_device_modules.append("oem/audio/aw87564/snd-soc-aw87xxx.ko")
