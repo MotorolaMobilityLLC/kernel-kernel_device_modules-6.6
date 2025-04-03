@@ -261,8 +261,8 @@ static void swtp_init_delayed_work(struct work_struct *work)
 			swtp_data.irq[i] = irq_of_parse_and_map(node, 0);
 
 			ret = request_irq(swtp_data.irq[i],
-				swtp_irq_handler, IRQF_TRIGGER_NONE,
-				irq_name[i], &swtp_data);
+				swtp_irq_handler, IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING,
+				irq_name[i], &swtp_data);//IRQF_TRIGGER_NONE
 			if (ret) {
 				CCCI_LEGACY_ERR_LOG(0, SYS,
 					"swtp%d-eint IRQ LINE NOT AVAILABLE\n",
