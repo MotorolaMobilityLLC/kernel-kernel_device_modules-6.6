@@ -58,7 +58,6 @@
 #define LOG_INF(format, args...)		pr_err(PFX "[%s] " format, __func__, ##args)
 
 static DEFINE_SPINLOCK(imgsensor_drv_lock);
-static kal_uint8 module_id;
 
 static struct imgsensor_info_struct imgsensor_info = {
 	.sensor_id = GC08A8_SENSOR_ID,
@@ -360,135 +359,155 @@ static int gc08a8_iReadData(unsigned int ui4_offset, unsigned int ui4_length, un
 	return 0;
 }
 
-static bool check_sum(kal_uint8 *buf, unsigned int size, kal_uint8 chksum)
+static bool gc08a8_param_checksum(kal_uint8 *buf, unsigned int size, kal_uint8 * checksum)
 {
-	int i, sum = 0;
+    int i, sum = 0;
+    int mCheckSum = (checksum[0] << 8) | checksum[1];
 
-	for (i = 0; i < size; i++)
-	{
-		sum += buf[i];
-		//CAM_DBG(PFX,"buf[%d] = 0x%x %d", i, buf[i], buf[i]);
-	}
+    for (i = 0; i < size; i++)
+    {
+        sum += buf[i];
+        //CAM_DBG(PFX,"buf[%d] = 0x%x %d", i, buf[i], buf[i]);
+    }
 
-	if (((sum % 255) + 1) != chksum)
-	{
-		LOG_INF("chksum fail size = %d sum=%d sum-in-eeprom=%d", size, ((sum % 255) + 1), chksum);
-		return false;
-	}
-	return true;
+    if ((sum % 0xFFFF) != mCheckSum)
+    {
+        LOG_INF("checksum fail size = %d sum=%d sum-in-eeprom=%d", size, sum % 0xFFFF, mCheckSum);
+        return false;
+    }
+    LOG_INF("checksum success size = %d sum=%d sum-in-eeprom=%d", size, sum % 0xFFFF, mCheckSum);
+    return true;
 }
 
-bool check_gc08a8_otp(void)
+static bool gc08a8_read_module_info(kal_uint8 group)
 {
-	kal_uint8 moduleflag =0;
-	kal_uint8 awbflag =0;
-	kal_uint8 lscflag =0;
-	kal_uint8 checksum_module = 0;
-	kal_uint8 checksum_awb = 0;
-	kal_uint8 checksum_lsc = 0;
+    bool ret = false;
+    CAM_DBG(PFX,"--------------gc08a8 module info read begin------------\n");
+    if (group == 1) {
+        gc08a8_iReadData(GROUP1_MODULE_FLAG_ADDR, 1, &gc08a8_otp_info.module_flag);
+        gc08a8_iReadData(GROUP1_MODULE_INFO_ADDR, MODULE_INFO_LENGTH, &gc08a8_otp_info.module_param[0]);
+        gc08a8_iReadData(GROUP1_MODULE_CHECKSUM_ADDR, 1, &gc08a8_otp_info.module_checksum[0]);
+        gc08a8_iReadData(GROUP1_MODULE_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.module_checksum[1]);
+    } else if (group == 2) {
+        gc08a8_iReadData(GROUP2_MODULE_FLAG_ADDR, 1, &gc08a8_otp_info.module_flag);
+        gc08a8_iReadData(GROUP2_MODULE_INFO_ADDR, MODULE_INFO_LENGTH,&gc08a8_otp_info.module_param[0]);
+        gc08a8_iReadData(GROUP2_MODULE_CHECKSUM_ADDR, 1, &gc08a8_otp_info.module_checksum[0]);
+        gc08a8_iReadData(GROUP2_MODULE_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.module_checksum[1]);
+    } else if (group == 3) {
+        gc08a8_iReadData(GROUP3_MODULE_FLAG_ADDR, 1, &gc08a8_otp_info.module_flag);
+        gc08a8_iReadData(GROUP3_MODULE_INFO_ADDR, MODULE_INFO_LENGTH,&gc08a8_otp_info.module_param[0]);
+        gc08a8_iReadData(GROUP3_MODULE_CHECKSUM_ADDR, 1, &gc08a8_otp_info.module_checksum[0]);
+        gc08a8_iReadData(GROUP3_MODULE_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.module_checksum[1]);
+    } else {
+        CAM_DBG(PFX,"--------------gc08a8 module info read failed------------\n");
+    }
+    CAM_DBG(PFX,"--------------gc08a8 module info read end------------\n");
+    ret = gc08a8_param_checksum(&gc08a8_otp_info.module_param[0], MODULE_INFO_LENGTH, &gc08a8_otp_info.module_checksum[0]);
+    if (ret) {
+        LOG_INF("--------------gc08a8 module info checksum success------------\n");
+    }
+    return ret;
+}
+
+static bool gc08a8_read_awb_info(kal_uint8 group)
+{
+    bool ret = false;
+    CAM_DBG(PFX,"--------------gc08a8 awb info read begin------------\n");
+    if (group == 1) {
+	gc08a8_iReadData(GROUP1_AWB_FLAG_ADDR, 1, &gc08a8_otp_info.awb_flag);
+	gc08a8_iReadData(GROUP1_AWB_INFO_ADDR, AWB_INFO_LENGTH,&gc08a8_otp_info.awb_param[0]);
+	gc08a8_iReadData(GROUP1_AWB_CHECKSUM_ADDR, 1, &gc08a8_otp_info.awb_checksum[0]);
+	gc08a8_iReadData(GROUP1_AWB_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.awb_checksum[1]);
+    } else if (group == 2) {
+	gc08a8_iReadData(GROUP2_AWB_FLAG_ADDR, 1, &gc08a8_otp_info.awb_flag);
+	gc08a8_iReadData(GROUP2_AWB_INFO_ADDR, AWB_INFO_LENGTH,&gc08a8_otp_info.awb_param[0]);
+	gc08a8_iReadData(GROUP2_AWB_CHECKSUM_ADDR, 1, &gc08a8_otp_info.awb_checksum[0]);
+	gc08a8_iReadData(GROUP2_AWB_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.awb_checksum[1]);
+    } else if (group == 3) {
+	gc08a8_iReadData(GROUP3_AWB_FLAG_ADDR, 1, &gc08a8_otp_info.awb_flag);
+	gc08a8_iReadData(GROUP3_AWB_INFO_ADDR, AWB_INFO_LENGTH,&gc08a8_otp_info.awb_param[0]);
+	gc08a8_iReadData(GROUP3_AWB_CHECKSUM_ADDR, 1, &gc08a8_otp_info.awb_checksum[0]);
+	gc08a8_iReadData(GROUP3_AWB_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.awb_checksum[1]);
+    } else {
+        CAM_DBG(PFX,"--------------gc08a8 awb info read failed------------\n");
+
+    }
+    CAM_DBG(PFX,"--------------gc08a8 awb info read end------------\n");
+    ret = gc08a8_param_checksum(&gc08a8_otp_info.awb_param[0], AWB_INFO_LENGTH, &gc08a8_otp_info.awb_checksum[0]);
+    if (ret) {
+        LOG_INF("--------------gc08a8 awb info checksum success------------\n");
+    }
+    return ret;
+}
+
+static bool gc08a8_read_lsc_info(kal_uint8 group)
+{
+    bool ret = false;
+    CAM_DBG(PFX,"--------------gc08a8 lsc info read begin------------\n");
+    if (group == 1) {
+	gc08a8_iReadData(GROUP1_LSC_FLAG_ADDR, 1, &gc08a8_otp_info.lsc_flag);
+	gc08a8_iReadData(GROUP1_LSC_INFO_ADDR, LSC_INFO_LENGTH,&gc08a8_otp_info.lsc_param[0]);
+	gc08a8_iReadData(GROUP1_LSC_CHECKSUM_ADDR, 1, &gc08a8_otp_info.lsc_checksum[0]);
+	gc08a8_iReadData(GROUP1_LSC_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.lsc_checksum[1]);
+    } else if (group == 2) {
+	gc08a8_iReadData(GROUP2_LSC_FLAG_ADDR, 1, &gc08a8_otp_info.lsc_flag);
+	gc08a8_iReadData(GROUP2_LSC_INFO_ADDR, LSC_INFO_LENGTH,&gc08a8_otp_info.lsc_param[0]);
+	gc08a8_iReadData(GROUP2_LSC_CHECKSUM_ADDR, 1, &gc08a8_otp_info.lsc_checksum[0]);
+	gc08a8_iReadData(GROUP2_LSC_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.lsc_checksum[1]);
+    } else if (group == 3) {
+	gc08a8_iReadData(GROUP3_LSC_FLAG_ADDR, 1, &gc08a8_otp_info.lsc_flag);
+	gc08a8_iReadData(GROUP3_LSC_INFO_ADDR, LSC_INFO_LENGTH,&gc08a8_otp_info.lsc_param[0]);
+	gc08a8_iReadData(GROUP3_LSC_CHECKSUM_ADDR, 1, &gc08a8_otp_info.lsc_checksum[0]);
+	gc08a8_iReadData(GROUP3_LSC_CHECKSUM_ADDR + 8, 1, &gc08a8_otp_info.lsc_checksum[1]);
+    } else {
+       CAM_DBG(PFX,"--------------gc08a8 lsc info read failed------------\n");
+    }
+    CAM_DBG(PFX,"--------------gc08a8 lsc info read end------------\n");
+    ret = gc08a8_param_checksum(&gc08a8_otp_info.lsc_param[0], LSC_INFO_LENGTH, &gc08a8_otp_info.lsc_checksum[0]);
+    if (ret) {
+        LOG_INF("--------------gc08a8 lsc info checksum success------------\n");
+    }
+    return ret;
+}
+
+static void read_gc08a8_otp_data(void)
+{
+    kal_uint8 groupflag =0;
+    kal_uint8 group =0;
+    bool checksum_module = false;
+    bool checksum_awb = false;
+    bool checksum_lsc = false;
 
     gc08a8_otp_init();
+    CAM_DBG(PFX,"gc08a8 groupflag read begin");
+    groupflag = gc08a8_otp_read_byte(GROUP_FLAG_ADDR);
 
-	moduleflag = gc08a8_otp_read_byte(MODULE_GROUP_FLAG);
-	awbflag = gc08a8_otp_read_byte(AWB_GROUP_FLAG);
-	lscflag = gc08a8_otp_read_byte(LSC_GROUP_FLAG);
-	LOG_INF("moduleflag, = 0x%x", moduleflag);
-	LOG_INF("awbflag, = 0x%x", awbflag);
-	LOG_INF("lscflag, = 0x%x", lscflag);
-
-	//for module info otp read
-    if ((moduleflag & 0x03) == 0x01) {
-        LOG_INF("group1_module, size %d, block flag 0x01", MODULE_LENGTH);
-        gc08a8_iReadData(MODULE_INFO_FLAG, MODULE_LENGTH,&gc08a8_otp_info.module_param[0]);
-		gc08a8_iReadData(MODULE_INFO_FLAG + (MODULE_LENGTH-1) * 8, 1, &gc08a8_otp_info.moduleChksum);
-    } else if ((moduleflag & 0x0c) == 0x04) {
-        LOG_INF("group2_module, size %d, block flag 0x03", MODULE_LENGTH);
-        gc08a8_iReadData(MODULE_INFO_FLAG + GROUP_LENGTH * 8, MODULE_LENGTH,&gc08a8_otp_info.module_param[0]);
-		gc08a8_iReadData(MODULE_INFO_FLAG + GROUP_LENGTH * 8 + (MODULE_LENGTH-1) * 8, 1, &gc08a8_otp_info.moduleChksum);
-    } else if ((moduleflag & 0x0f) == 0x00) {
-        LOG_INF("module info is empty");
+    if (groupflag == 0x01) {
+         group = 1;
+    } else if(groupflag == 0x013){
+        group = 2;
+    } else if(groupflag == 0x37) {
+        group = 3;
     } else {
-        LOG_INF("invalid block module flag 0x%x", moduleflag);
+	CAM_DBG(PFX,"gc08a8 group is err!");
+	return;
     }
 
-	//for muduleinfo checksum
-	if (check_sum(&gc08a8_otp_info.module_param[0], MODULE_LENGTH-1, gc08a8_otp_info.moduleChksum))
-	{
-		LOG_INF("[yy]gc08a8OTP:module flag chksum pass");
-		checksum_module = 1;
+    LOG_INF("group flag = 0x%x, group = %d end", groupflag, group);
 
-		LOG_INF("module id = 0x%x", gc08a8_otp_info.module_param[0]);
-        module_id = gc08a8_otp_info.module_param[0];
-		CAM_DBG(PFX,"Year = 0x%x", gc08a8_otp_info.module_param[1]);
-		CAM_DBG(PFX,"Month = 0x%x", gc08a8_otp_info.module_param[2]);
-		CAM_DBG(PFX,"Day = 0x%x", gc08a8_otp_info.module_param[3]);
-		CAM_DBG(PFX,"LENSID = 0x%x", gc08a8_otp_info.module_param[4]);
-		CAM_DBG(PFX,"VCMID = 0x%x", gc08a8_otp_info.module_param[5]);
-		CAM_DBG(PFX,"DriverICID = 0x%x", gc08a8_otp_info.module_param[6]);
-
-	}
-
-	//for awb otp read
-    if ((awbflag & 0x03) == 0x01) {
-        LOG_INF("group1_awb, size %d, block flag 0x01", AWB_LENGTH);
-        gc08a8_iReadData(AWB_INFO_FLAG, AWB_LENGTH,&gc08a8_otp_info.awb_param[0]);
-		gc08a8_iReadData(AWB_INFO_FLAG + (AWB_LENGTH-1) * 8, 1, &gc08a8_otp_info.awbChksum);
-    } else if ((awbflag & 0x0c) == 0x04) {
-        LOG_INF("group2_awb, size %d, block flag 0x03", AWB_LENGTH);
-        gc08a8_iReadData(AWB_INFO_FLAG + GROUP_LENGTH * 8, AWB_LENGTH,&gc08a8_otp_info.awb_param[0]);
-		gc08a8_iReadData(AWB_INFO_FLAG + GROUP_LENGTH * 8 + (AWB_LENGTH-1) * 8, 1, &gc08a8_otp_info.awbChksum);
-    } else if ((awbflag & 0x0f) == 0x00) {
-        LOG_INF("awb info is empty");
-    } else {
-        LOG_INF("invalid block awb flag 0x%x", awbflag);
-    }
-	//for awb checksum
-	if (check_sum(&gc08a8_otp_info.awb_param[0], AWB_LENGTH-1, gc08a8_otp_info.awbChksum))
-	{
-		checksum_awb = 1;
-		LOG_INF("[yy]gc08a8OTP:awb flag chksum pass");
-	}
-	else
-	{
-		int i;
-		for (i = 0; i < AWB_LENGTH-1; i++)
-		     CAM_DBG(PFX,"[yy]gc08a8OTP:awb[%d]=0x%x  %d\n", i, gc08a8_otp_info.awb_param[i], gc08a8_otp_info.awb_param[i]);
-	}
-
-	//for lsc otp read
-    if ((lscflag & 0x03) == 0x01) {
-        LOG_INF("group1_lsc, size %d, block flag 0x01", LSC_LENGTH);
-		gc08a8_otp_info.lsc_flag = 0x01;
-        gc08a8_iReadData(LSC_INFO_FLAG, LSC_LENGTH,&gc08a8_otp_info.lsc_param[0]);
-		gc08a8_iReadData(LSC_INFO_FLAG + (LSC_LENGTH-1) * 8, 1, &gc08a8_otp_info.lscChksum);
-    } else if ((lscflag & 0x0c) == 0x04) {
-        LOG_INF("group2_lsc, size %d, block flag 0x03", LSC_LENGTH);
-        gc08a8_otp_info.lsc_flag = 0x04;
-        gc08a8_iReadData(LSC_INFO_FLAG + GROUP_LENGTH * 8, LSC_LENGTH,&gc08a8_otp_info.lsc_param[0]);
-		gc08a8_iReadData(LSC_INFO_FLAG + GROUP_LENGTH * 8 + (LSC_LENGTH-1) * 8, 1, &gc08a8_otp_info.lscChksum);
-    } else if ((lscflag & 0x0f) == 0x00) {
-        LOG_INF("lsc info is empty");
-    } else {
-        LOG_INF("invalid block lsc flag 0x%x", lscflag);
-    }
-
-	//for lsc checksum
-	if (check_sum(&gc08a8_otp_info.lsc_param[0], LSC_LENGTH-1, gc08a8_otp_info.lscChksum))
-	{
-		checksum_lsc = 1;
-		LOG_INF("[yy]gc08a8OTP:lsc flag chksum pass");
-	}
+    checksum_module = gc08a8_read_module_info(group);
+    checksum_awb = gc08a8_read_awb_info(group);
+    checksum_lsc = gc08a8_read_lsc_info(group);
 
     gc08a8_otp_close();
 
-	if (1 == (checksum_module & checksum_awb & checksum_lsc))
+    if (true == (checksum_module & checksum_awb & checksum_lsc))
 	{
-		return true;
+		LOG_INF("----------------gc08a8 otp info check success----------------");
 	}
 	else
 	{
-		LOG_INF("otp check fail");
-		return false;
+		LOG_INF("----------------gc08a8 otp info check fail-------------------");
 	}
 }
 //end 20220402 add for otp check
@@ -1690,21 +1709,9 @@ static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
 		do {
 			*sensor_id = return_sensor_id();
 			if (*sensor_id == imgsensor_info.sensor_id) {
-				//LOG_INF("[gc08a8_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x\n",
-					//imgsensor.i2c_write_id, *sensor_id);
-			        if(check_gc08a8_otp())
-			        {
-	                    LOG_INF("[yy]gc08a8,check OTP pass,module_id = 0x%x\n",module_id);
-			            *sensor_id |= 0x01000000;
-                        if(module_id == 0x02)
-                        {
-                            *sensor_id = 0xFFFFFFFF;
-                            return ERROR_SENSOR_CONNECT_FAIL;
-                        }
-			        }
-                    LOG_INF("[yy]gc08a8 module_id = 0x%x\n",module_id);
-				LOG_INF("[gc08a8_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x, module_id:  0x%x\n",
-					imgsensor.i2c_write_id, *sensor_id,module_id);
+                                read_gc08a8_otp_data();
+				LOG_INF("[gc08a8_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x\n",
+					imgsensor.i2c_write_id, *sensor_id);
 #if IS_ENABLED(CONFIG_OEM_DEVINFO)
 				FULL_PRODUCT_DEVICE_CB(ID_FRONT1_CAM, front_cam_get_info, NULL);
 #endif

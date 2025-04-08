@@ -1193,7 +1193,7 @@ static bool sc820cs_param_checksum(kal_uint8 *buf, unsigned int size, kal_uint8 
     for (i = 0; i < size; i++)
     {
         sum += buf[i];
-        //CAM_DBG(PFX,"buf[%d] = 0x%x %d", i, buf[i], buf[i]);
+      //  CAM_DBG(PFX,"buf[%d] = 0x%x %d", i, buf[i], buf[i]);
     }
 
     if ((sum % 0xFFFF) != mCheckSum)
@@ -1210,9 +1210,11 @@ static bool sc820cs_read_module_info(kal_uint8 moduleflag)
     bool ret = false;
     CAM_DBG(PFX,"--------------sc820cs module info read begin------------\n");
     if (moduleflag == 1) {
+        sc820cs_iReadData(MODULE_GROUP1_INFO_PAGE, MODULE_GROUP1_FLAG_ADDR, 1, &sc820cs_otp_info.module_flag);
         sc820cs_iReadData(MODULE_GROUP1_INFO_PAGE, MODULE_GROUP1_INFO_ADDR, MODULE_INFO_LENGTH, &sc820cs_otp_info.module_param[0]);
         sc820cs_iReadData(MODULE_GROUP1_INFO_PAGE, MODULE_GROUP1_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.module_checksum[0]);
     } else if (moduleflag  == 2) {
+        sc820cs_iReadData(MODULE_GROUP2_INFO_PAGE, MODULE_GROUP2_FLAG_ADDR, 1, &sc820cs_otp_info.module_flag);
         sc820cs_iReadData(MODULE_GROUP2_INFO_PAGE, MODULE_GROUP2_INFO_ADDR, MODULE_INFO_LENGTH, &sc820cs_otp_info.module_param[0]);
         sc820cs_iReadData(MODULE_GROUP2_INFO_PAGE, MODULE_GROUP2_CHECKSUM,MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.module_checksum[0]);
     } else {
@@ -1231,9 +1233,11 @@ static bool sc820cs_read_awb_info(kal_uint8 moduleflag)
     bool ret = false;
     CAM_DBG(PFX,"--------------sc820cs awb info read begin------------\n");
     if (moduleflag  == 1) {
+        sc820cs_iReadData(AWB_GROUP1_INFO_PAGE, AWB_GROUP1_FLAG_ADDR, 1, &sc820cs_otp_info.awb_flag);
         sc820cs_iReadData(AWB_GROUP1_INFO_PAGE, AWB_GROUP1_INFO_ADDR, AWB_INFO_LENGTH, &sc820cs_otp_info.awb_param[0]);
         sc820cs_iReadData(AWB_GROUP1_INFO_PAGE, AWB_GROUP1_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.awb_checksum[0]);
     } else if (moduleflag == 2) {
+        sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, AWB_GROUP2_FLAG_ADDR, 1, &sc820cs_otp_info.awb_flag);
         sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, AWB_GROUP2_INFO_ADDR, AWB_INFO_LENGTH, &sc820cs_otp_info.awb_param[0]);
         sc820cs_iReadData(AWB_GROUP2_INFO_PAGE, AWB_GROUP2_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.awb_checksum[0]);
     } else {
@@ -1254,6 +1258,7 @@ static bool sc820cs_read_lsc_info(kal_uint8 moduleflag)
     kal_uint8 *pBuff;
     CAM_DBG(PFX,"--------------sc820cs lsc info read begin------------\n");
     if (moduleflag  == 1) {
+        sc820cs_iReadData(LSC_GROUP1_PART1_INFO_PAGE, LSC_GROUP1_FLAG_ADDR, 1, &sc820cs_otp_info.lsc_flag);
         CAM_DBG(PFX,"--------------sc820cs lsc info read part1 idex %d------------\n", idex);
         pBuff = &sc820cs_otp_info.lsc_param[idex];
         sc820cs_iReadData(LSC_GROUP1_PART1_INFO_PAGE, LSC_GROUP1_PART1_INFO_ADDR, LSC_GROUP1_PART1_INFO_LENGTH, pBuff);
@@ -1286,6 +1291,7 @@ static bool sc820cs_read_lsc_info(kal_uint8 moduleflag)
         CAM_DBG(PFX,"--------------sc820cs lsc info read checksum ------------\n");
         sc820cs_iReadData(LSC_GROUP1_PART5_INFO_PAGE, LSC_GROUP1_CHECKSUM, MODULE_CHECKSUM_LENGTH, &sc820cs_otp_info.lsc_checksum[0]);
     } else if (moduleflag  == 2) {
+        sc820cs_iReadData(LSC_GROUP1_PART1_INFO_PAGE, LSC_GROUP2_FLAG_ADDR, 1, &sc820cs_otp_info.lsc_flag);
         CAM_DBG(PFX,"--------------sc820cs lsc info read part1 ------------\n");
         sc820cs_iReadData(LSC_GROUP2_PART1_INFO_PAGE, LSC_GROUP2_PART1_INFO_ADDR, LSC_GROUP2_PART1_INFO_LENGTH, &sc820cs_otp_info.lsc_param[idex]);
         idex += LSC_GROUP2_PART1_INFO_LENGTH;

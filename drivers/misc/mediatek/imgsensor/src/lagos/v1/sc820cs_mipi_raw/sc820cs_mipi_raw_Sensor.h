@@ -22,17 +22,17 @@
 #include "kd_imgsensor_errcode.h"
 
 #define OTP_GROUP1_FLAG 0x827A
-#define OTP_GROUP2_FLAG 0x8C7A
+//#define OTP_GROUP2_FLAG 0x8C7A
 
 #define MODULE_GROUP1_INFO_PAGE 2
-#define MODULE_GROUP1_INFO_ADDR 0x827B
+#define MODULE_GROUP1_INFO_ADDR 0x827C
 #define MODULE_GROUP1_CHECKSUM 0x8297
 
 #define MODULE_GROUP2_INFO_PAGE 11
-#define MODULE_GROUP2_INFO_ADDR 0x8C7B
+#define MODULE_GROUP2_INFO_ADDR 0x8C7C
 #define MODULE_GROUP2_CHECKSUM 0x8C97
 
-#define MODULE_INFO_LENGTH 28
+#define MODULE_INFO_LENGTH 27
 
 #define MODULE_CHECKSUM_LENGTH 2
 
@@ -88,6 +88,13 @@
 #define LSC_GROUP2_PART5_INFO_ADDR 0x947A
 #define LSC_GROUP2_PART5_INFO_LENGTH 359
 
+#define MODULE_GROUP1_FLAG_ADDR 0x827B
+#define MODULE_GROUP2_FLAG_ADDR 0x8C7B
+#define AWB_GROUP1_FLAG_ADDR 0x8299
+#define AWB_GROUP2_FLAG_ADDR 0x8C99
+#define LSC_GROUP1_FLAG_ADDR 0x82AC
+#define LSC_GROUP2_FLAG_ADDR 0x8CAC
+
 #define LSC_GROUP2_CHECKSUM 0x95E1
 
 #define LSC_INFO_LENGTH 1868
@@ -96,8 +103,10 @@ struct sc820cs_otp_t {
     u8  module_flag;
     u8  module_param[MODULE_INFO_LENGTH]; //u8  module_param[9];
     u8  module_checksum[MODULE_CHECKSUM_LENGTH];
+    u8  awb_flag;
     u8  awb_param[AWB_INFO_LENGTH];
     u8  awb_checksum[MODULE_CHECKSUM_LENGTH];
+    u8  lsc_flag;
     u8  lsc_param[LSC_INFO_LENGTH];
     u8  lsc_checksum[MODULE_CHECKSUM_LENGTH];
 };

@@ -57,30 +57,56 @@
 
 /*begin 20220402 add for otp check*/
 
-#define MODULE_GROUP_FLAG 0x15A0
-#define AWB_GROUP_FLAG 0x16D8
-#define LSC_GROUP_FLAG 0x17B0
+#define GROUP_FLAG_ADDR				0x15A0
 
-#define MODULE_INFO_FLAG 0x15A8
-#define AWB_INFO_FLAG 0x16E0
-#define LSC_INFO_FLAG 0x17B8
+#define GROUP1_MODULE_FLAG_ADDR			0x15A8
+#define GROUP1_MODULE_INFO_ADDR			0x15B0
+#define GROUP1_MODULE_CHECKSUM_ADDR		0x1688
+#define GROUP1_AWB_FLAG_ADDR			0x1698
+#define GROUP1_AWB_INFO_ADDR			0x16A0
+#define GROUP1_AWB_CHECKSUM_ADDR		0x1720
+#define GROUP1_LSC_FLAG_ADDR			0x1730
+#define GROUP1_LSC_INFO_ADDR			0x1738
+#define GROUP1_LSC_CHECKSUM_ADDR		0x5198
 
-#define GROUP_LENGTH 1900
-#define MODULE_LENGTH 19
-#define AWB_LENGTH 13
-#define LSC_LENGTH 1869
+#define GROUP2_MODULE_FLAG_ADDR			0x51B8
+#define GROUP2_MODULE_INFO_ADDR			0x51C0
+#define GROUP2_MODULE_CHECKSUM_ADDR		0x5298
+#define GROUP2_AWB_FLAG_ADDR			0x52A8
+#define GROUP2_AWB_INFO_ADDR			0x52B0
+#define GROUP2_AWB_CHECKSUM_ADDR		0x5330
+#define GROUP2_LSC_FLAG_ADDR			0x5340
+#define GROUP2_LSC_INFO_ADDR			0x5348
+#define GROUP2_LSC_CHECKSUM_ADDR		0x8DA8
+
+#define GROUP3_MODULE_FLAG_ADDR			0x8DC0
+#define GROUP3_MODULE_INFO_ADDR			0x8DC8
+#define GROUP3_MODULE_CHECKSUM_ADDR		0x8EA0
+#define GROUP3_AWB_FLAG_ADDR			0x8EB0
+#define GROUP3_AWB_INFO_ADDR			0x8EB8
+#define GROUP3_AWB_CHECKSUM_ADDR		0x8F38
+#define GROUP3_LSC_FLAG_ADDR			0x8F48
+#define GROUP3_LSC_INFO_ADDR			0x8F50
+#define GROUP3_LSC_CHECKSUM_ADDR		0xC9B0
+
+#define MODULE_INFO_LENGTH 27
+#define AWB_INFO_LENGTH 16
+#define LSC_INFO_LENGTH 1868
+
+#define CHECKSUM_LENGTH 2
 
 struct gc08a8_otp_t {
 	kal_uint8  module_flag;
-	kal_uint8  module_param[18];
-	kal_uint8  moduleChksum;
+	kal_uint8  module_param[MODULE_INFO_LENGTH];
+	kal_uint8  module_checksum[CHECKSUM_LENGTH];
 	kal_uint8  awb_flag;
-	kal_uint8  awb_param[12];
-	kal_uint8  awbChksum;
+	kal_uint8  awb_param[AWB_INFO_LENGTH];
+	kal_uint8  awb_checksum[CHECKSUM_LENGTH];
 	kal_uint8  lsc_flag;
-	kal_uint8  lsc_param[1868];
-	kal_uint8  lscChksum;
+	kal_uint8  lsc_param[LSC_INFO_LENGTH];
+	kal_uint8  lsc_checksum[CHECKSUM_LENGTH];
 };
+
 enum IMGSENSOR_MODE {
 	IMGSENSOR_MODE_INIT,
 	IMGSENSOR_MODE_PREVIEW,

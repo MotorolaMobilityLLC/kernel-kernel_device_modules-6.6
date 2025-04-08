@@ -39,14 +39,14 @@ extern struct sc820cs_otp_t sc820cs_otp_info;
 
 struct gc08a8_otp_t {
 	u8  module_flag;
-	u8  module_param[18];
-	u8  moduleChksum;
+	u8  module_param[27];
+	u8  module_checksum[2];
 	u8  awb_flag;
-	u8  awb_param[12];
-	u8  awbChksum;
+	u8  awb_param[16];
+	u8  awb_checksum[2];
 	u8  lsc_flag;
 	u8  lsc_param[1868];
-	u8  lscChksum;
+	u8  lsc_checksum[2];
 };
 
 struct gc08a8spy_otp_t {
@@ -63,12 +63,14 @@ struct gc08a8spy_otp_t {
 
 struct sc820cs_otp_t {
     u8  module_flag;
-    u8  module_param[38]; //u8  module_param[9];
-    u8  module_checksum;
-    u8  awb_param[28];
-    u8  awb_checksum;
+    u8  module_param[27]; //u8  module_param[9];
+    u8  module_checksum[2];
+    u8  awb_flag;
+    u8  awb_param[16];
+    u8  awb_checksum[2];
+    u8  lsc_flag;
     u8  lsc_param[1868];
-    u8  lsc_checksum;
+    u8  lsc_checksum[2];
 };
 
 struct gc05a2_otp_t{
@@ -177,17 +179,17 @@ unsigned int gc08a8_read_region(struct i2c_client *client, unsigned int addr,
 
     pr_err("gc08a8 otp region addr = 0x%x, size = %d\n", addr, size);
     if (addr == 0x1 && size == 1) {//0xff
-        *(u32 *)data = 0x00000047;
-    } else if (addr == 0x0 && size == 1904) {
+        *(u32 *)data = 0x00000010;
+    } else if (addr == 0x0 && size == 1920) {
        unsigned int totalSize = sizeof(gc08a8_otp_info.module_flag) +
                                  sizeof(gc08a8_otp_info.module_param) +
-                                 sizeof(gc08a8_otp_info.moduleChksum) +
+                                 sizeof(gc08a8_otp_info.module_checksum) +
                                  sizeof(gc08a8_otp_info.awb_flag) +
                                  sizeof(gc08a8_otp_info.awb_param) +
-                                 sizeof(gc08a8_otp_info.awbChksum) +
+                                 sizeof(gc08a8_otp_info.awb_checksum) +
                                  sizeof(gc08a8_otp_info.lsc_flag) +
                                  sizeof(gc08a8_otp_info.lsc_param) +
-                                 sizeof(gc08a8_otp_info.lscChksum);
+                                 sizeof(gc08a8_otp_info.lsc_checksum);
         pr_err("gc08a8 otp region addr = 0x%x, size = %d  totalSize=%d \n", addr, size, totalSize);
         if (size == totalSize) {
             data[0] = gc08a8_otp_info.module_flag;
@@ -197,42 +199,45 @@ unsigned int gc08a8_read_region(struct i2c_client *client, unsigned int addr,
             memcpy(dataTmp, gc08a8_otp_info.module_param, sizeof(gc08a8_otp_info.module_param));
             dataTmp += sizeof(gc08a8_otp_info.module_param);
 
-            data[19] = gc08a8_otp_info.moduleChksum;
-            dataTmp += sizeof(gc08a8_otp_info.moduleChksum);
+            data[28] = gc08a8_otp_info.module_checksum[0];
+            data[29] = gc08a8_otp_info.module_checksum[1];
+            dataTmp += sizeof(gc08a8_otp_info.module_checksum);
 
-            data[20] = gc08a8_otp_info.awb_flag;
+            data[30] = gc08a8_otp_info.awb_flag;
             dataTmp += sizeof(gc08a8_otp_info.awb_flag);
 
             memcpy(dataTmp, gc08a8_otp_info.awb_param, sizeof(gc08a8_otp_info.awb_param));
             dataTmp += sizeof(gc08a8_otp_info.awb_param);
 
-            data[33] = gc08a8_otp_info.awbChksum;
-            dataTmp += sizeof(gc08a8_otp_info.awbChksum);
+            data[47] = gc08a8_otp_info.awb_checksum[0];
+            data[48] = gc08a8_otp_info.awb_checksum[1];
+            dataTmp += sizeof(gc08a8_otp_info.awb_checksum);
 
-            data[34] = gc08a8_otp_info.lsc_flag;
+            data[49] = gc08a8_otp_info.lsc_flag;
             dataTmp += sizeof(gc08a8_otp_info.lsc_flag);
 
             memcpy(dataTmp, gc08a8_otp_info.lsc_param, sizeof(gc08a8_otp_info.lsc_param));
             dataTmp += sizeof(gc08a8_otp_info.lsc_param);
 
-            data[totalSize - 1] = gc08a8_otp_info.lscChksum;
+            data[totalSize - 2] = gc08a8_otp_info.lsc_checksum[0];
+            data[totalSize - 1] = gc08a8_otp_info.lsc_checksum[1];
         } else {
             pr_err("gc08a8 otp size != totalSize");
             size = totalSize;
         }
-    } else if (size == 12 && addr == 21) { //read single awb data
+    } else if (size == 16 && addr == 0x1f) { //read single awb data
         memcpy(data, (gc08a8_otp_info.awb_param), size);
         pr_err("add = 0x%x, read awb\n",addr);
-    } else if (size >=1868 && size < 2048 && addr == 35) {
+    } else if (size >=1868 && size < 2048 && addr == 0x32) {
         memcpy(data, gc08a8_otp_info.lsc_param, size);
         pr_err("add = 0x%x, read lsc\n",addr);
-    } else if (addr == 1903 && size == 1) {
+    } /*else if (addr == 1903 && size == 1) {
         *(u32 *)data = gc08a8_otp_info.lscChksum;
         pr_err("add = 0x%x, read lscChksum = %x\n",addr, *(u32 *)data);
     } else if (addr == 33 && size == 1) {
         *(u32 *)data = gc08a8_otp_info.awbChksum;
         pr_err("add = 0x%x, read awbChksum = %x\n",addr, *(u32 *)data);
-    } else{
+    } */else{
         pr_err("gc08a8 otp add = 0x%x, size = %d ,read error !!!\n",addr,size);
     }
     return size;
@@ -245,13 +250,15 @@ unsigned int sc820cs_sunwin_read_region(struct i2c_client *client, unsigned int 
 
     pr_err("sc820cs otp region addr = 0x%x, size = %d\n", addr, size);
     if (addr == 0x1 && size == 1) {//0xff
-        *(u32 *)data = 0x00000006;
-    } else if (addr == 0x0 && size == 1950) {
+        *(u32 *)data = 0x00000003;
+    } else if (addr == 0x0 && size == 1920) {
         unsigned int totalSize = sizeof(sc820cs_otp_info.module_flag) +
                                  sizeof(sc820cs_otp_info.module_param) +
                                  sizeof(sc820cs_otp_info.module_checksum) +
+                                 sizeof(sc820cs_otp_info.awb_flag) +
                                  sizeof(sc820cs_otp_info.awb_param) +
                                  sizeof(sc820cs_otp_info.awb_checksum) +
+                                 sizeof(sc820cs_otp_info.lsc_flag) +
                                  sizeof(sc820cs_otp_info.lsc_param) +
                                  sizeof(sc820cs_otp_info.lsc_checksum);
         pr_err("sc820cs otp region addr = 0x%x, size = %d  totalSize=%d \n", addr, size, totalSize);
@@ -263,36 +270,45 @@ unsigned int sc820cs_sunwin_read_region(struct i2c_client *client, unsigned int 
             memcpy(dataTmp, sc820cs_otp_info.module_param, sizeof(sc820cs_otp_info.module_param));
             dataTmp += sizeof(sc820cs_otp_info.module_param);
 
-            data[39] = sc820cs_otp_info.module_checksum;
+            data[28] = sc820cs_otp_info.module_checksum[0];
+            data[29] = sc820cs_otp_info.module_checksum[1];
             dataTmp += sizeof(sc820cs_otp_info.module_checksum);
+
+            data[30] = sc820cs_otp_info.awb_flag;
+            dataTmp += sizeof(sc820cs_otp_info.awb_flag);
 
             memcpy(dataTmp, sc820cs_otp_info.awb_param, sizeof(sc820cs_otp_info.awb_param));
             dataTmp += sizeof(sc820cs_otp_info.awb_param);
 
-            data[68] = sc820cs_otp_info.awb_checksum;
+            data[47] = sc820cs_otp_info.awb_checksum[0];
+            data[48] = sc820cs_otp_info.awb_checksum[1];
             dataTmp += sizeof(sc820cs_otp_info.awb_checksum);
+
+            data[49] = sc820cs_otp_info.lsc_flag;
+            dataTmp += sizeof(sc820cs_otp_info.lsc_flag);
 
             memcpy(dataTmp, sc820cs_otp_info.lsc_param, sizeof(sc820cs_otp_info.lsc_param));
             dataTmp += sizeof(sc820cs_otp_info.lsc_param);
 
-            data[totalSize - 1] = sc820cs_otp_info.lsc_checksum;
+            data[totalSize - 2] = sc820cs_otp_info.lsc_checksum[0];
+            data[totalSize - 1] = sc820cs_otp_info.lsc_checksum[1];
         } else {
             pr_err("sc820cs otp size != totalSize");
             size = totalSize;
         }
-    } else if (addr == 40 && size == 28) { //read single awb data
+    } else if (addr == 0x1f && size == 16) { //read single awb data
         memcpy(data,(sc820cs_otp_info.awb_param), size);
         pr_err("add = 0x%x, read awb\n",addr);
-    } else if (size >=1868 && size < 2048 && addr == 69) {
+    } else if (size >=1868 && size < 2048 && addr == 0x32) {
         memcpy(data, sc820cs_otp_info.lsc_param, size);
         pr_err("add = 0x%x, read lsc\n",addr);
-    } else if (addr == 1937 && size == 1) {
+    } /*else if (addr == 1937 && size == 1) {
         *(u32 *)data = sc820cs_otp_info.lsc_checksum;
         pr_err("add = 0x%x, read lsc_checksum = %x\n",addr, *(u32 *)data);
     } else if (addr == 68 && size == 1) {
         *(u32 *)data = sc820cs_otp_info.awb_checksum;
         pr_err("add = 0x%x, read awb_checksum = %x\n",addr, *(u32 *)data);
-    } else{
+    } */else{
         pr_err("sc820cs otp add = 0x%x, size = %d ,read error !!!\n",addr,size);
     }
     return size;
