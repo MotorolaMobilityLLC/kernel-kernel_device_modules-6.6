@@ -70,8 +70,9 @@ static struct i2c_driver ocp2131_iic_driver = {
 	},
 };
 
-struct pinctrl* pinctrl_lcm;
-struct pinctrl_state* lcm_enn_low, *lcm_enn_high, *lcm_enp_low, *lcm_enp_high;
+//struct pinctrl* pinctrl_lcm;
+static DEFINE_MUTEX(ocp2131_i2c_access);
+//struct pinctrl_state* lcm_enn_low, *lcm_enn_high, *lcm_enp_low, *lcm_enp_high;
 
 /* Functions ------------------------------------------------------------------*/
 int ocp2131_i2c_write_byte(unsigned char addr, unsigned char value)
@@ -80,10 +81,12 @@ int ocp2131_i2c_write_byte(unsigned char addr, unsigned char value)
 	struct i2c_client *client = lcm_bias_common_i2c_client;
 	char write_data[2] = {0};
 
+	mutex_lock(&ocp2131_i2c_access);
 	LCM_LOGD("%s addr: %x, value: %x", __func__,addr,value);
 	if(client == NULL)
 	{
 		LCM_LOGD("ERROR!! lcm_bias_common_i2c_client is null\n");
+		mutex_unlock(&ocp2131_i2c_access);
 		return 0;
 	}
 	write_data[0] = addr;
@@ -91,24 +94,31 @@ int ocp2131_i2c_write_byte(unsigned char addr, unsigned char value)
 	ret=i2c_master_send(client, write_data, 2);
 	if(ret<0)
 		LCM_LOGD("ocp2131 write data fail !!\n");
+	mutex_unlock(&ocp2131_i2c_access);
 	return ret ;
 }
 EXPORT_SYMBOL(ocp2131_i2c_write_byte);
 
 static int ocp2131_probe(struct i2c_client *client)
 {
-	pinctrl_lcm = devm_pinctrl_get(&client->dev);
-	lcm_enn_low = pinctrl_lookup_state(pinctrl_lcm, "lcm_enn_pin_out_low");
-	lcm_enn_high = pinctrl_lookup_state(pinctrl_lcm, "lcm_enn_pin_out_high");
-	lcm_enp_low = pinctrl_lookup_state(pinctrl_lcm, "lcm_enp_pin_out_low");
-	lcm_enp_high = pinctrl_lookup_state(pinctrl_lcm, "lcm_enp_pin_out_high");
+	int err = 0;
 
-	LCM_LOGD("%s", __func__);
+	LCM_LOGD("[KE/OCP2131] name=%s addr=0x%x\n",
+		client->name, client->addr);
+	lcm_bias_common_i2c_client = devm_kzalloc(&client->dev,
+		sizeof(struct i2c_client), GFP_KERNEL);
+	if (!lcm_bias_common_i2c_client) {
+		err = -ENOMEM;
+		goto exit;
+	}
+
+	memset(lcm_bias_common_i2c_client, 0, sizeof(struct i2c_client));
 	lcm_bias_common_i2c_client = client;
-	ocp2131_i2c_write_byte(0x00,0x14);
-	udelay(1000);
-	ocp2131_i2c_write_byte(0x01,0x14);
+
 	return 0;
+
+ exit:
+	return err;
 }
 
 static void ocp2131_remove(struct i2c_client *client)
@@ -118,6 +128,7 @@ static void ocp2131_remove(struct i2c_client *client)
 	i2c_unregister_device(client);
 }
 
+#if 0
 int lcm_enn_set(int level)
 {
 	int ret = 0;
@@ -135,7 +146,7 @@ int lcm_enp_set(int level)
 
 	return ret;
 }
-
+#endif
 
 static int __init ocp2131_iic_init(void)
 {

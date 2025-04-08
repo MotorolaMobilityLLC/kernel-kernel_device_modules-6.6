@@ -120,6 +120,11 @@
         status = "okay";
 		decouple = <1>;
 	};
+	ocp2131:ocp2131@3e {
+		compatible = "mediatek,I2C_LCD_BIAS_OCP2131";
+		reg = <0x3E>;
+		status = "okay";
+	};
 };
 
 &pio {
