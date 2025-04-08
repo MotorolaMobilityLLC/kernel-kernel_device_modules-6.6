@@ -101,24 +101,11 @@ EXPORT_SYMBOL(ocp2131_i2c_write_byte);
 
 static int ocp2131_probe(struct i2c_client *client)
 {
-	int err = 0;
-
 	LCM_LOGD("[KE/OCP2131] name=%s addr=0x%x\n",
 		client->name, client->addr);
-	lcm_bias_common_i2c_client = devm_kzalloc(&client->dev,
-		sizeof(struct i2c_client), GFP_KERNEL);
-	if (!lcm_bias_common_i2c_client) {
-		err = -ENOMEM;
-		goto exit;
-	}
-
-	memset(lcm_bias_common_i2c_client, 0, sizeof(struct i2c_client));
 	lcm_bias_common_i2c_client = client;
 
 	return 0;
-
- exit:
-	return err;
 }
 
 static void ocp2131_remove(struct i2c_client *client)
