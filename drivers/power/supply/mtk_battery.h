@@ -1629,6 +1629,7 @@ extern void mtk_irq_thread_init(struct mtk_battery *gm);
 /* TN Begin modified by jirui.li/860702 20240726 CR/EKLAMU-834 */
 #define BATTERY_SN_NUMBER			12
 #define BATTERY_ID_NUMBER			6
+#if 0
 static const char * const BatterySn[BATTERY_SN_NUMBER] = {
 	"SB18E45360",
 	"SB18E45361",
@@ -1651,6 +1652,30 @@ static const char * const BatteryId[BATTERY_ID_NUMBER] = {
 	"ATLRL60NVT",
 	"LWNRL60SWD",
 };
+#else
+static const char * const BatterySn[BATTERY_SN_NUMBER] = {
+	"SB18E59920",
+	"SB18E45361",
+	"SB18E45362",
+	"SB18E45363",
+	"SB18E79733",
+	"SB18E79735",
+	"SB18E47960", // index:6
+	"SB18E47961",
+	"SB18E47962",
+	"SB18E47963",
+	"SB18E79734",
+	"SB18E79736",
+};
+static const char * const BatteryId[BATTERY_ID_NUMBER] = {
+	"ATLRL52NVT",
+	"VEKRL52ZJD",
+	"COSRL52COS",
+	"LWNRL52SWD",
+	"LWN4968A4",
+	"ATL4968A4",
+};
+#endif
 /* TN End modified by jirui.li/860702 20240726 CR/EKLAMU-834 */
 /* threshold */
 #define HWOCV_SWOCV_DIFF			300
