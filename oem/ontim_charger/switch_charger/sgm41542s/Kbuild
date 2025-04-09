@@ -1,0 +1,8 @@
+subdir-ccflags-y += -Wno-unused-but-set-variable
+
+ifdef CONFIG_OEM_SWITCH_CHARGER_SGM41542S
+	SWITCH_CHARGER_SGM41542S_OBJS += sgm41542s_charger.o
+endif
+
+obj-$(CONFIG_OEM_SWITCH_CHARGER_SGM41542S) += sgm41542s.o
+sgm41542s-y := $(SWITCH_CHARGER_SGM41542S_OBJS)

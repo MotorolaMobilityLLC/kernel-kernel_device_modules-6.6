@@ -243,7 +243,7 @@
 
 	sc8960x_chg: sc89602D@6B {
 		status = "okay";
-		compatible = "sgm,sc89602D";
+		compatible = "sgm,sc89602D","sgm,sgm41542s";
 		reg = <0x6B>;
 
 		io-channels = <&pmic_auxadc AUXADC_VCDT>;
