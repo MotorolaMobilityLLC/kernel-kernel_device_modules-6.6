@@ -166,13 +166,13 @@ int touch_max_height = -1;
 char app_firmware_name[50];
 char mp_firmware_name[50];
 
-extern int nt36672s_lcd_id;
-extern int nt36528a_lcd_id;
-#if NVT_TOUCH_MP
+//extern int nt36672s_lcd_id;
+//extern int nt36528a_lcd_id;
+#if 0
 extern uint32_t IC_Y_CFG_SIZE;
 extern uint32_t Y_Channel;
 #endif
-
+#if 0
 void nvt_set_size_info(int id) {
 	pr_info("%s lcd_id is %d\n",__func__,id);
     if (id == 0x0093) {
@@ -204,6 +204,15 @@ void nvt_set_size_info(int id) {
     }
 	pr_info("%s size:%d*%d, app_firmware: %s, mp_firmware: %s", __func__, touch_max_width, touch_max_height, app_firmware_name, mp_firmware_name);
 }
+#else
+void nvt_set_size_info(void) {
+	touch_max_width=720;
+	touch_max_height=1640;
+	sprintf(app_firmware_name, "%s_%s", MODULE_VENDOR_2, DEFAULT_APP_FIRMWARE_NAME);
+	sprintf(mp_firmware_name, "%s_%s", MODULE_VENDOR_2, DEFAULT_MP_FIRMWARE_NAME);
+	pr_info("%s size:%d*%d, app_firmware: %s, mp_firmware: %s", __func__, touch_max_width, touch_max_height, app_firmware_name, mp_firmware_name);
+}
+#endif
 #endif
 /*add by yating.zhu@ontim.com for select fw end*/
 
@@ -1002,6 +1011,7 @@ static ssize_t tp_gesture_mode_read(struct file *filp, char __user *buff, size_t
 }
 
 extern int nvt_gesture_mode;
+extern bool csot_nvt_probe_flag;
 extern int djn_gesture_mode;
 static ssize_t tp_gesture_mode_write(struct file *filp, const char *buff, size_t size, loff_t *pos)
 {
@@ -2372,6 +2382,7 @@ static int nvt_ts_check_dt(struct device_node *np)
 #if IS_ENABLED(CONFIG_OEM_DEVINFO)
 static int nvt_get_tp_info(char *buf, void *arg0)
 {
+#if 0
 	int id = nt36672s_lcd_id | nt36528a_lcd_id;
 	if(id == 0x0093)
         return sprintf(buf,
@@ -2390,14 +2401,22 @@ static int nvt_get_tp_info(char *buf, void *arg0)
 	else
         return sprintf(buf,
         "unknown TP");
+#else
+        return sprintf(buf,
+        "%s-%s-%s-v0x%02x",
+        "CSOT",
+        "NOVATEK",
+        "NT36528A",
+        ts->fw_ver);
+#endif
 }
 #endif
 
 extern void (*lcd_esd_resume)(bool);
 void touch_esd_resume(bool status);
 #if IS_ENABLED(NVT_SPEED_UP_RESUME)
-extern void (*lcd_nvt_resume_nt36528a)(void);
-extern void (*lcd_nvt_resume_nt36672s)(void);
+//extern void (*lcd_nvt_resume_nt36528a)(void);
+//extern void (*lcd_nvt_resume_nt36672s)(void);
 void nvt_resume_work(void);
 #endif
 /*******************************************************
@@ -2438,9 +2457,9 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	touch_info_dir = NULL;
 
 #if NEED_SELECT_VENDOR
-	int lcd_id = nt36672s_lcd_id | nt36528a_lcd_id;
-	nvt_set_size_info(lcd_id);
-	nvt_mp_func_init(lcd_id);
+	//int lcd_id = nt36672s_lcd_id | nt36528a_lcd_id;
+	nvt_set_size_info();
+	//nvt_mp_func_init();
 #endif
 
 	ts = (struct nvt_ts_data *)kzalloc(sizeof(struct nvt_ts_data), GFP_KERNEL);
@@ -2791,10 +2810,6 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 
 	bTouchIsAwake = 1;
 	NVT_LOG("end\n");
-#if IS_ENABLED(NVT_SPEED_UP_RESUME)
-	lcd_nvt_resume_nt36528a = nvt_resume_work;
-	lcd_nvt_resume_nt36672s = nvt_resume_work;
-#endif
 	nvt_irq_enable(true);
 
 #if IS_ENABLED(CONFIG_OEM_DEVINFO)
@@ -3407,7 +3422,9 @@ static int nvt_mtk_drm_notifier_callback(struct notifier_block *nb,
 	} else if (event == MTK_DISP_EVENT_BLANK) {
 		if (*blank == MTK_DISP_BLANK_UNBLANK) {
 			NVT_LOG("event=%lu, *blank=%d\n", event, *blank);
-			#if !IS_ENABLED(NVT_SPEED_UP_RESUME)
+			#if IS_ENABLED(NVT_SPEED_UP_RESUME)
+				nvt_resume_work();
+			#else
 				nvt_ts_resume(&ts->client->dev);
 			#endif
 		}
@@ -3482,6 +3499,10 @@ static int32_t __init nvt_driver_init(void)
 
 	NVT_LOG("start\n");
 
+	if (!csot_nvt_probe_flag) {
+		NVT_ERR("Not right lcm,no need init nvt driver");
+		return -ENODEV;
+	}
 	//---add spi driver---
 	ret = spi_register_driver(&nvt_spi_driver);
 	if (ret) {
