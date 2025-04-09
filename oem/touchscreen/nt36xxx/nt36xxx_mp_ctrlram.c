@@ -22,7 +22,7 @@
 
 #include "nt36xxx.h"
 #include "nt36xxx_mp_ctrlram_lagos.h"
-#include "nt36xxx_mp_ctrlram_lagoslite.h"
+//#include "nt36xxx_mp_ctrlram_lagoslite.h"
 
 #if NVT_TOUCH_MP
 
@@ -32,13 +32,13 @@
 #define FREQ_HOP_DISABLE 0x66
 #define FREQ_HOP_ENABLE 0x65
 
-#define SHORT_TEST_CSV_FILE "/sdcard/ShortTest.csv"
-#define OPEN_TEST_CSV_FILE "/sdcard/OpenTest.csv"
-#define FW_RAWDATA_CSV_FILE "/sdcard/FWRawdataTest.csv"
-#define FW_CC_CSV_FILE "/sdcard/FWCCTest.csv"
-#define NOISE_TEST_CSV_FILE "/sdcard/NoiseTest.csv"
-#define PEN_FW_RAW_TEST_CSV_FILE "/sdcard/PenFWRawTest.csv"
-#define PEN_NOISE_TEST_CSV_FILE "/sdcard/PenNoiseTest.csv"
+#define SHORT_TEST_CSV_FILE "/data/local/tmp/ShortTest.csv"
+#define OPEN_TEST_CSV_FILE "/data/local/tmp/OpenTest.csv"
+#define FW_RAWDATA_CSV_FILE "/data/local/tmp/FWRawdataTest.csv"
+#define FW_CC_CSV_FILE "/data/local/tmp/FWCCTest.csv"
+#define NOISE_TEST_CSV_FILE "/data/local/tmp/NoiseTest.csv"
+#define PEN_FW_RAW_TEST_CSV_FILE "/data/local/tmp/PenFWRawTest.csv"
+#define PEN_NOISE_TEST_CSV_FILE "/data/local/tmp/PenNoiseTest.csv"
 
 #define nvt_mp_seq_printf(m, fmt, args...) do {	\
 	seq_printf(m, fmt, ##args);	\
@@ -120,6 +120,7 @@ extern void nvt_get_mdata(int32_t *buf, uint8_t *m_x_num, uint8_t *m_y_num);
 extern void nvt_read_get_num_mdata(uint32_t xdata_addr, int32_t *buffer, uint32_t num);
 int32_t nvt_mp_parse_dt(struct device_node *root, const char *node_compatible);
 
+#if 0
 static uint8_t *AIN_X;
 static uint8_t *AIN_Y;
 #if TOUCH_KEY_NUM > 0
@@ -221,6 +222,7 @@ void nvt_mp_func_init(int lcd_id)
 		PS_Config_Lmt_PenRingY_FW_Diff_N = PS_Config_Lmt_PenRingY_FW_Diff_N_lagoslite;
 	}
 }
+#endif
 /*******************************************************
 Description:
 	Novatek touchscreen allocate buffer for mp selftest.

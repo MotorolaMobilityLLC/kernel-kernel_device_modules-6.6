@@ -151,7 +151,7 @@ extern char mp_firmware_name[50];
 #define DEFAULT_MP_FIRMWARE_NAME   "novatek_ts_mp.bin"
 
 #define MODULE_VENDOR_1 "dijin"
-#define MODULE_VENDOR_2 "tianma"
+#define MODULE_VENDOR_2 "csot"
 /*add by yating.zhu@ontim.com for select fw end*/
 #else
 #define BOOT_UPDATE_FIRMWARE_NAME "novatek_ts_fw.bin"
@@ -352,5 +352,5 @@ int8_t nvt_charge_mode(bool plugin);
 #if NVT_TOUCH_ESD_PROTECT
 extern void nvt_esd_check_enable(uint8_t enable);
 #endif /* #if NVT_TOUCH_ESD_PROTECT */
-void nvt_mp_func_init(int lcd_id);
+//void nvt_mp_func_init(void);
 #endif /* _LINUX_NVT_TOUCH_H */
