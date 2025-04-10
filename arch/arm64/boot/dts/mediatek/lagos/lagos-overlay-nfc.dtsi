@@ -1,15 +1,28 @@
 /*[TN.NJDC] nfc overlay file.start*/
-/*yangyong add for NXP NFC pn560uk begin*/
 &i2c3 {
         clock-frequency = <400000>;
 
-        pn560: pn560@29 {
+/*yangyong add for NXP NFC pn560uk begin*/
+/*        pn560: pn560@29 {
                 compatible = "nxp,sn-nci";
                 reg = <0x29>;
                 nxp,sn-irq = <&pio 9 0>;
                 nxp,sn-ven-rstn = <&pio 159  0>;
                 status = "okay";
-        };
-};
+        };*/
 /*yangyong add for NXP NFC pn560uk end*/
+/*2025-03-29 yangjiangjiang add for tms NFC THN31 begin*/
+        nfc@0x28 {
+               status = "okay";
+               compatible = "tms,nfc";
+               reg = <0x28>;
+
+               tms,device-name   = "tms_nfc";
+               tms,device-count  = <1>;
+               tms,irq-gpio      = <&pio 9 0>;
+               tms,ven-gpio      = <&pio 159 1>;
+               tms,download-gpio = <&pio 17 0>;
+       };
+};
+/*2025-03-29 yangjiangjiang add for tms NFC THN31 end*/
 /*[TN.NJDC] nfc overlay file.end*/

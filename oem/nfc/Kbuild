@@ -1,6 +1,8 @@
 #include $(srctree)/oem/config.conf
 
 ifdef CONFIG_NXP_NFC_I2C
-	obj-y += nxppn560/
+#	obj-y += nxppn560/
 endif
-
+#2025-04-08 yangjiangjiang add tms nfc driver begin
+       obj-y += tmsdrv/
+#2025-04-08 yangjiangjiang add tms nfc driver end

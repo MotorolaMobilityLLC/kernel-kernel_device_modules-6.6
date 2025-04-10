@@ -92,6 +92,9 @@ config SND_SOC_AW87XXX
         help
           support aw87xxx analog aw_audiopa
 
+#2025-04-08 yangjiangjiang add for tms NFC THN31 begin
+source "$(KCONFIG_EXT_PREFIX)/oem/nfc/tmsdrv/Kconfig"
+#2025-04-08 yangjiangjiang add for tms NFC THN31 end
 source "$(KCONFIG_EXT_PREFIX)/oem/sensors/Kconfig"
 
 config OEM_DRE_MODE
