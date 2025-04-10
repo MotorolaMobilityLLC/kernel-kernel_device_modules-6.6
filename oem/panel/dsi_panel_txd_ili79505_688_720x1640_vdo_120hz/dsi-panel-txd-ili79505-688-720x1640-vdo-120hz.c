@@ -649,6 +649,23 @@ static struct mtk_panel_params ext_params = {
 	},
 };
 
+static struct mtk_panel_params ext_params_90hz = {
+	.pll_clk = 633,
+	.cust_esd_check = 1,
+	.esd_check_enable = 1,
+	.lcm_esd_check_table[0] = {
+		.cmd = 0x0a,
+		.count = 1,
+		.para_list[0] = 0x9c,
+	},
+	.ssc_enable = 0,
+	.dyn = {
+		.switch_en = 1,
+		.pll_clk = 553,
+		.hbp = 92,
+	},
+};
+
 static struct mtk_panel_params ext_params_120hz = {
 	.pll_clk = 633,
 	// .vfp_low_power = 300,
@@ -695,6 +712,8 @@ static int mtk_panel_ext_param_set(struct drm_panel *panel,
 
 	if (drm_mode_vrefresh(m) == 60)
 		ext->params = &ext_params;
+	else if (drm_mode_vrefresh(m) == 90)
+		ext->params = &ext_params_90hz;
 	else if (drm_mode_vrefresh(m) == 120)
 		ext->params = &ext_params_120hz;
 	else
