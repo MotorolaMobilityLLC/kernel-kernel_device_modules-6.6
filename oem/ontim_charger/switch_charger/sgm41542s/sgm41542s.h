@@ -12,11 +12,9 @@
 
 #define SGM41542s_NAME		"SGM41542s"
 #define SGM41542S_PN_ID	(BIT(6)| BIT(4))
-#define SY6970C_PN_ID		(BIT(4)| BIT(3))
 
 /*define i2c address*/
 #define CHIP_ADDR_SGM41542S	0x6b
-#define CHIP_ADDR_SC89602D	0x6a
 
 /*define register*/
 #define SGM41542s_CHRG_CTRL_0	0x00
@@ -137,11 +135,11 @@
 #define SGM41542s_ICHRG_I_DEF_uA		2040000
 
 /* charge voltage  */
-#define SGM41542s_VREG_V_MASK		GENMASK(7, 3)
-#define SGM41542s_VREG_V_MAX_uV		4624000
-#define SGM41542s_VREG_V_MIN_uV		3856000
+#define SGM41542s_VREG_V_MASK		GENMASK(7, 1)
+#define SGM41542s_VREG_V_MAX_uV		4770000
+#define SGM41542s_VREG_V_MIN_uV		3500000
 #define SGM41542s_VREG_V_DEF_uV		4500000
-#define SGM41542s_VREG_V_STEP_uV		32000
+#define SGM41542s_VREG_V_STEP_uV		10000
 
 /* iindpm current  */
 #define SGM41542s_IINDPM_I_MASK		GENMASK(5, 0)
@@ -207,7 +205,6 @@ struct SGM41542s_state {
 enum vendor_type {
 	VENDOR_ID_UNKNOW,
 	VENDOR_ID_SGM41542S,
-	VENDOR_ID_SC89602D,
 };
 
 struct SGM41542s_device {

@@ -67,6 +67,13 @@ config OEM_SWITCH_CHARGER_SGM41542S
 	help
 	  support oem_switch_charger_sgm41542s
 
+config OEM_SWITCH_CHARGER_SY6970C
+	tristate "oem switch charger sy6970c"
+	depends on OEM_SWITCH_CHARGER
+	default n
+	help
+	  support oem_switch_charger_sy6970c
+
 config OEM_SWITCH_CHARGER_CX2589X
 	tristate "oem switch charger cx2589x"
 	depends on OEM_SWITCH_CHARGER

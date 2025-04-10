@@ -10,6 +10,10 @@ ifdef CONFIG_OEM_SWITCH_CHARGER_SGM41542S
 	obj-y += sgm41542s/
 endif
 
+ifdef CONFIG_OEM_SWITCH_CHARGER_SY6970C
+	obj-y += sy6970c/
+endif
+
 ifdef CONFIG_OEM_SWITCH_CHARGER_CX25601D
 	obj-y += cx2560x/
 endif
