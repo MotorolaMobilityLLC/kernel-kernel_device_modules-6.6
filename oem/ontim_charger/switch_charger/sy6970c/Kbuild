@@ -1,0 +1,8 @@
+subdir-ccflags-y += -Wno-unused-but-set-variable
+
+ifdef CONFIG_OEM_SWITCH_CHARGER_SY6970C
+	SWITCH_CHARGER_SY6970C_OBJS += sy6970c_charger.o
+endif
+
+obj-$(CONFIG_OEM_SWITCH_CHARGER_SY6970C) += sy6970c.o
+sy6970c-y := $(SWITCH_CHARGER_SY6970C_OBJS)

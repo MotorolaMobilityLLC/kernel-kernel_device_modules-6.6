@@ -424,7 +424,7 @@ static int SGM41542s_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt
 		chrg_volt = sgm->init_data.max_vreg;
 
 	reg_val = (chrg_volt - SGM41542s_VREG_V_MIN_uV) / SGM41542s_VREG_V_STEP_uV;
-	reg_val = reg_val << 3;
+	reg_val = reg_val << 1;
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_4,
 			SGM41542s_VREG_V_MASK, reg_val);
 
@@ -441,10 +441,10 @@ static int SGM41542s_get_chrg_volt(struct charger_device *chg_dev,unsigned int *
 	if (ret)
 		return ret;
 
-	vreg_val = (vreg_val & SGM41542s_VREG_V_MASK) >> 3;
+	vreg_val = (vreg_val & SGM41542s_VREG_V_MASK) >> 1;
 
-	if (15 == vreg_val)
-		*volt = 4352000; //default
+	if (70 == vreg_val)
+		*volt = 4200000; //default
 	else if (vreg_val < 25)
 		*volt = vreg_val * SGM41542s_VREG_V_STEP_uV + SGM41542s_VREG_V_MIN_uV;
 
@@ -964,21 +964,6 @@ static int SGM41542s_hw_chipid_detect(struct SGM41542s_device *sgm)
 		val = reg & SGM41542s_PN_MASK;
 		if (val == SGM41542S_PN_ID)
 			g_vendor_type = VENDOR_ID_SGM41542S;
-		else {
-			pr_err("vendor id is Reg[0x0B]=0x%x\n", val);
-			g_vendor_type = VENDOR_ID_UNKNOW;
-			return -ENODEV;
-		}
-	} else if (i2c_addr == CHIP_ADDR_SC89602D) {
-		ret = SGM41542s_read_reg(sgm,SGM41542s_CHRG_CTRL_b, &reg);
-		if (ret < 0) {
-			pr_info("read chip id fail\n");
-			return ret;
-		}
-
-		val = reg & SGM41542s_PN_MASK;
-		if (val == SY6970C_PN_ID)
-			g_vendor_type = VENDOR_ID_SC89602D;
 		else {
 			pr_err("vendor id is Reg[0x0B]=0x%x\n", val);
 			g_vendor_type = VENDOR_ID_UNKNOW;
@@ -2344,7 +2329,7 @@ static ssize_t SGM41542s_show_registers(struct device *dev,
 	int idx = 0;
 	int ret;
 
-	idx = snprintf(buf, PAGE_SIZE, "%s:\n", "sgm41512");
+	idx = snprintf(buf, PAGE_SIZE, "%s:\n", "sgm41542s");
 
 	for (addr = 0; addr < SGM41542s_REG_NUM + 1; addr++) {
 		ret = SGM41542s_read_reg(sgm, addr, &val);
@@ -2425,7 +2410,7 @@ static int SGM41542s_driver_probe(struct i2c_client *client,
 
 	sgm->vbus = devm_iio_channel_get(sgm->dev, "pmic_vbus");
 	if (IS_ERR_OR_NULL(sgm->vbus)) {
-		pr_err("sgm41512 get vbus failed\n");
+		pr_err("sgm41542s get vbus failed\n");
 		return -EPROBE_DEFER;
 	}
 
