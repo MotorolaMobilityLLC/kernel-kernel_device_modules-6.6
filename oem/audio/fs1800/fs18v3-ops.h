@@ -36,7 +36,7 @@
 #define FS18V3_10H_I2C_RESET		0x0003
 #define FS18V3_10H_POWER_UP		0x0000
 #define FS18V3_10H_POWER_DOWN		0x0001
-#define FS18V3_11H_UP_MASK		GENMASK(1, 0)
+#define FS18V3_11H_SYSTEM_MASK		GENMASK(1, 0)
 #define FS18V3_11H_SYSTEM_UP		0x0003
 #define FS18V3_11H_SYSTEM_DOWN		0x0000
 #define FS18V3_1FH_ACCKEY_ON		0xCA91
@@ -141,7 +141,7 @@ static int fs18v3_start_up(struct frsm_dev *frsm_dev)
 	ret  = frsm_reg_write(frsm_dev, FS18V3_10H_PWRCTRL,
 			FS18V3_10H_POWER_UP);
 	ret |= frsm_reg_update_bits(frsm_dev, FS18V3_11H_SYSCTRL,
-			FS18V3_11H_UP_MASK, FS18V3_11H_SYSTEM_UP);
+			FS18V3_11H_SYSTEM_MASK, FS18V3_11H_SYSTEM_UP);
 
 	return ret;
 }
@@ -158,8 +158,7 @@ static int fs18v3_shut_down(struct frsm_dev *frsm_dev)
 	ret  = frsm_reg_write(frsm_dev, FS18V3_10H_PWRCTRL,
 			FS18V3_10H_POWER_DOWN);
 	ret |= frsm_reg_update_bits(frsm_dev, FS18V3_11H_SYSCTRL,
-			FS18V3_11H_UP_MASK, FS18V3_11H_SYSTEM_DOWN);
-	FRSM_DELAY_MS(20);
+			FS18V3_11H_SYSTEM_MASK, FS18V3_11H_SYSTEM_DOWN);
 
 	return ret;
 }

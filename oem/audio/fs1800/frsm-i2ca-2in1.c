@@ -9,46 +9,6 @@
 #include <linux/module.h>
 #include "frsm-i2ca.c"
 #include "frsm-amp-drv.c"
-#include "frsm-i2ca-export.h"
-
-int frsm_i2ca_get_ndev(void)
-{
-	struct frsm_amp *frsm_amp = frsm_amp_get_pdev();
-
-	if (frsm_amp == NULL)
-		return 0;
-
-	return frsm_amp->spkinfo.ndev;
-}
-EXPORT_SYMBOL_GPL(frsm_i2ca_get_ndev);
-
-int frsm_i2ca_init_dev(int spkid, bool force)
-{
-	return frsm_amp_init_dev(spkid, force);
-}
-EXPORT_SYMBOL_GPL(frsm_i2ca_init_dev);
-
-int frsm_i2ca_set_scene(int spkid, int scene)
-{
-	return frsm_amp_set_scene(spkid, scene);
-}
-EXPORT_SYMBOL_GPL(frsm_i2ca_set_scene);
-
-int frsm_i2ca_spk_switch(int spkid, bool on)
-{
-	int ret;
-
-	if (on) {
-		ret  = frsm_amp_spk_switch(spkid, true);
-		ret |= frsm_amp_send_event(EVENT_STREAM_ON, NULL, 0);
-	} else {
-		ret  = frsm_amp_send_event(EVENT_STREAM_OFF, NULL, 0);
-		ret |= frsm_amp_spk_switch(spkid, false);
-	}
-
-	return ret;
-}
-EXPORT_SYMBOL_GPL(frsm_i2ca_spk_switch);
 
 static int __init frsm_drv_init(void)
 {

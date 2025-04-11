@@ -12,6 +12,9 @@
 #include <linux/of.h>
 #include <linux/of_gpio.h>
 #endif
+#include <sound/soc.h>
+#include <sound/tlv.h>
+#include <sound/pcm_params.h>
 #include "internal.h"
 #include "frsm-regmap.h"
 #include "frsm-firmware.h"
@@ -612,6 +615,7 @@ static int frsm_parse_dts(struct frsm_dev *frsm_dev)
 {
 	struct frsm_platform_data *pdata;
 	struct device_node *np;
+	char str[FRSM_STRING_MAX];
 	int ret;
 
 	if (frsm_dev == NULL || frsm_dev->pdata == NULL)
@@ -624,6 +628,11 @@ static int frsm_parse_dts(struct frsm_dev *frsm_dev)
 	ret = of_property_read_s32(np, "spkr-id", &pdata->spkr_id);
 	if (ret)
 		pdata->spkr_id = 0;
+	if ((ret == 0) && (pdata->spkr_id > 0)) {
+		snprintf(str, sizeof(str), "SPK%d", pdata->spkr_id);
+		pdata->name_prefix =
+				devm_kstrdup(frsm_dev->dev, str, GFP_KERNEL);
+	}
 
 	ret = frsm_parse_dts_pins(frsm_dev);
 	if (ret)
@@ -690,7 +699,7 @@ static int frsm_detect_device(struct frsm_dev *frsm_dev)
 		fs18v2_dev_ops(frsm_dev);
 		break;
 	case FRSM_DEVID_FS18SF:
-		dev_info(frsm_dev->dev, "Detect FS181x!\n");
+		dev_info(frsm_dev->dev, "Detect FS1800!\n");
 		fs18v3_dev_ops(frsm_dev);
 		break;
 	default:
@@ -893,6 +902,270 @@ Failed:
 	gpiod_set_value(gpio->gpiod, 0);
 	return frsm_amp_relatch_addr(frsm_dev);
 }
+
+static const char *const frsm_codec_switch[] = { "Off", "On" };
+
+static int frsm_codec_switch_get(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+	struct frsm_dev *frsm_dev = (struct frsm_dev *)kcontrol->private_value;
+	bool state_on;
+
+	if (frsm_dev == NULL) {
+		pr_err("switch_get: frsm_dev is null\n");
+		return -EINVAL;
+	}
+
+	state_on = test_bit(EVENT_STREAM_ON, &frsm_dev->state);
+	ucontrol->value.integer.value[0] = state_on;
+
+	return 0;
+}
+
+static int frsm_codec_switch_put(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+	struct frsm_dev *frsm_dev = (struct frsm_dev *)kcontrol->private_value;
+	bool state_on, turn_on;
+	int ret;
+
+	if (frsm_dev == NULL || frsm_dev->dev == NULL) {
+		pr_err("switch_put: frsm_dev is null\n");
+		return -EINVAL;
+	}
+
+	if (!frsm_dev->fwm_data) {
+		ret = frsm_firmware_init_sync(frsm_dev,
+				frsm_dev->pdata->fwm_name);
+		if (ret)
+			return ret;
+	}
+
+	state_on = test_bit(EVENT_STREAM_ON, &frsm_dev->state);
+	turn_on = !!ucontrol->value.integer.value[0];
+	if ((state_on  ^ turn_on) == 0)
+		return 0;
+
+	dev_info(frsm_dev->dev, "Switch put: %s\n", turn_on ? "On" : "Off");
+	if (turn_on) {
+		ret = frsm_send_event(frsm_dev, EVENT_DEV_INIT);
+		if (ret)
+			return ret;
+		ret  = frsm_send_event(frsm_dev, EVENT_HW_PARAMS);
+		ret |= frsm_send_event(frsm_dev, EVENT_START_UP);
+		ret |= frsm_send_event(frsm_dev, EVENT_STREAM_ON);
+	} else {
+		ret  = frsm_send_event(frsm_dev, EVENT_STREAM_OFF);
+		ret |= frsm_send_event(frsm_dev, EVENT_SHUT_DOWN);
+		ret |= frsm_send_event(frsm_dev, EVENT_SET_IDLE);
+		ret |= frsm_send_event(frsm_dev, EVENT_DEV_INIT);
+	}
+
+	return ret;
+}
+
+static int frsm_codec_switch_info(struct snd_kcontrol *kcontrol,
+	struct snd_ctl_elem_info *uinfo)
+{
+	int count;
+
+	uinfo->type = SNDRV_CTL_ELEM_TYPE_ENUMERATED;
+	uinfo->count = 1;
+	count = ARRAY_SIZE(frsm_codec_switch);
+
+	uinfo->value.enumerated.items = count;
+
+	if (uinfo->value.enumerated.item >= count)
+		uinfo->value.enumerated.item = count - 1;
+
+	strlcpy(uinfo->value.enumerated.name,
+		frsm_codec_switch[uinfo->value.enumerated.item],
+		strlen(frsm_codec_switch[uinfo->value.enumerated.item]) + 1);
+
+	return 0;
+}
+
+static int frsm_codec_scene_get(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+	struct frsm_dev *frsm_dev = (struct frsm_dev *)kcontrol->private_value;
+	int scene_id;
+
+	if (frsm_dev == NULL || frsm_dev->dev == NULL) {
+		pr_err("scene_get: frsm_dev is null\n");
+		return -EINVAL;
+	}
+
+	if (frsm_dev->next_scene <= 0)
+		scene_id = 0;
+	else
+		scene_id = frsm_dev->next_scene;
+
+	dev_dbg(frsm_dev->dev, "Scene get: %d\n", scene_id);
+	ucontrol->value.integer.value[0] = scene_id;
+
+	return 0;
+}
+
+static int frsm_codec_scene_put(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+	struct frsm_dev *frsm_dev = (struct frsm_dev *)kcontrol->private_value;
+	struct scene_table *scene;
+	struct fwm_table *table;
+	int scene_id;
+	int ret;
+
+	table = frsm_get_fwm_table(frsm_dev, INDEX_SCENE);
+	if (table == NULL)
+		return -EINVAL;
+
+	scene = (struct scene_table *)table->buf;
+	scene_id = (char)ucontrol->value.integer.value[0];
+	if (scene_id < 0 || scene_id + 1 >= table->size / sizeof(*scene)) {
+		dev_err(frsm_dev->dev, "Invalid scene index:%d\n", scene_id);
+		return -EINVAL;
+	}
+
+	if (scene_id == frsm_dev->next_scene)
+		return 0;
+
+	dev_info(frsm_dev->dev, "Switch scene: %d->%d\n",
+			frsm_dev->next_scene, scene_id);
+	frsm_dev->next_scene = scene_id;
+	ret = frsm_send_event(frsm_dev, EVENT_SET_SCENE);
+
+	return ret;
+}
+
+static int frsm_codec_scene_info(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_info *uinfo)
+{
+	struct frsm_dev *frsm_dev;
+	struct scene_table *scene;
+	const char *str = NULL;
+	int offset;
+	int count;
+
+	frsm_dev = (struct frsm_dev *)kcontrol->private_value;
+	if (frsm_dev == NULL || frsm_dev->dev == NULL)
+		return -EINVAL;
+
+	uinfo->type = SNDRV_CTL_ELEM_TYPE_ENUMERATED;
+	uinfo->count = 1;
+
+	if (frsm_dev->tbl_scene) {
+		scene = (struct scene_table *)frsm_dev->tbl_scene->buf;
+		count = frsm_dev->tbl_scene->size / sizeof(*scene) - 1;
+		uinfo->value.enumerated.items = count;
+		if (uinfo->value.enumerated.item >= count)
+			uinfo->value.enumerated.item = count - 1;
+		offset = (scene + uinfo->value.enumerated.item + 1)->name;
+		frsm_get_fwm_string(frsm_dev, offset, &str);
+	} else {
+		dev_err(frsm_dev->dev, "Failed to find scene table\n");
+		count = 0;
+	}
+
+	if (count == 0 || str == NULL) {
+		uinfo->value.enumerated.items = 1;
+		uinfo->value.enumerated.item = 0;
+		str = "None";
+	}
+
+	strscpy(uinfo->value.enumerated.name, str,
+			sizeof(uinfo->value.enumerated.name));
+	dev_dbg(frsm_dev->dev, "Scene info.%d: %s\n", count, str);
+
+	return 0;
+}
+
+static const struct snd_kcontrol_new frsm_codec_controls[] = {
+	{
+		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
+		.name = "FSAMP Switch",
+		.info = frsm_codec_switch_info,
+		.get = frsm_codec_switch_get,
+		.put = frsm_codec_switch_put,
+	},
+	{
+		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
+		.name = "FSAMP Scene",
+		.info = frsm_codec_scene_info,
+		.get = frsm_codec_scene_get,
+		.put = frsm_codec_scene_put,
+	},
+};
+
+static int frsm_append_name_prefix(struct frsm_dev *frsm_dev, const char **name)
+{
+	char str[FRSM_STRING_MAX];
+	const char *str_prefix;
+
+	if (frsm_dev == NULL || frsm_dev->pdata == NULL)
+		return -EINVAL;
+
+	str_prefix = frsm_dev->pdata->name_prefix;
+	if (str_prefix == NULL || name == NULL || *name == NULL)
+		return 0;
+
+	snprintf(str, sizeof(str), "%s %s", str_prefix, *name);
+
+	*name = devm_kstrdup(frsm_dev->dev, str, GFP_KERNEL);
+	if (*name == NULL)
+		return -ENOMEM;
+
+	dev_dbg(frsm_dev->dev, "append name:%s\n", *name);
+
+	return 0;
+}
+
+static int frsm_init_cmpnt_controls(struct frsm_dev *frsm_dev,
+	struct snd_soc_component *codec)
+{
+	struct snd_kcontrol_new *new_kctrl;
+	int i, count;
+
+	new_kctrl = devm_kzalloc(frsm_dev->dev,
+			sizeof(frsm_codec_controls), GFP_KERNEL);
+	if (new_kctrl == NULL)
+		return -ENOMEM;
+
+	memcpy(new_kctrl, frsm_codec_controls, sizeof(frsm_codec_controls));
+	count = ARRAY_SIZE(frsm_codec_controls);
+
+	for (i = 0; i < count; i++) {
+		frsm_append_name_prefix(frsm_dev,
+			(const char **)&new_kctrl[i].name);
+		new_kctrl[i].private_value = (unsigned long)frsm_dev;
+	}
+
+	return snd_soc_add_component_controls(
+		codec, new_kctrl, count);
+}
+
+int frsm_add_codec_controls(struct snd_soc_component *codec)
+{
+	struct list_head *dev_list = NULL;
+	struct frsm_dev *frsm_dev = NULL;
+	int ret;
+
+	/*get dev list*/
+	ret = frsm_get_list_head(&dev_list);
+	if (ret) {
+		pr_err("list is null\n");
+		return ret;
+	}
+
+	list_for_each_entry(frsm_dev, dev_list, list) {
+		ret = frsm_init_cmpnt_controls(frsm_dev, codec);
+		if (ret < 0)
+			return ret;
+	}
+
+	return 0;
+}
+EXPORT_SYMBOL(frsm_add_codec_controls);
 
 static int frsm_i2c_dev_init(struct frsm_dev *frsm_dev)
 {

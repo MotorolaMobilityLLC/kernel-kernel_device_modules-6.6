@@ -146,13 +146,8 @@ static int fs15v2_set_mute(struct frsm_dev *frsm_dev, int mute)
 
 static int fs15v2_shut_down(struct frsm_dev *frsm_dev)
 {
-	int ret;
-
-	ret = frsm_reg_write(frsm_dev, FS15V2_10H_PWRCTRL,
+	return frsm_reg_write(frsm_dev, FS15V2_10H_PWRCTRL,
 			FS15V2_10H_POWER_DOWN);
-	FRSM_DELAY_MS(20);
-
-	return ret;
 }
 
 static int fs15v2_stat_monitor(struct frsm_dev *frsm_dev)
