@@ -1516,7 +1516,7 @@ int aw87xxx_dev_init(struct aw_device *aw_dev)
 	if (ret < 0) {
 		audiopa_is_aw = false;
 		#if IS_ENABLED(CONFIG_OEM_DEVINFO)
-		FULL_PRODUCT_DEVICE_INFO(ID_AUDIOPA, "fs1815");
+		FULL_PRODUCT_DEVICE_INFO(ID_AUDIOPA, "fs1800");
 		#endif
 		AW_DEV_LOGE(aw_dev->dev, "read chipid is failed,ret=%d", ret);
 		return ret;
