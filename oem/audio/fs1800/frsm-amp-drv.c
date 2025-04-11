@@ -15,7 +15,9 @@
 #include <linux/power_supply.h>
 #include "frsm-amp-drv.h"
 #include "frsm-amp-class.h"
-
+#if IS_ENABLED(CONFIG_SND_SOC_MSM_QDSP6V2_INTF)
+#include "frsm-qcom-afe.h"
+#endif
 #if IS_ENABLED(CONFIG_SND_SOC_MTK_AUDIO_DSP)
 #include "frsm-mtk-ipi.h"
 #endif

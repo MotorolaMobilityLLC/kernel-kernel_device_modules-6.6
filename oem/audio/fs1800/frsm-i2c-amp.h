@@ -13,6 +13,16 @@
 
 static LIST_HEAD(g_frsm_list);
 
+static int frsm_get_list_head(struct list_head **head)
+{
+	if (list_empty(&g_frsm_list))
+		return -EINVAL;
+
+	*head = &g_frsm_list;
+
+	return 0;
+}
+
 static int frsm_for_each(int (*func)(struct frsm_dev *frsm_dev,
 		struct frsm_argv *argv), struct frsm_argv *argv)
 {

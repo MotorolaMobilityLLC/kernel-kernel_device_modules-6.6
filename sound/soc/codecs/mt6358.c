@@ -25,8 +25,8 @@
 #include "mt6358-accdet.h"
 #endif
 
-#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-extern int fsm_add_codec_controls(struct snd_soc_component *codec);
+#if IS_ENABLED(CONFIG_SND_SOC_FS1800)
+extern int frsm_add_codec_controls(struct snd_soc_component *codec);
 #endif
 
 #if IS_ENABLED(CONFIG_SND_SOC_AW87XXX)
@@ -6704,16 +6704,14 @@ static int mt6358_codec_probe(struct snd_soc_component *cmpnt)
 	snd_soc_add_component_controls(cmpnt,
 				       mt6358_snd_vow_controls,
 				       ARRAY_SIZE(mt6358_snd_vow_controls));
-#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-	pr_err("%s SFL_ enter add fsm kcontrol\n", __func__);
-	if (audiopa_is_aw == false)
-	{
-		ret = fsm_add_codec_controls(cmpnt);
+#if IS_ENABLED(CONFIG_SND_SOC_FS1800)
+	pr_info("%s SFL_ enter add fsm kcontrol\n", __func__);
+	if (audiopa_is_aw == false) {
+		ret = frsm_add_codec_controls(cmpnt);
 		if (ret < 0) {
-			pr_err("%s SFL_ add fsm_codec_controls fail, ret %d\n", __func__, ret)
-;
-		return ret;
-		}else{
+			pr_err("%s SFL_ add fsm_codec_controls fail, ret %d\n", __func__, ret);
+			return ret;
+		} else {
 			pr_err("%s SFL_ add fsm_codec_controls success, ret %d\n", __func__, ret);
 		}
 	}

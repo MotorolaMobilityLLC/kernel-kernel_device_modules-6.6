@@ -1865,6 +1865,26 @@ static void aw87xxx_check_rst(struct aw87xxx *new_dev)
 	}
 }
 
+static int aw87xxx_read_chip_id(const struct i2c_client *client, uint8_t *reg_data)
+{
+    int ret = -1;
+    unsigned char cnt = 0;
+
+    while (cnt < 5) {
+        ret = i2c_smbus_read_byte_data(client, 0x00);
+        if (ret < 0) {
+            AW_DEV_LOGE(&client->dev, "i2c_read cnt=%d error=%d", cnt, ret);
+        } else {
+            *reg_data = ret;
+            break;
+        }
+        cnt++;
+        msleep(2);
+    }
+
+    return ret;
+}
+
 #ifdef AW_KERNEL_VER_OVER_6_6_0
 static int aw87xxx_i2c_probe(struct i2c_client *client)
 #else
@@ -1874,11 +1894,30 @@ static int aw87xxx_i2c_probe(struct i2c_client *client, const struct i2c_device_
 	struct device_node *dev_node = client->dev.of_node;
 	struct aw87xxx *aw87xxx = NULL;
 	int ret = -1;
+	unsigned char chip_id = 0;
 
 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
 		AW_DEV_LOGE(&client->dev, "check_functionality failed");
 		ret = -ENODEV;
 		goto exit_check_functionality_failed;
+	}
+
+	ret = aw87xxx_read_chip_id(client, &chip_id);
+	if (ret < 0) {
+		#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+		FULL_PRODUCT_DEVICE_INFO(ID_AUDIOPA, "fs1800");
+		#endif
+		AW_DEV_LOGE(&client->dev, "%s read chip id error\r\n", __func__);
+		return -ENODEV;
+	}
+
+	AW_DEV_LOGI(&client->dev, "[Awinic]: aw87xxx chip id = 0x%02x", chip_id);
+	if (chip_id != 0xC2) {
+		#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+		FULL_PRODUCT_DEVICE_INFO(ID_AUDIOPA, "fs1800");
+		#endif
+		AW_DEV_LOGE(&client->dev, "%s chip id error\r\n", __func__);
+		return -ENODEV;
 	}
 
 	/* aw87xxx i2c_dev struct init */
