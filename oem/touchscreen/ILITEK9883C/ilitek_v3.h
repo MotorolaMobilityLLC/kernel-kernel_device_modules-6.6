@@ -138,7 +138,11 @@
 #define MULTI_REPORT_RATE			DISABLE
 #define ENGINEER_FLOW				ENABLE
 #define DMESG_SEQ_FILE				ENABLE
+#if IS_ENABLED(CONFIG_FACTORY_BUILD)
+#define GENERIC_KERNEL_IMAGE		DISABLE/*follow gki */
+#else
 #define GENERIC_KERNEL_IMAGE		ENABLE/*follow gki */
+#endif
 #define SUSPEND_RESUME_SUPPORT		ENABLE
 #define ENABLE_GET_ALL_INFO 		DISABLE /*GET_ALL_INFO options*/
 #define ENABLE_PEN_MODE 			DISABLE	/*Pen mode options*/
