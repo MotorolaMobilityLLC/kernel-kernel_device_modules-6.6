@@ -11,10 +11,9 @@
 #define APPLY_PRECISE_NTC_TABLE
 #define APPLY_AUXADC_CALI_DATA
 
-#define AUX_IN2_NTC (3)
+#define AUX_IN2_NTC (4)
 /* 390K, pull up resister */
-/* libei.guo modify for USB NTC 100K pull up resister */
-#define BTSUSB_RAP_PULL_UP_R		100000
+#define BTSUSB_RAP_PULL_UP_R		390000
 /* base on 100K NTC temp
  *  * default value -40 deg
  *   */
