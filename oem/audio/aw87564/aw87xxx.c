@@ -52,6 +52,9 @@
 #include "aw87xxx_acf_bin.h"
 #include "aw87xxx_bin_parse.h"
 #include "aw87xxx_dsp.h"
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+#include "../../devinfo/dev_info.h"
+#endif
 
 /*****************************************************************
  * aw87xxx marco
