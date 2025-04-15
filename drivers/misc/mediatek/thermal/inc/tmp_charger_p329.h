@@ -11,7 +11,7 @@
 #define APPLY_PRECISE_NTC_TABLE
 #define APPLY_AUXADC_CALI_DATA
 
-#define AUX_IN2_NTC (4)
+#define AUX_IN2_NTC (3)
 /* 390K, pull up resister */
 /* libei.guo modify for charger NTC 390K pull up resister */
 #define BTSCHARGER_RAP_PULL_UP_R		390000
