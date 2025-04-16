@@ -275,9 +275,9 @@ void mtk_idle_pre_process_by_chip(
 
 	if(counter++ >= 125){
 		pr_info("%s:%d: [SPM] set vcore to %u\n", __func__, __LINE__, 700000);
-		if(ret < 0){
+		if(ret < 0)
 			pr_info("%s:%d: [SPM] regulator set voltage failed!\n", __func__, __LINE__);
-		}
+
 		counter = 0;
 	}
 #endif
@@ -341,9 +341,9 @@ void mtk_idle_post_process_by_chip(
 
 	if(counter++ >= 125){
 		pr_info("%s:%d: [SPM] release regulator voltage\n", __func__, __LINE__);
-		if(ret < 0){
+		if(ret < 0)
 			pr_info("%s:%d: [SPM] regulator set voltage failed\n", __func__, __LINE__);
-		}
+
 		counter = 0;
 	}
 #endif

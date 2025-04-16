@@ -2208,7 +2208,7 @@ static const struct mtk_cwb_funcs user_cwb_funcs = {
 static void mtk_drm_cwb_info_init(struct drm_crtc *crtc)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
-	int crtc_idx = drm_crtc_index(&mtk_crtc->base);
+	int crtc_idx = drm_crtc_index(&mtk_crtc->base), i;
 	struct mtk_drm_private *priv = mtk_crtc->base.dev->dev_private;
 	struct mtk_cwb_info *cwb_info = mtk_crtc->cwb_info;
 
@@ -2221,7 +2221,7 @@ static void mtk_drm_cwb_info_init(struct drm_crtc *crtc)
 	cwb_info->count = 0;
 
 	if (cwb_info->scn == NONE)
-		cwb_info->scn = WDMA_WRITE_BACK_OVL;
+		cwb_info->scn = WDMA_WRITE_BACK;
 
 	/* Check if wdith height size will be affect by resolution switch */
 	mtk_crtc_set_width_height(&(cwb_info->src_roi.width), &(cwb_info->src_roi.height),
@@ -2232,6 +2232,8 @@ static void mtk_drm_cwb_info_init(struct drm_crtc *crtc)
 			cwb_info->comp = priv->ddp_comp[DDP_COMPONENT_WDMA0];
 			if (priv->data->mmsys_id == MMSYS_MT6989 || priv->data->mmsys_id == MMSYS_MT6899)
 				cwb_info->comp = priv->ddp_comp[DDP_COMPONENT_WDMA1];
+			if (priv->data->mmsys_id == MMSYS_MT6991)
+				cwb_info->comp = priv->ddp_comp[DDP_COMPONENT_WDMA4];
 		}
 		else if ((priv->data->mmsys_id == MMSYS_MT6985 ||
 					priv->data->mmsys_id == MMSYS_MT6897)
@@ -2239,16 +2241,16 @@ static void mtk_drm_cwb_info_init(struct drm_crtc *crtc)
 			cwb_info->comp = priv->ddp_comp[DDP_COMPONENT_OVLSYS_WDMA1];
 		else if (priv->data->mmsys_id == MMSYS_MT6989 || priv->data->mmsys_id == MMSYS_MT6899)
 			cwb_info->comp = priv->ddp_comp[DDP_COMPONENT_OVLSYS_WDMA1];
+		else if (priv->data->mmsys_id == MMSYS_MT6991)
+			cwb_info->comp = priv->ddp_comp[DDP_COMPONENT_OVLSYS_WDMA0];
 	}
 
 	if (!cwb_info->buffer[0].dst_roi.width ||
 		!cwb_info->buffer[0].dst_roi.height) {
-		mtk_rect_make(&cwb_info->buffer[0].dst_roi, 0, 0,
-			crtc->state->adjusted_mode.hdisplay,
-			crtc->state->adjusted_mode.hdisplay);
-		mtk_rect_make(&cwb_info->buffer[1].dst_roi, 0, 0,
-			crtc->state->adjusted_mode.hdisplay,
-			crtc->state->adjusted_mode.hdisplay);
+		for (i = 0; i < CWB_BUFFER_NUM; i++) {
+			mtk_rect_make(&cwb_info->buffer[i].dst_roi,
+			0, 0, crtc->state->adjusted_mode.hdisplay, crtc->state->adjusted_mode.vdisplay);
+		}
 	}
 
 	/*alloc && config two fb*/
@@ -3033,6 +3035,27 @@ static void process_dbg_opt(const char *opt)
 			if (mtk_crtc)
 				mtk_crtc->is_force_mml_scen = !!value;
 		}
+	} else if (strncmp(opt, "view_disp_info", 14) == 0) {
+		struct drm_crtc *crtc;
+		struct mtk_drm_crtc *mtk_crtc;
+
+		/* this debug cmd only for crtc0 */
+		crtc = list_first_entry(&(drm_dev)->mode_config.crtc_list, typeof(*crtc),
+					head);
+		if (IS_ERR_OR_NULL(crtc)) {
+			DDPMSG("find crtc fail\n");
+			return;
+		}
+		mtk_crtc = to_mtk_crtc(crtc);
+		if (!mtk_crtc){
+			DDPMSG("find mtk_crtc fail\n");
+			return;
+		}
+		DDPMSG("FPS = %d, display mode idx = %d, %s mode %d\n",
+			drm_mode_vrefresh(&(mtk_crtc->avail_modes[mtk_crtc->mode_idx])),
+			mtk_crtc->mode_idx,
+			(mtk_crtc_is_frame_trigger_mode(crtc) ?
+			"cmd" : "vdo"), hrt_lp_switch_get());
 	} else if (strncmp(opt, "mobile:", 7) == 0) {
 		if (strncmp(opt + 7, "on", 2) == 0)
 			g_mobile_log = 1;
@@ -3105,7 +3128,11 @@ static void process_dbg_opt(const char *opt)
 		}
 	} else if (strncmp(opt, "logger:", 7) == 0) {
 		if (strncmp(opt + 7, "on", 2) == 0) {
+#if IS_ENABLED(CONFIG_MTK_MME_SUPPORT)
+			init_mme_buffer();
+#else
 			init_log_buffer();
+#endif
 			logger_enable = 1;
 		} else if (strncmp(opt + 7, "off", 3) == 0) {
 			logger_enable = 0;
@@ -4453,6 +4480,8 @@ static void process_dbg_opt(const char *opt)
 			cwb_info->scn = WDMA_WRITE_BACK;
 		else if (path == 1)
 			cwb_info->scn = WDMA_WRITE_BACK_OVL;
+		else if (path == 3)
+			cwb_info->scn = WDMA_WRITE_BACK_EXDMA_DL;
 
 		DDP_MUTEX_UNLOCK(&mtk_crtc->lock, __func__, __LINE__);
 
@@ -6022,6 +6051,8 @@ void mtk_ovl_set_aod_scp_hrt(void)
 				sizeof(mtk_crtc->usage_ovl_compr));
 	memset(mtk_crtc->usage_ovl_ext_compr, 0,
 				sizeof(mtk_crtc->usage_ovl_ext_compr));
+	memset(mtk_crtc->usage_ovl_roi, 0,
+				sizeof(mtk_crtc->usage_ovl_roi));
 	for (i = 0; i < MAX_LAYER_NR; i++)
 		mtk_crtc->usage_ovl_fmt[i] = 4;
 
