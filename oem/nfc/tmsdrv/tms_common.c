@@ -4,6 +4,9 @@
  */
 
 #include "tms_common.h"
+//2025-04-16 yangjiangjiang add TMS NFC compatible begin
+#include "../../devinfo/dev_info.h"
+//2025-04-16 yangjiangjiang add TMS NFC compatible end
 
 /*********** PART0: Global Variables Area ***********/
 struct tms_info *tms = NULL;
@@ -218,7 +221,12 @@ err_free_tms_info:
 static int __init tms_driver_init(void)
 {
     int ret = 0;
-
+    //2025-04-16 yangjiangjiang add TMS NFC compatible begin
+    if(0 == oem_pcba_nfc_exist()) {
+        TMS_ERR("NOT support NFC\n");
+        return 0;
+    }
+    //2025-04-16 yangjiangjiang add TMS NFC compatible end
     ret = tms_common_probe();
     if (ret) {
         TMS_ERR("Unable to init TMS Common, ret = %d\n", ret);
