@@ -654,7 +654,6 @@ int mtk_drm_esd_testing_process(struct mtk_drm_esd_ctx *esd_ctx, bool need_lock)
 				lcd_esd_resume(true);
 			// TN modified by kexin.wang/860557 20240705 CR/EKLAMU-838
 			need_setbacklight = 1;
-			recovery_flg = 1;
 			mtk_crtc->recovery_flg = true;
 			mtk_drm_trace_end();
 		} while (++i < ESD_TRY_CNT);

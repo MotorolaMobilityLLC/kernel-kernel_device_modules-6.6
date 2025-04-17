@@ -12612,7 +12612,7 @@ static void mtk_drm_shutdown(struct platform_device *pdev)
 {
 	struct mtk_drm_private *private = platform_get_drvdata(pdev);
 	struct drm_device *drm = private->drm;
-	// int ret = 0;
+	int ret = 0;
 
 	if (!drm)
 		return;
