@@ -481,12 +481,21 @@ static int sgm4154x_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt)
 	u8 reg_val;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD) {
+		if (chrg_volt < 3848000)
+			chrg_volt = 3848000;
+		else if (chrg_volt > 4864000)
+			chrg_volt = 4864000;
+		reg_val = (chrg_volt - 3848000) / SGM4154x_VREG_V_STEP_uV;
+		}
+	else{
 	if (chrg_volt < SGM4154x_VREG_V_MIN_uV)
 		chrg_volt = SGM4154x_VREG_V_MIN_uV;
 	else if (chrg_volt > sgm->init_data.max_vreg)
 		chrg_volt = sgm->init_data.max_vreg;
 
 	reg_val = (chrg_volt - SGM4154x_VREG_V_MIN_uV) / SGM4154x_VREG_V_STEP_uV;
+		}
 	reg_val = reg_val << 3;
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_4,
 			SGM4154x_VREG_V_MASK, reg_val);
@@ -506,12 +515,20 @@ static int sgm4154x_get_chrg_volt(struct charger_device *chg_dev,unsigned int *v
 
 	vreg_val = (vreg_val & SGM4154x_VREG_V_MASK) >> 3;
 
-	if (15 == vreg_val)
-		*volt = 4352000; //default
-	else if (vreg_val < 25)
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+		*volt = vreg_val * SGM4154x_VREG_V_STEP_uV + 3848000;
+       else
 		*volt = vreg_val * SGM4154x_VREG_V_STEP_uV + SGM4154x_VREG_V_MIN_uV;
 
 	return 0;
+}
+static int sgm4154x_set_ovp(struct sgm4154x_device *sgm, u8 value)
+{
+	int ret;
+	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_6,
+			0xc0, value<<6);
+
+	return ret;
 }
 
 static int sgm4154x_get_vindpm_offset_os(struct sgm4154x_device *sgm)
@@ -546,14 +563,32 @@ static int sgm4154x_set_vindpm_offset_os(struct sgm4154x_device *sgm,u8 offset_o
 static int sgm4154x_set_input_volt_lim(struct charger_device *chg_dev, unsigned int vindpm)
 {
 	int ret;
-	unsigned int offset;
+	unsigned int offset,step;
 	u8 reg_val;
 	u8 os_val;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
-	if (vindpm < SGM4154x_VINDPM_V_MIN_uV ||
-		vindpm > SGM4154x_VINDPM_V_MAX_uV)
- 		return -EINVAL;
+	if (vindpm < SGM4154x_VINDPM_V_MIN_uV)
+		vindpm = SGM4154x_VINDPM_V_MIN_uV;
+	else if(vindpm > SGM4154x_VINDPM_V_MAX_uV)
+		vindpm = SGM4154x_VINDPM_V_MAX_uV;
+
+	if(g_vendor_type == VENDOR_ID_SC89602D)
+	{
+		if (vindpm <= 5100000) {
+			step = 100000;
+			offset = 3900000;
+			reg_val = (vindpm - offset) / step;
+		} else if (vindpm >= 8000000 && vindpm <= 8400000) {
+			step = 200000;
+			offset = 8000000; //uv
+			reg_val = (vindpm - offset) / step;
+		}
+		 else {
+			reg_val = 0x0d;
+		}
+	}
+	else{
 
 	if (vindpm < 5900000) {
 		os_val = 0;
@@ -571,7 +606,7 @@ static int sgm4154x_set_input_volt_lim(struct charger_device *chg_dev, unsigned 
 
 	sgm4154x_set_vindpm_offset_os(sgm,os_val);
 	reg_val = (vindpm - offset) / SGM4154x_VINDPM_STEP_uV;
-
+		}
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_6,
 			SGM4154x_VINDPM_V_MASK, reg_val);
 
@@ -590,6 +625,16 @@ static int sgm4154x_get_input_volt_lim(struct charger_device *chg_dev, u32 *uV)
 	if (ret)
 		return ret;
 
+	if(g_vendor_type == VENDOR_ID_SC89602D)
+	{
+		vlim &= 0x0f;
+		if (vlim <= 0x0c)
+			*uV = 3900000 + vlim * SGM4154x_VINDPM_STEP_uV;
+		 else
+			*uV = 8000000 + vlim * 200000;
+	}
+	else{
+
 	temp = sgm4154x_get_vindpm_offset_os(sgm);
 	if (0 == temp)
 		offset = 3900000; //uv
@@ -603,7 +648,7 @@ static int sgm4154x_get_input_volt_lim(struct charger_device *chg_dev, u32 *uV)
 		return temp;
 
 	*uV = offset + (vlim & 0x0F) * SGM4154x_VINDPM_STEP_uV;
-
+		}
 	return 0;
 }
 
@@ -1891,6 +1936,8 @@ static int sgm4154x_hw_init(struct sgm4154x_device *sgm)
 	ret = sgm4154x_set_recharge_volt(sgm, 200); //100~200mv
 	if (ret)
 		goto err_out;
+
+	sgm4154x_set_ovp(sgm,0x03);
 
 	pr_info("ichrg_curr:%d prechrg_curr:%d chrg_vol:%d term_curr:%d input_curr_lim:%d",
 		bat_info.constant_charge_current_max_ua,
