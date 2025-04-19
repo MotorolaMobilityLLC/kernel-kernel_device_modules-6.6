@@ -214,18 +214,8 @@ static int SY6970c_set_watchdog_timer(struct SY6970c_device *sgm, int time)
 	else
 		reg_val = SY6970c_WDT_TIMER_160S;
 
-	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_5,
-			SY6970c_WDT_TIMER_MASK, reg_val);
-
-	return ret;
-}
-
-static int SY6970c_set_vindpm_track(struct SY6970c_device *sgm, enum vindpm_track track)
-{
-	int ret;
-	pr_info("start vindpm track\n");
 	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_7,
-			SY6970c_VINDPM_TRACK, track);
+			SY6970c_WDT_TIMER_MASK, reg_val);
 
 	return ret;
 }
@@ -236,8 +226,8 @@ static int SY6970c_set_tmr2x(struct SY6970c_device *sgm, bool enable)
 	int reg_val = enable ? 1 : 0;
 	pr_info("start set tmr2x\n");
 
-	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_7,
-			SY6970c_SAFETY_TIMER_RM2X, reg_val);
+	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_9,
+			SY6970c_SAFETY_TIMER_RM2X, reg_val<<6);
 
 	return ret;
 }
@@ -388,8 +378,7 @@ static int SY6970c_set_ichrg_curr(struct charger_device *chg_dev, unsigned int u
 	u8 reg_val;
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
 
-	pr_info("%d uA\n", uA);
-
+	pr_info("%s;%d; \n",__func__, uA/1000);
 	if (uA < SY6970c_ICHRG_I_MIN_uA)
 		uA = SY6970c_ICHRG_I_MIN_uA;
 	else if ( uA > sgm->init_data.max_ichg)
@@ -409,6 +398,7 @@ static int SY6970c_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt)
 	u8 reg_val;
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
 
+	pr_info("%s;%d; \n",__func__, chrg_volt/1000);
 	if (chrg_volt < SY6970c_VREG_V_MIN_uV)
 		chrg_volt = SY6970c_VREG_V_MIN_uV;
 	else if (chrg_volt > sgm->init_data.max_vreg)
@@ -434,10 +424,7 @@ static int SY6970c_get_chrg_volt(struct charger_device *chg_dev,unsigned int *vo
 
 	vreg_val = (vreg_val & SY6970c_VREG_V_MASK) >> 2;
 
-	if (23 == vreg_val)
-		*volt = 4208000; //default
-	else if (vreg_val < 25)
-		*volt = vreg_val * SY6970c_VREG_V_STEP_uV + SY6970c_VREG_V_MIN_uV;
+	*volt = vreg_val * SY6970c_VREG_V_STEP_uV + SY6970c_VREG_V_MIN_uV;
 
 	return 0;
 }
@@ -476,10 +463,15 @@ static int SY6970c_set_input_volt_lim(struct charger_device *chg_dev, unsigned i
 	int ret;
 	u8 reg_val;
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
+	pr_info("%s;%d; \n",__func__, vindpm/1000);
 
-	if (vindpm < SY6970c_VINDPM_V_MIN_uV ||
-		vindpm > SY6970c_VINDPM_V_MAX_uV)
- 		return -EINVAL;
+	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_d,
+			0x80, 1<< 7);
+
+	if (vindpm < SY6970c_VINDPM_V_MIN_uV)
+		vindpm = SY6970c_VINDPM_V_MIN_uV;
+	else if (vindpm > SY6970c_VINDPM_V_MAX_uV)
+		vindpm = SY6970c_VINDPM_V_MAX_uV;
 
 	reg_val = (vindpm - BA70X_VINDPM_BASE) / BA70X_VINDPM_LSB;
 
@@ -517,7 +509,7 @@ static int SY6970c_set_input_curr_lim(struct charger_device *chg_dev, unsigned i
 	u8 reg_val;
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
 
-	pr_info("%d uA\n", iindpm);
+	pr_info("%s;%d; \n",__func__, iindpm/1000);
 
 	if (iindpm < SY6970c_IINDPM_I_MIN_uA ||
 		iindpm > SY6970c_IINDPM_I_MAX_uA)
@@ -780,7 +772,7 @@ static int SY6970c_set_wdt_rst(struct SY6970c_device *sgm, bool is_rst)
 	else
 		val = 0;
 
-	return SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_1,
+	return SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_3,
 			SY6970c_WDT_RST_MASK, val);
 }
 
@@ -1011,7 +1003,7 @@ static int SY6970c_set_en_timer(struct SY6970c_device *sgm)
 {
 	int ret;
 
-	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_5,
+	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_7,
 			SY6970c_SAFETY_TIMER_EN, SY6970c_SAFETY_TIMER_EN);
 
 	return ret;
@@ -1021,7 +1013,7 @@ static int SY6970c_set_disable_timer(struct SY6970c_device *sgm)
 {
 	int ret;
 
-	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_5,
+	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_7,
 			SY6970c_SAFETY_TIMER_EN, 0);
 
 	return ret;
@@ -1047,7 +1039,7 @@ static int SY6970c_get_is_safetytimer_enable(struct charger_device *chg_dev, boo
 
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
 
-	ret = SY6970c_read_reg(sgm,SY6970c_CHRG_CTRL_5, &val);
+	ret = SY6970c_read_reg(sgm,SY6970c_CHRG_CTRL_7, &val);
 	if (ret < 0) {
 		pr_info("read SY6970c_CHRG_CTRL_5 fail\n");
 		return ret;
@@ -1476,7 +1468,6 @@ static void charger_detect_work_func(struct work_struct *work)
 
 	if (!sgm->charger_wakelock->active)
 		__pm_stay_awake(sgm->charger_wakelock);
-	ret = SY6970c_set_vindpm_track(sgm, SY6970c_TRACK_300);
 	ret = SY6970c_get_state(sgm, &state);
 	mutex_lock(&sgm->lock);
 	sgm->state = state;
