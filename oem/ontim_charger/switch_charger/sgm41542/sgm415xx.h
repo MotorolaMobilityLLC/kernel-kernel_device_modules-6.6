@@ -9,6 +9,7 @@
 
 #define SGM4154x_MANUFACTURER	"SGMICRO"
 #define __SGM41512S_CHIP_ID__
+#define __SGM41513_CHIP_ID__
 
 #define SGM4154x_NAME		"sgm4154x"
 #define SGM41512SD_PN_ID	(BIT(6)| BIT(5)| BIT(4))
@@ -122,6 +123,7 @@
 
 #define SGM4154x_ICHRG_I_MIN_uA		0
 #if (defined(__SGM41513_CHIP_ID__) || defined(__SGM41513D_CHIP_ID__))
+#define SGM4154x_ICHRG_I_STEP_uA	60000
 #define SGM4154x_ICHRG_I_MAX_uA		3000000
 #define SGM4154x_ICHRG_I_DEF_uA		1980000
 #else
