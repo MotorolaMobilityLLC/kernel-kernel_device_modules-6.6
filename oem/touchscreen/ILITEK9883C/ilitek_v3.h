@@ -1672,6 +1672,7 @@ extern int ili_spi_ice_mode_read(u32 addr, u32 *data, int len, u8 msmode);
 extern int ili_ice_slave_write_register(u32 addr, u32 data, int len);
 extern void get_mp_info_log(char *input, int len, int err_code);
 extern int txd_ili_gesture_mode;
+extern bool txd_ili_probe_flag;
 extern void touch_info_node_init(void);
 
 static inline void ipio_kfree(void **mem)
