@@ -341,11 +341,12 @@ void aw87xxx_dev_hw_pwr_ctrl(struct aw_device *aw_dev, bool enable)
 		return;
 	}
 
-	if (devm_gpio_request(aw_dev->dev, aw_dev->rst_gpio, "aw87xxx_reset") < 0) {
+	if (gpio_request(aw_dev->rst_gpio, "aw87xxx_reset") < 0) {
 		AW_DEV_LOGE(aw_dev->dev, "reset request failed");
 		return;
 	}
 
+	gpio_direction_output(aw_dev->rst_gpio, AW_GPIO_LOW_LEVEL);
 	if (enable) {
 		if (!aw_dev->power_on_disabled) {
 			gpio_set_value_cansleep(aw_dev->rst_gpio, AW_GPIO_LOW_LEVEL);

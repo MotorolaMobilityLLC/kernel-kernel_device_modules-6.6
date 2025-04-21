@@ -1791,14 +1791,13 @@ static int aw87xxx_dtsi_parse(struct aw87xxx *aw87xxx,
 		aw87xxx->aw_dev.hwen_status = AW_DEV_HWEN_OFF;
 		AW_DEV_LOGI(aw87xxx->dev, "reset gpio[%d] parse succeed", ret);
 		if (gpio_is_valid(aw87xxx->aw_dev.rst_gpio)) {
-			ret = devm_gpio_request_one(aw87xxx->dev,
-					aw87xxx->aw_dev.rst_gpio,
-					GPIOF_OUT_INIT_LOW, "aw87xxx_reset");
+			ret = gpio_request(aw87xxx->aw_dev.rst_gpio, "aw87xxx_reset");
 			if (ret < 0) {
 				AW_DEV_LOGE(aw87xxx->dev, "reset request failed");
 				return ret;
 			}
 
+			gpio_direction_output(aw87xxx->aw_dev.rst_gpio, AW_GPIO_LOW_LEVEL);
 			gpio_free(aw87xxx->aw_dev.rst_gpio);
 		}
 	}
@@ -1908,7 +1907,6 @@ static int aw87xxx_i2c_probe(struct i2c_client *client, const struct i2c_device_
 		return -ENODEV;
 	}
 	mutex_unlock(&g_is_aw87xxx_pa_lock);
-
 
 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
 		AW_DEV_LOGE(&client->dev, "check_functionality failed");
