@@ -44,6 +44,8 @@
 #if defined(ONTIM_LCM_OEM_CONFIG)
 int txd_ili_gesture_mode = 0;
 EXPORT_SYMBOL(txd_ili_gesture_mode);
+bool txd_ili_probe_flag = false;
+EXPORT_SYMBOL(txd_ili_probe_flag);
 #endif
 void (*lcd_ili_resume_by_ddi)(void);
 EXPORT_SYMBOL(lcd_ili_resume_by_ddi);
@@ -1124,6 +1126,7 @@ static int txd_probe(struct mipi_dsi_device *dsi)
 	ptx = ctx;
 	hbm = 0;
 	is_extra = 0;
+	txd_ili_probe_flag = true;
 
 	pr_info("ili79505 %s --- end\n", __func__);
 

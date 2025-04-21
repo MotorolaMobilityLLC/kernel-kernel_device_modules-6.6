@@ -1098,6 +1098,10 @@ static int __init cts_driver_init(void)
 {
     cts_info("Chipone touch driver init, version: "CFG_CTS_DRIVER_VERSION);
 
+	if (!tianma_cts_probe_flag) {
+		cts_info("Not right lcm,no need init cts driver");
+		return -ENODEV;
+	}
 #ifdef CONFIG_CTS_I2C_HOST
     cts_info(" - Register i2c driver");
     return i2c_add_driver(&cts_i2c_driver);

@@ -44,6 +44,8 @@
 #if defined(ONTIM_LCM_OEM_CONFIG)
 int boe_cts_gesture_mode = 0;
 EXPORT_SYMBOL(boe_cts_gesture_mode);
+bool tianma_cts_probe_flag = false;
+EXPORT_SYMBOL(tianma_cts_probe_flag);
 #endif
 
 #define OCP2131_REG_WRITE(add, data)	ocp2131_i2c_write_byte(add, data)
@@ -1108,6 +1110,7 @@ static int tianma_probe(struct mipi_dsi_device *dsi)
 	ptx = ctx;
 	hbm = 0;
 	is_extra = 0;
+	tianma_cts_probe_flag = true;
 
 	pr_info("icnl9916x %s --- end\n", __func__);
 
