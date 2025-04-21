@@ -70,6 +70,9 @@ static LIST_HEAD(g_aw87xxx_list);
 static DEFINE_MUTEX(g_aw87xxx_mutex_lock);
 unsigned int g_aw87xxx_dev_cnt;
 
+static DEFINE_MUTEX(g_is_aw87xxx_pa_lock);
+static unsigned int g_is_aw87xxx_pa = 1;
+
 static const char *const aw87xxx_monitor_switch[] = {"Disable", "Enable"};
 static const char *const aw87xxx_spin_switch[] = {"spin_0", "spin_90",
 					 "spin_180", "spin_270"};
@@ -1899,6 +1902,14 @@ static int aw87xxx_i2c_probe(struct i2c_client *client, const struct i2c_device_
 	int ret = -1;
 	unsigned char chip_id = 0;
 
+	mutex_lock(&g_is_aw87xxx_pa_lock);
+	if (g_is_aw87xxx_pa == 0) {
+		AW_DEV_LOGE(&client->dev, "no aw87xxx dev is used!");
+		return -ENODEV;
+	}
+	mutex_unlock(&g_is_aw87xxx_pa_lock);
+
+
 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
 		AW_DEV_LOGE(&client->dev, "check_functionality failed");
 		ret = -ENODEV;
@@ -1925,6 +1936,10 @@ static int aw87xxx_i2c_probe(struct i2c_client *client, const struct i2c_device_
 		#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 		FULL_PRODUCT_DEVICE_INFO(ID_AUDIOPA, "fs1800");
 		#endif
+		mutex_lock(&g_is_aw87xxx_pa_lock);
+		g_is_aw87xxx_pa = 0;
+		mutex_unlock(&g_is_aw87xxx_pa_lock);
+
 		AW_DEV_LOGE(&client->dev, "%s read chip id error\r\n", __func__);
 		ret = -ENODEV;
 		goto exit_read_chipid;
@@ -1935,6 +1950,10 @@ static int aw87xxx_i2c_probe(struct i2c_client *client, const struct i2c_device_
 		#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 		FULL_PRODUCT_DEVICE_INFO(ID_AUDIOPA, "fs1800");
 		#endif
+		mutex_lock(&g_is_aw87xxx_pa_lock);
+		g_is_aw87xxx_pa = 0;
+		mutex_unlock(&g_is_aw87xxx_pa_lock);
+
 		AW_DEV_LOGE(&client->dev, "%s chip id error\r\n", __func__);
 		ret = -ENODEV;
 		goto exit_read_chipid;
@@ -1974,6 +1993,10 @@ static int aw87xxx_i2c_probe(struct i2c_client *client, const struct i2c_device_
 	aw87xxx_check_rst(aw87xxx);
 	list_add(&aw87xxx->list, &g_aw87xxx_list);
 	mutex_unlock(&g_aw87xxx_mutex_lock);
+
+	mutex_lock(&g_is_aw87xxx_pa_lock);
+	g_is_aw87xxx_pa = 1;
+	mutex_unlock(&g_is_aw87xxx_pa_lock);
 
 	AW_DEV_LOGI(aw87xxx->dev, "succeed, dev_index=[%d], g_aw87xxx_dev_cnt= [%d]",
 			aw87xxx->dev_index, g_aw87xxx_dev_cnt);
