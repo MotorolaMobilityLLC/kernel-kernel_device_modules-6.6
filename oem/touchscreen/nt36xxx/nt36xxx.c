@@ -1012,7 +1012,7 @@ static ssize_t tp_gesture_mode_read(struct file *filp, char __user *buff, size_t
 
 extern int nvt_gesture_mode;
 extern bool csot_nvt_probe_flag;
-extern int djn_gesture_mode;
+//extern int djn_gesture_mode;
 static ssize_t tp_gesture_mode_write(struct file *filp, const char *buff, size_t size, loff_t *pos)
 {
 	char cmd[256] = { 0 };
@@ -1045,7 +1045,7 @@ static ssize_t tp_gesture_mode_write(struct file *filp, const char *buff, size_t
 		goto out;
 	}
 	nvt_gesture_mode = (NVT_GESTURE_JUDGE(cmd)) ? 1:0;
-	djn_gesture_mode = (NVT_GESTURE_JUDGE(cmd)) ? 1:0;
+	//djn_gesture_mode = (NVT_GESTURE_JUDGE(cmd)) ? 1:0;
 
 	NVT_LOG("ts_data->gesture_tpye = %d\n", ts->gesture_tpye);
 out:
