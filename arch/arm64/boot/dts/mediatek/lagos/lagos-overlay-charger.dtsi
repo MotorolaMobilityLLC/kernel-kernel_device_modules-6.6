@@ -28,7 +28,7 @@
 	max_charger_voltage = <11000000>;
 	min_charger_voltage = <4700000>;
 	hvdcp_input_current_limit = <3000000>;
-	hvdcp_charging_current_limit = <3600000>;
+	hvdcp_charging_current_limit = <4000000>;
 	pdc_input_current_limit = <3000000>;
 	pdc_charging_current_limit = <3600000>;
 	/* battery temperature protection */
@@ -129,7 +129,7 @@
 
 	/* single charger */
 	sc_input_current = <3000000>;
-	sc_charger_current = <3600000>;
+	sc_charger_current = <4000000>;
 };
 
 &turbo_charger {
