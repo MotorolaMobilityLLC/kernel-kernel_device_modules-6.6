@@ -19,6 +19,10 @@
 
 void StateMachineTypeC(Port_t *port)
 {
+	static AW_BOOL  wake_lock = AW_FALSE;
+	struct aw35615_chip *chip =
+		container_of(port, struct aw35615_chip, port);
+
 	do {
 		if (!port->SMEnabled)
 			return;
@@ -32,6 +36,12 @@ void StateMachineTypeC(Port_t *port)
 		}
 
 		if (port->USBPDActive) {
+			if(wake_lock == AW_FALSE)
+			{
+				wake_lock = AW_TRUE;
+				__pm_stay_awake(chip->aw35615_wakelock);
+	//			AW_LOG("StateMachineTypeC awake\n");
+			}
 			port->PEIdle = AW_FALSE;
 
 			/* Protocol operations */
@@ -48,7 +58,7 @@ void StateMachineTypeC(Port_t *port)
 #endif /* AW_HAVE_EXT_MSG */
 		}
 
-#if 0
+#if 1
 		if (port->ConnState != port->old_ConnState) {
 			AW_LOG("port->ConnState = %d\n", port->ConnState);
 			port->old_ConnState = port->ConnState;
@@ -145,6 +155,12 @@ void StateMachineTypeC(Port_t *port)
 
 	} while (port->TCIdle == AW_FALSE || port->PEIdle == AW_FALSE);
 
+			if(wake_lock == AW_TRUE)
+			{
+				__pm_relax(chip->aw35615_wakelock);
+		//		AW_LOG("StateMachineTypeC relax\n");
+				wake_lock = AW_FALSE;
+			}
 	/* AW_LOG("exit\n"); */
 }
 
