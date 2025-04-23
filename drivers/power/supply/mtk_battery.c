@@ -191,6 +191,8 @@ void fgauge_set_profile_id(struct mtk_battery *gm)
 	bat_info_index = find_battery_sn(bat_info);
 	if (bat_info_index < 0) {
 		gm->battery_id = find_battery_id(bat_info);
+		if(gm->battery_id <0)
+			gm->battery_id = 0;
 	}
 	else{
 	switch(bat_info_index) {
