@@ -187,11 +187,12 @@ void fgauge_set_profile_id(struct mtk_battery *gm)
 	int bat_info_index;
 
 	bat_info = oem_battery_sn();
+	bm_err(gm, "battery profile name: %s\n", bat_info);
 	bat_info_index = find_battery_sn(bat_info);
 	if (bat_info_index < 0) {
-		bat_info_index = find_battery_id(bat_info);
+		gm->battery_id = find_battery_id(bat_info);
 	}
-	bm_err(gm, "battery profile name: %s\n", bat_info);
+	else{
 	switch(bat_info_index) {
 		case 0:
 		case 6:
@@ -221,6 +222,7 @@ void fgauge_set_profile_id(struct mtk_battery *gm)
 			gm->battery_id = 0;
 			break;
 	}
+		}
 	bm_err(gm, "battery profile id: %d, index: %d\n", gm->battery_id, bat_info_index);
 }
 int fgauge_get_profile_id(struct mtk_battery *gm)
