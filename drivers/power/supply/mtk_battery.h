@@ -1672,8 +1672,8 @@ static const char * const BatteryId[BATTERY_ID_NUMBER] = {
 	"VEKRL52ZJD",
 	"COSRL52COS",
 	"LWNRL52SWD",
-	"LWN4968A4",
-	"ATL4968A4",
+	"LWNSL70SWD",
+	"ATLSL70NVT",
 };
 #endif
 /* TN End modified by jirui.li/860702 20240726 CR/EKLAMU-834 */
