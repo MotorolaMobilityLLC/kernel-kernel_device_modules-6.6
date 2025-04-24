@@ -22,6 +22,7 @@
 #include <linux/regmap.h>
 #include <linux/regulator/driver.h>
 #include <linux/workqueue.h>
+#include <linux/pm_wakeup.h>
 
 #include "charger_class.h"
 #include "mtk_charger.h"
@@ -256,6 +257,7 @@ struct mt6375_chg_data {
 	int vbat0_flag;
 	atomic_t no_6pin_used;
 	int mmi_chg_status;
+	struct wakeup_source *bc12_wakelock;
 	struct power_supply *batt_psy;
 	struct power_supply *wlc_psy;
 	char                *batt_uenvp[2];
@@ -1159,7 +1161,8 @@ static int mt6375_chg_enable_bc12(struct mt6375_chg_data *ddata, bool en)
 {
 	int i, ret, attach;
 	static const int max_wait_cnt = 250;
-
+	if (!ddata->bc12_wakelock->active)
+		__pm_stay_awake(ddata->bc12_wakelock);
 	mt_dbg(ddata->dev, "en=%d\n", en);
 	if (en) {
 		/* CDP port specific process */
@@ -1183,6 +1186,7 @@ static int mt6375_chg_enable_bc12(struct mt6375_chg_data *ddata, bool en)
 		else
 			dev_info(ddata->dev, "%s: CDP free\n", __func__);
 	}
+	__pm_relax(ddata->bc12_wakelock);
 	ret = mt6375_chg_set_usbsw(ddata, en ? USBSW_CHG : USBSW_USB);
 	if (ret)
 		return ret;
@@ -3212,6 +3216,7 @@ static int mt6375_chg_probe(struct platform_device *pdev)
 	struct mt6375_chg_data *ddata;
 	struct device *dev = &pdev->dev;
 	const struct mt6375_chg_field *fds = mt6375_chg_fields;
+	char *name = NULL;
 
 	dev_info(dev, "%s: entry. 6375 charger probe now.\n", __func__);
 	ddata = devm_kzalloc(dev, sizeof(*ddata), GFP_KERNEL);
@@ -3257,6 +3262,11 @@ static int mt6375_chg_probe(struct platform_device *pdev)
 		ret = -ENOMEM;
 		goto out;
 	}
+
+	name = devm_kasprintf(dev, GFP_KERNEL, "%s",
+		"bc12 suspend wakelock");
+	ddata->bc12_wakelock =
+		wakeup_source_register(NULL, name);
 
 	INIT_WORK(&ddata->bc12_work, mt6375_chg_bc12_work_func);
 	INIT_DELAYED_WORK(&ddata->pwr_rdy_dwork, mt6375_chg_pwr_rdy_dwork_func);
@@ -3339,6 +3349,7 @@ static int mt6375_chg_remove(struct platform_device *pdev)
 		charger_device_unregister(ddata->chgdev);
 		device_remove_file(ddata->dev, &dev_attr_shipping_mode);
 		cancel_delayed_work_sync(&ddata->pwr_rdy_dwork);
+		wakeup_source_unregister(ddata->bc12_wakelock);
 		destroy_workqueue(ddata->wq);
 		mutex_destroy(&ddata->pwr_rdy_dwork_lock);
 		mutex_destroy(&ddata->hm_lock);
