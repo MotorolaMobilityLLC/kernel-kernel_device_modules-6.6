@@ -334,6 +334,7 @@
 		reg = <0>;
 
 		reset-gpios = <&pio 45 0>;
+		tp-rst-gpios = <&pio 23 0>;
 		bias-gpios = <&pio 169 0>,
 		<&pio 165 0>;
 		pinctrl-names = "default";
@@ -349,6 +350,7 @@
 		reg = <1>;
 
 		reset-gpios = <&pio 45 0>;
+		tp-rst-gpios = <&pio 23 0>;
 		bias-gpios = <&pio 169 0>,
 		<&pio 165 0>;
 		pinctrl-names = "default";
@@ -364,6 +366,7 @@
 		reg = <2>;
 
 		reset-gpios = <&pio 45 0>;
+		tp-rst-gpios = <&pio 23 0>;
 		bias-gpios = <&pio 169 0>,
 		<&pio 165 0>;
 		pinctrl-names = "default";

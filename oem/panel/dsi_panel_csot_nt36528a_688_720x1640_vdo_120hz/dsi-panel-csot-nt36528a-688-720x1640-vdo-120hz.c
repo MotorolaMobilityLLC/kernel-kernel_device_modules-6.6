@@ -20,6 +20,7 @@
 #include <linux/module.h>
 #include <linux/of_platform.h>
 #include <linux/of_graph.h>
+#include <linux/of_gpio.h>
 #include <linux/platform_device.h>
 #include <linux/proc_fs.h>
 #include "../backlight_i2c_map.h"
@@ -70,6 +71,7 @@ struct csot {
 	bool prepared;
 	bool enabled;
 
+	int tp_rst_gpio;
 	int error;
 };
 
@@ -1034,7 +1036,10 @@ static int csot_probe(struct mipi_dsi_device *dsi)
 		return PTR_ERR(ctx->reset_gpio);
 	}
 	devm_gpiod_put(dev, ctx->reset_gpio);
-
+	ctx->tp_rst_gpio = of_get_named_gpio(dev->of_node, "tp-rst-gpios", 0);
+	dev_info(ctx->dev, "%s: get tp reset gpio %d\n",__func__, ctx->tp_rst_gpio);
+	if (ctx->tp_rst_gpio < 0)
+		dev_info(ctx->dev, "%s: cannot get tp reset gpio\n",__func__);
 #if 0
 	ctx->vddio_gpio = devm_gpiod_get(dev, "vddio", GPIOD_OUT_HIGH);
 	if (IS_ERR(ctx->vddio_gpio)) {
@@ -1138,61 +1143,64 @@ static void csot_shutdown(struct mipi_dsi_device *dsi)
 	ctx->error = 0;
 	ctx->prepared = false;
 #ifdef ONTIM_LCM_OEM_CONFIG
-	if(nvt_gesture_mode) {
-		pr_info("%s + ! nt36528a gesture on !\n", __func__);
+	pr_info("%s + ! start + !\n", __func__);
 
 #if defined(CONFIG_RT5081_PMU_DSV) || defined(CONFIG_MT6370_PMU_DSV)
-		csot_panel_bias_disable();
+	csot_panel_bias_disable();
 #else
-#if 0
-		ctx->reset_gpio =
-			devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_HIGH);
-		if (IS_ERR(ctx->reset_gpio)) {
-			dev_info(ctx->dev, "%s: cannot get reset_gpio %ld\n",
-				__func__, PTR_ERR(ctx->reset_gpio));
-		}
-		gpiod_set_value(ctx->reset_gpio, 0);
-		devm_gpiod_put(ctx->dev, ctx->reset_gpio);
-
-		udelay(10000);
-#endif
-
-		ctx->bias_neg = devm_gpiod_get_index(ctx->dev,
-			"bias", 1, GPIOD_OUT_HIGH);
-		if (IS_ERR(ctx->bias_neg)) {
-			dev_info(ctx->dev, "%s: cannot get bias_neg %ld\n",
-				__func__, PTR_ERR(ctx->bias_neg));
-		}
-		gpiod_set_value(ctx->bias_neg, 0);
-		devm_gpiod_put(ctx->dev, ctx->bias_neg);
-
-		udelay(1000);
-
-		ctx->bias_pos = devm_gpiod_get_index(ctx->dev,
-			"bias", 0, GPIOD_OUT_HIGH);
-		if (IS_ERR(ctx->bias_pos)) {
-			dev_info(ctx->dev, "%s: cannot get bias_pos %ld\n",
-				__func__, PTR_ERR(ctx->bias_pos));
-		}
-		gpiod_set_value(ctx->bias_pos, 0);
-		devm_gpiod_put(ctx->dev, ctx->bias_pos);
-#endif
-
-#if 0
-		udelay(5000);
-
-		ctx->vddio_gpio =
-			devm_gpiod_get(ctx->dev, "vddio", GPIOD_OUT_HIGH);
-		if (IS_ERR(ctx->vddio_gpio)) {
-			dev_info(ctx->dev, "%s: cannot get vddio_gpio %ld\n",
-				__func__, PTR_ERR(ctx->vddio_gpio));
-		}
-		gpiod_set_value(ctx->vddio_gpio, 0);
-		devm_gpiod_put(ctx->dev, ctx->vddio_gpio);
-#endif
-		//csot_disable(&ctx->panel);
-		pr_info("%s - ! nt36528a gesture on !\n", __func__);
+#if 1
+	if (gpio_is_valid(ctx->tp_rst_gpio)) {
+		pr_info("%s tp rst gpio pull down\n", __func__);
+		gpio_set_value(ctx->tp_rst_gpio, 0);
+		udelay(3000);
 	}
+	ctx->reset_gpio =
+		devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_HIGH);
+	if (IS_ERR(ctx->reset_gpio)) {
+		dev_info(ctx->dev, "%s: cannot get reset_gpio %ld\n",
+			__func__, PTR_ERR(ctx->reset_gpio));
+	}
+	gpiod_set_value(ctx->reset_gpio, 0);
+	devm_gpiod_put(ctx->dev, ctx->reset_gpio);
+
+	udelay(5000);
+#endif
+
+	ctx->bias_neg = devm_gpiod_get_index(ctx->dev,
+		"bias", 1, GPIOD_OUT_HIGH);
+	if (IS_ERR(ctx->bias_neg)) {
+		dev_info(ctx->dev, "%s: cannot get bias_neg %ld\n",
+			__func__, PTR_ERR(ctx->bias_neg));
+	}
+	gpiod_set_value(ctx->bias_neg, 0);
+	devm_gpiod_put(ctx->dev, ctx->bias_neg);
+
+	udelay(1000);
+
+	ctx->bias_pos = devm_gpiod_get_index(ctx->dev,
+		"bias", 0, GPIOD_OUT_HIGH);
+	if (IS_ERR(ctx->bias_pos)) {
+		dev_info(ctx->dev, "%s: cannot get bias_pos %ld\n",
+			__func__, PTR_ERR(ctx->bias_pos));
+	}
+	gpiod_set_value(ctx->bias_pos, 0);
+	devm_gpiod_put(ctx->dev, ctx->bias_pos);
+#endif
+
+#if 0
+	udelay(5000);
+
+	ctx->vddio_gpio =
+		devm_gpiod_get(ctx->dev, "vddio", GPIOD_OUT_HIGH);
+	if (IS_ERR(ctx->vddio_gpio)) {
+		dev_info(ctx->dev, "%s: cannot get vddio_gpio %ld\n",
+			__func__, PTR_ERR(ctx->vddio_gpio));
+	}
+	gpiod_set_value(ctx->vddio_gpio, 0);
+	devm_gpiod_put(ctx->dev, ctx->vddio_gpio);
+#endif
+	//csot_disable(&ctx->panel);
+	pr_info("%s - ! end - !\n", __func__);
 #endif
 }
 #endif
