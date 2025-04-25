@@ -436,9 +436,9 @@ static void txd_panel_init(struct txd *ctx)
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x00);
 	txd_dcs_write_seq_static(ctx,0x35,0x00);
 	txd_dcs_write_seq_static(ctx,0x11,0x00);
-	msleep(120);
+	msleep(64);
 	txd_dcs_write_seq_static(ctx,0x29,0x00);
-	msleep(20);
+	msleep(10);
 }
 
 static int txd_disable(struct drm_panel *panel)
