@@ -31,6 +31,17 @@
 static struct early_suspend suspend_handler;
 #endif
 
+static struct workqueue_struct *resume_wq;
+static struct work_struct resume_work;
+
+static void ilitek_resume_work_handler(struct work_struct *work)
+{
+    ILI_INFO("TP resume work handler start\n");
+    if (ili_sleep_handler(TP_RESUME) < 0)
+        ILI_ERR("TP resume failed\n");
+    ILI_INFO("TP resume work handler end\n");
+}
+
 void ili_tp_reset(void)
 {
 	ILI_INFO("edge delay = %d\n", ilits->rst_edge_delay);
@@ -485,8 +496,7 @@ static int ts_mtk_drm_notifier_callback(struct notifier_block *nb,
 
 	case MTK_DISP_EVENT_BLANK://0x01
 		if (*blank == MTK_DISP_BLANK_UNBLANK) {
-			if (ili_sleep_handler(TP_RESUME) < 0)
-				ILI_ERR("TP suspend failed\n");
+			queue_work(resume_wq, &resume_work);
 		}
 		break;
 
@@ -825,6 +835,15 @@ static int ilitek_plat_probe(void)
 		return -ENODEV;
 	}
 
+	resume_wq = create_singlethread_workqueue("ili_resume_wq");
+	if (resume_wq == NULL) {
+		ILI_ERR("Failed to create resume workqueue\n");
+		ili_irq_unregister();
+		ili_dev_remove(DISABLE);
+		return -ENOMEM;
+	}
+	INIT_WORK(&resume_work, ilitek_resume_work_handler);
+
 #if SPRD_SYSFS_SUSPEND_RESUME
 	ili_sysfs_add_device(ilits->dev);
 	if (sysfs_create_link(NULL, &ilits->dev->kobj, "touchscreen") < 0)
@@ -893,6 +912,13 @@ static int ilitek_plat_remove(void)
 		panel_event_notifier_unregister(ilits->notifier_cookie);
 #endif
 #endif
+
+	if (resume_wq) {
+		flush_workqueue(resume_wq);
+		destroy_workqueue(resume_wq);
+		resume_wq = NULL;
+	}
+
 	ili_dev_remove(ENABLE);
 	return 0;
 }

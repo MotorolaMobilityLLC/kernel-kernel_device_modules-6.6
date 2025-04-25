@@ -257,7 +257,7 @@ static void tianma_panel_init(struct tianma *ctx)
 	tianma_dcs_write_seq_static(ctx,0x55,0x01);
 	msleep(2);
 	tianma_dcs_write_seq_static(ctx,0x11);
-	msleep(120);
+	msleep(70);
 	tianma_dcs_write_seq_static(ctx,0x29);
 	msleep(10);
 	tianma_dcs_write_seq_static(ctx,0x6D,0x02,0x00);
