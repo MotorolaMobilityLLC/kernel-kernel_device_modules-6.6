@@ -1051,9 +1051,22 @@ static int SY6970c_get_is_safetytimer_enable(struct charger_device *chg_dev, boo
 }
 
 #if defined(__SY6970c_CHIP_ID__)
+static int SY6970c_reset_pe_ta(struct charger_device *chg_dev)
+{
+	pr_info("%s enter!\n", __func__);
+	SY6970c_set_input_curr_lim(chg_dev,800000); //512mA
+
+	SY6970c_set_ichrg_curr(chg_dev,0);
+	msleep(250);//250ms
+	SY6970c_set_ichrg_curr(chg_dev,2000000);
+
+	return 0;
+}
 static int SY6970c_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
+	int done_c=6;
+	u8 value;
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
 
 	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_4,
@@ -1069,6 +1082,22 @@ static int SY6970c_en_pe_current_partern(struct charger_device *chg_dev, bool is
 	else
 		ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_9,
 				SY6970c_PUMPX_DN, SY6970c_PUMPX_DN);
+	do{
+			msleep(500);
+			done_c--;
+			SY6970c_read_reg(sgm,SY6970c_CHRG_CTRL_d,&value);
+			if(is_up){
+				if((value & SY6970c_PUMPX_UP) == 0)
+					break;
+			}
+			else{
+				if((value & SY6970c_PUMPX_DN) == 0)
+					break;
+			}
+	}while(done_c>0);
+
+	pr_info("%s;%d;%x;\n",__func__,done_c,value);
+
 	return ret;
 }
 #endif
@@ -2194,7 +2223,7 @@ static struct charger_ops SY6970c_chg_ops = {
 #endif
 	//.set_pe20_efficiency_table = mt6375_set_pe20_efficiency_table,
 	//.send_ta20_current_pattern = mt6375_set_pe20_current_pattern,
-	//.reset_ta = mt6375_reset_pe_ta,
+	.reset_ta = SY6970c_reset_pe_ta,
 	//.enable_cable_drop_comp = mt6,
 	/* OTG */
 	.enable_otg = SY6970c_enable_otg,

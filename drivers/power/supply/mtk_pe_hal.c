@@ -107,7 +107,7 @@ static int get_pmic_vbus(int *vchr)
 	int ret;
 
 	if (chg_psy == NULL)
-		chg_psy = power_supply_get_by_name("mtk_charger_type");
+		chg_psy = power_supply_get_by_name("mtk-master-charger");
 	if (chg_psy == NULL || IS_ERR(chg_psy)) {
 		pe_err("%s Couldn't get chg_psy\n", __func__);
 		ret = -1;
@@ -190,7 +190,7 @@ int pe_hal_get_charging_current(struct chg_alg_device *alg,
 		charger_dev_get_charging_current(hal->chg1_dev, ua);
 	else if (chgidx == CHG2 && hal->chg2_dev != NULL)
 		charger_dev_get_charging_current(hal->chg2_dev, ua);
-	pe_dbg("%s idx:%d %lu\n", __func__, chgidx, (unsigned long)ua);
+	pe_dbg("%s idx:%d %lu\n", __func__, chgidx, (unsigned long)*ua);
 
 	return 0;
 }

@@ -4985,7 +4985,6 @@ transparent_hugepage=never";
 	pe: pe {
 		compatible = "mediatek,charger,pe";
 		gauge = <&mtk_gauge>;
-		ta_12v_support;
 		ta_9v_support;
 
 		pe_ichg_level_threshold = <1000000>; /* uA */
