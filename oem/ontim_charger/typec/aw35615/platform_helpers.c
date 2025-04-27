@@ -1556,7 +1556,7 @@ static void work_function(struct work_struct *work)
 	if (!chip->wakelock_flag) {
 		chip->wakelock_flag = AW_TRUE;
 #ifdef AW_KERNEL_VER_OVER_4_19_1
-//		__pm_stay_awake(chip->aw35615_wakelock);
+		__pm_stay_awake(chip->aw35615_wakelock);
 #else
 		wake_lock(&chip->aw35615_wakelock);
 #endif
@@ -1596,7 +1596,7 @@ static void work_function(struct work_struct *work)
 			(chip->port.ConnState == Unattached))) {
 		chip->wakelock_flag = AW_FALSE;
 #ifdef AW_KERNEL_VER_OVER_4_19_1
-	//	__pm_relax(chip->aw35615_wakelock);
+		__pm_relax(chip->aw35615_wakelock);
 #else
 		wake_unlock(&chip->aw35615_wakelock);
 #endif
