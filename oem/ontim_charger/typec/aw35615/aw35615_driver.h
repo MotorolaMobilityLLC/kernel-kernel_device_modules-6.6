@@ -270,7 +270,11 @@ typedef union {
 		AW_U8 M_GCRCSENT:1;
 		AW_U8 M_CC_OV:1;
 		AW_U8 M_VCONN_OK:1;
-		AW_U8:5;
+		AW_U8 M_BAD_CRC:1;
+		AW_U8 M_CC1_LPD:1;
+		AW_U8 M_CC2_LPD:1;
+		AW_U8 M_CC1_OV:1;
+		AW_U8 M_CC2_OV:1;
 	};
 } regMaskAdv_t;
 

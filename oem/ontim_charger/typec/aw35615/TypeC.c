@@ -1042,6 +1042,10 @@ void SetStateUnattached(Port_t *port)
 	port->Registers.MaskAdv.M_TOGDONE = 0;
 	DeviceWrite(port, regMaska, 1, &port->Registers.MaskAdv.byte[0]);
 
+	port->Registers.MaskAdv.M_CC1_LPD = 1;
+	port->Registers.MaskAdv.M_CC2_LPD = 1;
+	DeviceWrite(port, regMaskb, 1, &port->Registers.MaskAdv.byte[1]);
+
 	/* Host current must be set to default for Toggle Functionality */
 	if (port->Registers.Control.HOST_CUR != 0x1) {
 		port->Registers.Control.HOST_CUR = 0x1;
