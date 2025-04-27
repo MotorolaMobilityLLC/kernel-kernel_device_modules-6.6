@@ -567,6 +567,7 @@ static int sgm4154x_set_input_volt_lim(struct charger_device *chg_dev, unsigned 
 	u8 reg_val;
 	u8 os_val;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
+	pr_info("%s;%d;\n",__func__,vindpm/1000);
 
 	if (vindpm < SGM4154x_VINDPM_V_MIN_uV)
 		vindpm = SGM4154x_VINDPM_V_MIN_uV;
@@ -649,6 +650,8 @@ static int sgm4154x_get_input_volt_lim(struct charger_device *chg_dev, u32 *uV)
 
 	*uV = offset + (vlim & 0x0F) * SGM4154x_VINDPM_STEP_uV;
 		}
+
+	pr_info("%s;%d;\n",__func__,*uV/1000);
 	return 0;
 }
 
@@ -980,7 +983,7 @@ static int sgm4154x_dump_register(struct charger_device *chg_dev)
 				pr_info("i2c transfor error\n");
 				return ret;
 			}
-			snprintf(temp_buff, SINGLE_DUMP_LEN, "reg[0x%02x]=0x%02x ", i, sgm4154x_reg[i]);
+			snprintf(temp_buff, SINGLE_DUMP_LEN, "reg[%01x]=%02x ", i, sgm4154x_reg[i]);
 			strcat(reg_buff, temp_buff);
 		}
 		pr_info("%s", reg_buff);
@@ -1222,9 +1225,23 @@ static int sgm4154x_get_is_safetytimer_enable(struct charger_device *chg_dev, bo
 }
 
 #if defined(__SGM41512S_CHIP_ID__)
+static int sgm4154x_reset_ta(struct charger_device *chg_dev)
+{
+	pr_info("%s enter!\n", __func__);
+	sgm4154x_set_input_curr_lim(chg_dev,800000); //512mA
+
+	sgm4154x_set_ichrg_curr(chg_dev,0);
+	msleep(250);//250ms
+	sgm4154x_set_ichrg_curr(chg_dev,2000000);
+
+	return 0;
+}
+
 static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
+	int done_c=6;
+	u8 value;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
@@ -1240,6 +1257,22 @@ static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool i
 	else
 		ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
 				SGM4154x_PUMPX_DN, SGM4154x_PUMPX_DN);
+	do{
+			msleep(500);
+			done_c--;
+			sgm4154x_read_reg(sgm,SGM4154x_CHRG_CTRL_d,&value);
+			if(is_up){
+				if((value & SGM4154x_PUMPX_UP) == 0)
+					break;
+			}
+			else{
+				if((value & SGM4154x_PUMPX_DN) == 0)
+					break;
+			}
+	}while(done_c>0);
+
+	pr_info("%s;%d;%x;\n",__func__,done_c,value);
+
 	return ret;
 }
 #endif
@@ -2368,7 +2401,7 @@ static struct charger_ops sgm4154x_chg_ops = {
 #endif
 	//.set_pe20_efficiency_table = mt6375_set_pe20_efficiency_table,
 	//.send_ta20_current_pattern = mt6375_set_pe20_current_pattern,
-	//.reset_ta = mt6375_reset_pe_ta,
+	.reset_ta = sgm4154x_reset_ta,
 	//.enable_cable_drop_comp = mt6,
 	/* OTG */
 	.enable_otg = sgm4154x_enable_otg,

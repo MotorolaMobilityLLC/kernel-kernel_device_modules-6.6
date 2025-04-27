@@ -93,7 +93,7 @@ enum vendor_type g_vendor_type = VENDOR_ID_UNKNOW;
 
 /* SGM41542s REG06 BOOST_LIM[5:4], uV */
 static const unsigned int BOOST_VOLT_LIMIT[] = {
-	4850000, 5000000, 5150000, 5300000
+	4850000, 5000000, 5150000, 5300000,5800000,6400000,6900000,7500000
 };
 
 static const unsigned int BOOST_CURRENT_LIMIT[] = {
@@ -872,7 +872,7 @@ static int SGM41542s_dump_register(struct charger_device *chg_dev)
 				pr_info("i2c transfor error\n");
 				return ret;
 			}
-			snprintf(temp_buff, SINGLE_DUMP_LEN, "reg[0x%02x]=0x%02x ", i, SGM41542s_reg[i]);
+			snprintf(temp_buff, SINGLE_DUMP_LEN, "reg[%02x]=%02x ", i, SGM41542s_reg[i]);
 			strcat(reg_buff, temp_buff);
 		}
 		pr_info("%s", reg_buff);
@@ -1099,9 +1099,23 @@ static int SGM41542s_get_is_safetytimer_enable(struct charger_device *chg_dev, b
 }
 
 #if defined(__SGM41542s_CHIP_ID__)
+static int sgm41542s_reset_pe_ta(struct charger_device *chg_dev)
+{
+	pr_info("%s enter!\n", __func__);
+	SGM41542s_set_input_curr_lim(chg_dev,800000); //512mA
+
+	SGM41542s_set_ichrg_curr(chg_dev,0);
+	msleep(250);//250ms
+	SGM41542s_set_ichrg_curr(chg_dev,2000000);
+
+	return 0;
+}
+
 static int SGM41542s_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
+	int done_c=6;
+	u8 value;
 	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
 
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_d,
@@ -1117,6 +1131,22 @@ static int SGM41542s_en_pe_current_partern(struct charger_device *chg_dev, bool 
 	else
 		ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_d,
 				SGM41542s_PUMPX_DN, SGM41542s_PUMPX_DN);
+	do{
+			msleep(500);
+			done_c--;
+			SGM41542s_read_reg(sgm,SGM41542s_CHRG_CTRL_d,&value);
+			if(is_up){
+				if((value & SGM41542s_PUMPX_UP) == 0)
+					break;
+			}
+			else{
+				if((value & SGM41542s_PUMPX_DN) == 0)
+					break;
+			}
+	}while(done_c>0);
+
+	pr_info("%s;%d;%x;\n",__func__,done_c,value);
+
 	return ret;
 }
 #endif
@@ -2059,22 +2089,13 @@ __maybe_unused static int SGM41542s_set_boost_voltage_limit(
 		struct charger_device *chg_dev, u32 uV)
 {
 	int ret = 0;
-	char reg_val = -1;
+	char reg_val;
 	int i = 0;
 	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
 
-	while (i < 4) {
-		if (uV == BOOST_VOLT_LIMIT[i]) {
-			reg_val = i;
-			break;
-		} else if (uV < BOOST_VOLT_LIMIT[i]) {
-			reg_val = i - 1;
-			break;
-		}
-		i++;
-	}
-	if (reg_val < 0)
-		return reg_val;
+	while(uV > BOOST_VOLT_LIMIT[i]) i++;
+
+	reg_val = i;
 
 	reg_val = reg_val << 4;
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_6,
@@ -2087,14 +2108,13 @@ static int SGM41542s_set_boost_current_limit(struct charger_device *chg_dev, u32
 {
 	int ret = 0;
 	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
-
+	int i = 0;
 	int reg_val = 0;
 
-	for(reg_val = 1; reg_val < 9 && uA >= BOOST_CURRENT_LIMIT[reg_val]; reg_val++)
-	{
-		pr_debug("%s\n",__func__ );
-	}
-	reg_val--;
+	while(uA > BOOST_CURRENT_LIMIT[i]) i++;
+
+	reg_val = i;
+
 
 	ret = SGM41542s_update_bits(sgm, sgm41542s_CON10X,
 				 SGM41542s_BOOST_LIM,
@@ -2105,7 +2125,6 @@ static int SGM41542s_set_boost_current_limit(struct charger_device *chg_dev, u32
 	}
 
 	pr_info("set boost current limit:%d\n", uA);
-
 	return ret;
 }
 
@@ -2243,7 +2262,7 @@ static struct charger_ops SGM41542s_chg_ops = {
 #endif
 	//.set_pe20_efficiency_table = mt6375_set_pe20_efficiency_table,
 	//.send_ta20_current_pattern = mt6375_set_pe20_current_pattern,
-	//.reset_ta = mt6375_reset_pe_ta,
+	.reset_ta = sgm41542s_reset_pe_ta,
 	//.enable_cable_drop_comp = mt6,
 	/* OTG */
 	.enable_otg = SGM41542s_enable_otg,

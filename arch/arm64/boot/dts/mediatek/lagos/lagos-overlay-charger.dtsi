@@ -30,7 +30,9 @@
 	hvdcp_input_current_limit = <3000000>;
 	hvdcp_charging_current_limit = <4000000>;
 	pdc_input_current_limit = <3000000>;
-	pdc_charging_current_limit = <3600000>;
+	pdc_charging_current_limit = <4000000>;
+	pe_input_current = <3000000>;
+	pe_charger_current = <4000000>;
 	/* battery temperature protection */
 	enable_min_charge_temp;
 	min_charge_temp = <(-20)>;

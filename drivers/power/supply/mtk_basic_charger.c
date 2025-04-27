@@ -438,6 +438,14 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 			info->data.pdc_input_current_limit;
 		pdata->charging_current_limit =
 			info->data.pdc_charging_current_limit;
+	}else if (info->chr_type == POWER_SUPPLY_TYPE_USB_PE) {
+		/* PDC Charger */
+		chr_info("[%s]: for PE mode, set charge current:%d, input current:%d\n",
+						__func__, info->data.pe_charging_current_limit, info->data.pe_input_current_limit);
+		pdata->input_current_limit =
+			info->data.pe_input_current_limit;
+		pdata->charging_current_limit =
+			info->data.pe_charging_current_limit;
 #if IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_QC3P) {
 		/* QC3+ Charger */
@@ -977,7 +985,7 @@ static int do_algorithm(struct mtk_charger *info)
 					if (lst_rnd_alg_idx != i && lst_rnd_alg_idx < MAX_ALG_NO)
 						chg_alg_stop_algo(info->alg[lst_rnd_alg_idx]);
 				}
-				break;
+				//break;
 			} else if (ret == (int) ALG_READY || ret == (int) ALG_RUNNING) {
 				is_basic = false;
 				if (info->alg_new_arbitration && !info->alg_unchangeable &&
@@ -1001,7 +1009,7 @@ static int do_algorithm(struct mtk_charger *info)
 		}
 /* TN Begin modified by xinjun.lu/860715 20240821 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
-		if (!IS_ERR_OR_NULL(alg) && (alg->alg_id == PE5_ID || alg->alg_id == PDC_ID)) {
+		if (!IS_ERR_OR_NULL(alg) && (alg->alg_id == PE5_ID || alg->alg_id == PDC_ID ||alg->alg_id == PE_ID)) {
 			info->current_alg = alg;
 		} else {
 			info->current_alg = NULL;
@@ -1010,6 +1018,9 @@ static int do_algorithm(struct mtk_charger *info)
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (!IS_ERR_OR_NULL(alg) && alg->alg_id == PDC_ID && chg_alg_is_algo_running(alg)) {
 			info->ext_chr_type = POWER_SUPPLY_TYPE_USB_PDC;
+		}
+		if (!IS_ERR_OR_NULL(alg) && alg->alg_id == PE_ID && chg_alg_is_algo_running(alg)) {
+			info->ext_chr_type = POWER_SUPPLY_TYPE_USB_PE;
 		}
 		chr_err("%s: info->ext_chr_type = %d.\n", __func__, info->ext_chr_type);
 #endif

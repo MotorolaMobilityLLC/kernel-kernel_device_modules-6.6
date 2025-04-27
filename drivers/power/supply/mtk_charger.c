@@ -786,6 +786,21 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 			PDC_CHARGER_CURRENT);
 		info->data.pdc_charging_current_limit = PDC_CHARGER_CURRENT;
 	}
+	if (of_property_read_u32(np, "pe_input_current", &val) >= 0)
+		info->data.pe_input_current_limit = val;
+	else {
+		chr_err("use default pe_input_current_limit:%d\n",
+			PE_CHARGER_INPUT_CURRENT);
+		info->data.pe_input_current_limit = PE_CHARGER_INPUT_CURRENT;
+	}
+	if (of_property_read_u32(np, "pe_charger_current", &val) >= 0)
+		info->data.pe_charging_current_limit = val;
+	else {
+		chr_err("use default pe_charging_current_limit:%d\n",
+			PE_CHARGER_CURRENT);
+		info->data.pe_charging_current_limit = PE_CHARGER_CURRENT;
+	}
+
 	if (of_property_read_u32(np, "eoc_current", &val) >= 0)
 		info->data.eoc_current = val;
 	else if (of_property_read_u32(np, "eoc-current", &val) >= 0)
@@ -5477,6 +5492,8 @@ static char *dump_charger_type(int chg_type, int usb_type)
 		return "QC3+";
 	case POWER_SUPPLY_TYPE_USB_PDC:
 		return "PDC";
+	case POWER_SUPPLY_TYPE_USB_PE:
+		return "PE";
 #endif /* CONFIG_OEM_ONTIM_CHARGER */
 /* TN End modified by hao.jia/809321 20240729 CR/EKLAMU-202 */
 	//case POWER_SUPPLY_TYPE_USB_FLOAT:
@@ -6630,7 +6647,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->chg_alg_nb.notifier_call = chg_alg_event;
 /* TN Begin modified by xinjun.lu/860715 20240725 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
-	info->fast_charging_indicator = PDC_ID | PE5_ID;
+	info->fast_charging_indicator = PDC_ID | PE5_ID |PE_ID;
 	info->ignore_current_check_time = 0;
 #endif
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
