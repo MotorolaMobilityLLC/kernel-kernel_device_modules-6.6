@@ -20,7 +20,8 @@
                tms,device-name   = "tms_nfc";
                tms,device-count  = <1>;
                tms,irq-gpio      = <&pio 9 0>;
-               tms,ven-gpio      = <&pio 159 1>;
+               tms,old-ven-gpio      = <&pio 159 1>;
+               tms,ven-gpio      = <&pio 21 1>;
                tms,download-gpio = <&pio 17 0>;
        };
 };

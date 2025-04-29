@@ -629,6 +629,11 @@ void nfc_device_shutdown(struct i2c_client *client)
         TMS_ERR("NFC device no longer exists\n");
         return;
     }
+    if(oem_hw_sku() < 1) {
+        nfc_hard_reset(nfc);
+        TMS_ERR("yjj shutdown nfc contrl nfc ven\n");
+        msleep(10); // hard reset guard time
+    }
     nfc_power_control(nfc, OFF);
     msleep(20); // hard reset guard time
 }
