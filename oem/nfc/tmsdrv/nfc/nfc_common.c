@@ -4,7 +4,7 @@
  */
 
 #include "nfc_common.h"
-
+#include "../../../devinfo/dev_info.h"
 /*********** PART0: Global Variables Area ***********/
 
 /*********** PART1: Function Area ***********/
@@ -500,10 +500,21 @@ static int nfc_parse_dts_init(struct nfc_info *nfc)
     }
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6,3,0)
+if(oem_hw_sku() < 1) {
+    nfc->hw_res.ven_gpio = of_get_named_gpio_flags(np, "tms,old-ven-gpio", 0,
+                                                   &nfc->hw_res.ven_flag);
+}
+else {
     nfc->hw_res.ven_gpio = of_get_named_gpio_flags(np, "tms,ven-gpio", 0,
                                                    &nfc->hw_res.ven_flag);
+}
 #else
+if(oem_hw_sku() < 1) {
+    nfc->hw_res.ven_gpio = of_get_named_gpio(np, "tms,old-ven-gpio", 0);
+}
+else {
     nfc->hw_res.ven_gpio = of_get_named_gpio(np, "tms,ven-gpio", 0);
+}
     nfc->hw_res.ven_flag = 1;
 #endif
 
