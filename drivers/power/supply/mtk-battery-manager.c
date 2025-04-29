@@ -1540,7 +1540,8 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 /* TN Begin modified by xinjun.lu/860715 20241119 CR/EKLAMU-9710 */
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
 		if (status.intval == POWER_SUPPLY_STATUS_FULL)
-			bs_data->bat_status = POWER_SUPPLY_STATUS_FULL;
+			if (bm->uisoc == 100)
+				bs_data->bat_status = POWER_SUPPLY_STATUS_FULL;
 #endif
 /* TN End modified by xinjun.lu/860715 20241119 CR/EKLAMU-9710 */
 
