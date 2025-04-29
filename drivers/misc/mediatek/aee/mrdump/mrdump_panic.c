@@ -36,6 +36,8 @@
 /* for arm_smccc_smc */
 #include <linux/arm-smccc.h>
 
+#define RAMDISK_VER_TAG "RAMDISK:" VER_TAG
+
 static struct pt_regs saved_regs;
 
 static void aee_exception_reboot(int reboot_reason)
@@ -189,6 +191,7 @@ int mrdump_common_die(int reboot_reason, const char *msg,
 	int next_step;
 	int cpu_tmp;
 
+	printk("%s\n", RAMDISK_VER_TAG);
 	if (!mrdump_cblock) {
 		pr_notice("%s: ipanic: mrdump is disable\n", __func__);
 		if (msg)
@@ -380,6 +383,13 @@ static int __init mrdump_panic_init(void)
 	struct reserved_mem *rmem;
 	void *kinfo_vaddr;
 
+	printk("%s\n", RAMDISK_VER_TAG);
+#ifdef SMT_VERSION
+	printk("BUILD_SMT:SMT_VERSION\n");
+#endif
+#ifdef DUAL_85_VERSION
+	printk("BUILD_D85:DUAL_85_VERSION\n");
+#endif
 #ifdef MODULE
 	mrdump_module_init_mboot_params();
 #endif

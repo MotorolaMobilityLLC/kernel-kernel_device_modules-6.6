@@ -167,6 +167,7 @@ static int NO_OPTIMIZE fh_plt_drv_probe(struct platform_device *pdev)
 
 	int (**init_call)(struct pll_dts *) = subsys_init;
 
+	printk("%s\n", "VENDOR:" VER_TAG);
 	FHDBG("in\n");
 
 	register_fh_set_rate(mtk_fh_set_rate);

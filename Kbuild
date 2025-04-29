@@ -1,5 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0
 
+ifeq ($(BUILD_SMT),YES)
+subdir-ccflags-y += -DSMT_VERSION
+endif
+
+ifeq ($(BUILD_D85), YES)
+subdir-ccflags-y += -DDUAL_85_VERSION
+endif
+
+subdir-ccflags-y += -DVER_TAG='"$(VER_TAG)"'
+
 ifneq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
 
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
