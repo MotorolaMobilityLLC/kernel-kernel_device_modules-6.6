@@ -4485,7 +4485,7 @@ static void charger_check_status(struct mtk_charger *info)
 		if (info->pe50.pres_chrg_step != STEP_FULL_PE50) {
 			if (temperature < BATTERY_TEMP_LOW || temperature > BATTERY_TEMP_HIGH) {
 				target_fv = pe50_get_ffc_fv(info, temperature);
-				info->data.battery_cv = target_fv * 1000;
+			//	info->data.battery_cv = target_fv * 1000;
 			}
 
 			if (info->ignore_current_check_time > IGNORE_CURRENT_CHECK_TIME_MAX
