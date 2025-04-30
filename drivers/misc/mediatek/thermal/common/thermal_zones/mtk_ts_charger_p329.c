@@ -707,7 +707,7 @@ static int mtktscharger_register_thermal(void)
 {
 	mtktscharger_dprintk("%s\n", __func__);
 	/* trips : trip 0~2 */
-	thz_dev = mtk_thermal_zone_device_register("mtk_ts_charger", trips, num_trip,
+	thz_dev = mtk_thermal_zone_device_register("mtktscharger", trips, num_trip,
 					NULL, /* name: mtktscharger ??? */
 					&mtktscharger_dev_ops, 0, 0, 0,
 					interval * 1000);
