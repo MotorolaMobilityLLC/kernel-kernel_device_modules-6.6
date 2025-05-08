@@ -8,10 +8,12 @@
 #include <linux/i2c.h>
 
 #define SGM4154x_MANUFACTURER	"SGMICRO"
+#define SC89602D_MANUFACTURE "SOUTHCHIP"
 #define __SGM41512S_CHIP_ID__
 #define __SGM41513_CHIP_ID__
 
-#define SGM4154x_NAME		"sgm4154x"
+#define SGM4154x_NAME		"sgm41512sd"
+#define SC89602D_NAME    "sc89602d"
 #define SGM41512SD_PN_ID	(BIT(6)| BIT(5)| BIT(4))
 #define SC89602D_PN_ID		(BIT(4)| BIT(3))
 

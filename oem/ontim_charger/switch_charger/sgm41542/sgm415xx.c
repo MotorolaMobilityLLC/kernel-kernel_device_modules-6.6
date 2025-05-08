@@ -1237,12 +1237,247 @@ static int sgm4154x_reset_ta(struct charger_device *chg_dev)
 	return 0;
 }
 
+#define I_100MA 100000
+#define I_500MA 500000
+#define I_100MA 100000
+static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,bool is_up)
+{
+
+     if( is_up) {
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 1");
+
+                   msleep(85);
+
+ 
+
+                  sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 1");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 2");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 2");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 3");
+
+                   msleep(281);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 3");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 4");
+
+                   msleep(281);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 4");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 5");
+
+                   msleep(281);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 5");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 6");
+
+                   msleep(485);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 6");
+
+                   msleep(50);
+
+ 
+
+                   pr_err("[hl7019d] mtk_ta_increase() end\n");
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   msleep(200);
+
+         } else {
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 1");
+
+                   msleep(281);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 1");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 2");
+
+                   msleep(281);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 2");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 3");
+
+                   msleep(281);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 3");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 4");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 4");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 5");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 5");
+
+                   msleep(85);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 6");
+
+                   msleep(485);
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 6");
+
+                   msleep(50);
+
+ 
+
+                   pr_err("[hl7019d] mtk_ta_decrease() end\n");
+
+ 
+
+                   sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+         }	
+		 return 0;
+}
 static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
 	int done_c=6;
 	u8 value;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
+
+	if(g_vendor_type == VENDOR_ID_SC89602D)
+		return sc89602d_set_pep20_current_pattern(chg_dev,is_up);
+
 
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
 			SGM4154x_EN_PUMPX, SGM4154x_EN_PUMPX);
@@ -1407,11 +1642,17 @@ static int sgm4154x_charger_get_property(struct power_supply *psy,
 		}
 		break;
 	case POWER_SUPPLY_PROP_MANUFACTURER:
-		val->strval = SGM4154x_MANUFACTURER;
+		if(g_vendor_type == VENDOR_ID_SC89602D)
+			val->strval = SC89602D_MANUFACTURE;
+		else if(g_vendor_type == VENDOR_ID_SGM41512SD)
+			val->strval = SGM4154x_MANUFACTURER;
 		break;
 
 	case POWER_SUPPLY_PROP_MODEL_NAME:
-		val->strval = SGM4154x_NAME;
+		if(g_vendor_type == VENDOR_ID_SC89602D)
+			val->strval = SC89602D_NAME;
+		else if(g_vendor_type == VENDOR_ID_SGM41512SD)
+			val->strval = SGM4154x_NAME;
 		break;
 
 	case POWER_SUPPLY_PROP_ONLINE:
