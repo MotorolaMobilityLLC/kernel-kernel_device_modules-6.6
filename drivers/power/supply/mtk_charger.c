@@ -1956,6 +1956,7 @@ static ssize_t turbo_power_mode_show(struct device *dev,
 	int value = 0;
 	int chr_type = get_charger_type(pinfo);
 	if ((chr_type == POWER_SUPPLY_TYPE_USB_QC3 || chr_type == POWER_SUPPLY_TYPE_USB_QC3P || chr_type == POWER_SUPPLY_TYPE_USB_PDC) ||
+		chr_type == POWER_SUPPLY_TYPE_USB_PE ||
 	    (pinfo->pe50.apdo_cap.pdp > 15 && chr_type == POWER_SUPPLY_TYPE_USB_DCP)) {
 		turbo_power_mode = 1;
 	} else {
