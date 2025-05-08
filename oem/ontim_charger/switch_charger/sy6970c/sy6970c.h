@@ -7,7 +7,7 @@
 
 #include <linux/i2c.h>
 
-#define SY6970c_MANUFACTURER	"SGMICRO"
+#define SY6970c_MANUFACTURER	"SILERGY"
 #define __SY6970c_CHIP_ID__
 
 #define SY6970c_NAME		"SY6970c"
