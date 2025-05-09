@@ -428,6 +428,8 @@ static void txd_panel_init(struct txd *ctx)
 	txd_dcs_write_seq_static(ctx,0x9E,0xF6);
 	txd_dcs_write_seq_static(ctx,0x9F,0xFB);
 	txd_dcs_write_seq_static(ctx,0x87,0x4D);
+	txd_dcs_write_seq_static(ctx,0xB7,0x02);
+	txd_dcs_write_seq_static(ctx,0xB8,0x02);
 	txd_dcs_write_seq_static(ctx,0xAF,0x18);
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x00);
 	txd_dcs_write_seq_static(ctx,0x51,0x00,0x00);
