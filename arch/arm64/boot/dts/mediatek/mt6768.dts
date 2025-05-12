@@ -2142,11 +2142,6 @@ transparent_hugepage=never";
 /*ONTIM BEGIN, Add swtp feature*/
        swtp:swtp {
                 compatible = "mediatek, swtp-eint";
-                interrupt-parent = <&pio>;
-                interrupts = <4 IRQ_TYPE_EDGE_BOTH 4 0>;
-                debounce = <256000>;
-                deb-gpios = <&pio 4 0>;
-                status = "okay";
         };
 /*ONTIM END, Add swtp feature*/
 
