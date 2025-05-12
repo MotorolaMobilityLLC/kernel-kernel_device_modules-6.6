@@ -6,7 +6,7 @@
 #include "nfc_common.h"
 #include "../../../devinfo/dev_info.h"
 /*********** PART0: Global Variables Area ***********/
-
+const char *hwid_val;
 /*********** PART1: Function Area ***********/
 struct nfc_info *nfc_data_alloc(struct device *dev, struct nfc_info *nfc)
 {
@@ -469,6 +469,14 @@ static int nfc_parse_dts_init(struct nfc_info *nfc)
     int ret, rcv;
     struct device_node *np;
 
+    np = of_find_node_by_path("/firmware/android");
+    ret = of_property_read_string(np, "hardware.hwid", &hwid_val);
+
+    if (ret) {
+        TMS_ERR("Can not find hwid\n");
+        //return ret;
+    }
+
     np = nfc->i2c_dev->of_node;
     nfc->tms->feature.rf_clk_enable_support = of_property_read_bool(np, "rf_clk_enable_support");
     rcv = of_property_read_string(np, "tms,device-name", &nfc->dev.name);
@@ -500,7 +508,7 @@ static int nfc_parse_dts_init(struct nfc_info *nfc)
     }
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6,3,0)
-if(oem_hw_sku() < 1) {
+if(*hwid_val < 1) {
     nfc->hw_res.ven_gpio = of_get_named_gpio_flags(np, "tms,old-ven-gpio", 0,
                                                    &nfc->hw_res.ven_flag);
 }
@@ -509,7 +517,7 @@ else {
                                                    &nfc->hw_res.ven_flag);
 }
 #else
-if(oem_hw_sku() < 1) {
+if(*hwid_val < 1) {
     nfc->hw_res.ven_gpio = of_get_named_gpio(np, "tms,old-ven-gpio", 0);
 }
 else {
