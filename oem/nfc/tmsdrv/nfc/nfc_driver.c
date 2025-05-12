@@ -9,6 +9,7 @@
 /*********** PART0: Global Variables Area ***********/
 size_t last_count = 0;
 static ktime_t g_pre_write_time;
+extern const char *hwid_val;
 
 /*********** PART1: Callback Function Area ***********/
 static int irq_trigger_check(struct nfc_info *nfc)
@@ -629,7 +630,7 @@ void nfc_device_shutdown(struct i2c_client *client)
         TMS_ERR("NFC device no longer exists\n");
         return;
     }
-    if(oem_hw_sku() < 1) {
+    if(*hwid_val < 1) {
         nfc_hard_reset(nfc);
         TMS_ERR("yjj shutdown nfc contrl nfc ven\n");
         msleep(10); // hard reset guard time
