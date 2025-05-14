@@ -590,32 +590,33 @@ static int panel_ata_check(struct drm_panel *panel)
 	return 0;
 }
 
+#define NORMAL_MAX_LEVEL 228
+#define HBM_MAX_LEVEL 239
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 static int tianma_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	void *handle, unsigned int level)
 {
-	char bl_tb0[] = {0x51, 0x07,0xFF};
-	unsigned int bl_lvl = 0x7FF;
 	if (!cb)
 		return -1;
 
-	if (level > 255)
-		level = 255;
-
-	if (is_extra == 1 && level > 220) {
-		level = 220;
-	} else if (is_extra == 2 && level > 241) {
-		level = 241;
+	unsigned int clamped_level = level;
+	if (likely(!is_hbm)) {
+		clamped_level = MIN(level, NORMAL_MAX_LEVEL);
+	} else {
+		clamped_level = MIN(level, HBM_MAX_LEVEL);
 	}
 
-	bl_lvl = backlight_i2c_map4[level];
+	const unsigned int bl_lvl = backlight_i2c_map4[clamped_level];
+	char bl_tb0[] = {
+		0x51,
+		(u8)((bl_lvl >> 8) & 0x0F),
+		(u8)(bl_lvl & 0xFF)
+	};
 
-	pr_info("%s: level=%d, bl_lvl=%d, is_extra=%d, is_hbm=%d\n", __func__, level, bl_lvl, is_extra, is_hbm);
-
-	bl_tb0[1] = (u8)((bl_lvl >> 8) & 0x0F);
-	bl_tb0[2] = (u8)(bl_lvl & 0xFF);
+	pr_info("%s: level=%d->%d, bl_lvl=%d, hbm=%d\n",
+		__func__, level, clamped_level, bl_lvl, is_hbm);
 
 	cb(dsi, handle, bl_tb0, ARRAY_SIZE(bl_tb0));
-
 	return 0;
 }
 
