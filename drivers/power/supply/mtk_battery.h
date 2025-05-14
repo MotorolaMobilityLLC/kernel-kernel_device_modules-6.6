@@ -1655,7 +1655,7 @@ static const char * const BatteryId[BATTERY_ID_NUMBER] = {
 #else
 static const char * const BatterySn[BATTERY_SN_NUMBER] = {
 	"SB18E59920",
-	"SB18E45361",
+	"SB18E64113",
 	"SB18E45362",
 	"SB18E45363",
 	"SB18E79733",
