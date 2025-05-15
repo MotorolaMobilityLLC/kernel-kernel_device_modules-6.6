@@ -146,7 +146,7 @@ static bool first_insert = true;
 /* TN Begin modified by jirui.li/860702 20240904 CR/EKLAMU-1339 */
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) || IS_ENABLED(CONFIG_OEM_TURBO_CHARGER)
 #define BATTERY_PROTECT_MAX_SOC		80
-#define BATTERY_PROTECT_MIN_SOC		20
+#define BATTERY_PROTECT_MIN_SOC		75
 #define BATTERY_CHARGING_FULL_SOC	100
 #define BATTERY_CV_GAP			40
 #define SW_JEITA_TEMP_10		10
@@ -5115,7 +5115,7 @@ static int mtk_charger_plug_in(struct mtk_charger *info,
 #endif
 /* TN End modified by xinjun.lu/860715 20240809 CR/EKLAMU-202 */
 
-
+	info->is_over_bpm_max_soc =false;
 	return 0;
 }
 
