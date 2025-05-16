@@ -404,6 +404,9 @@ static void txd_panel_init(struct txd *ctx)
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x06);
 	txd_dcs_write_seq_static(ctx,0x07,0xA4);
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x03);
+	txd_dcs_write_seq_static(ctx,0x80,0x04);
+	txd_dcs_write_seq_static(ctx,0x81,0x04);
+	txd_dcs_write_seq_static(ctx,0x82,0x04);
 	txd_dcs_write_seq_static(ctx,0x83,0xB8);
 	txd_dcs_write_seq_static(ctx,0x84,0x02);
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x03);
@@ -435,6 +438,7 @@ static void txd_panel_init(struct txd *ctx)
 	txd_dcs_write_seq_static(ctx,0x51,0x00,0x00);
 	txd_dcs_write_seq_static(ctx,0x53,0x2C);
 	txd_dcs_write_seq_static(ctx,0x55,0x02);
+	txd_dcs_write_seq_static(ctx,0x68,0x04,0x00);
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x00);
 	txd_dcs_write_seq_static(ctx,0x35,0x00);
 	txd_dcs_write_seq_static(ctx,0x11,0x00);
