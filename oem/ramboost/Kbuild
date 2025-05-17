@@ -1,0 +1,7 @@
+#include $(srctree)/oem/config.conf
+
+#2025-05-17 yangjiangjiang add code of ramboost begin
+       obj-y += moto_mm/
+       obj-y += moto_mmap_fault/
+       obj-y += moto_swap/
+#2025-05-17 yangjiangjiang add code of ramboost end
