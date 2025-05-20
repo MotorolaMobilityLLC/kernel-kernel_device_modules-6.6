@@ -940,6 +940,9 @@ __maybe_unused static int sgm4154x_set_dpdm_hiz(struct sgm4154x_device *sgm)
 	int ret;
 	int reg_val = 0;
 
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+		return 0;
+
 	/*set dp in Hiz mode*/
 	reg_val = 0 << 3;
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
@@ -2351,6 +2354,9 @@ static int sgm4154x_set_dp(struct charger_device *chg_dev, u32 volt)
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 	int reg_val = 0;
 
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+		return 0;
+
 	if (false == allow_set_dp_dm_vol) {
 		pr_info("not allow set dp voltage\n");
 /*TN Begin modified by maocai.cao/808964 20231124 CR/EKFOGO4G-3815*/
@@ -2370,6 +2376,9 @@ static int sgm4154x_set_dm(struct charger_device *chg_dev, u32 volt)
 {
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 	int reg_val = 0;
+
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+		return 0;
 
 	if (false == allow_set_dp_dm_vol) {
 		pr_info("not allow set dp voltage\n");
