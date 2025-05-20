@@ -17,6 +17,11 @@
 #include "hybridswap_internal.h"
 #include "hybridswap.h"
 
+#include <linux/module.h>
+#include <linux/types.h>
+#include <linux/sysctl.h>
+
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0) && LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
 static unsigned long memcg_page_state_local(struct mem_cgroup *memcg, int idx)
 {
@@ -32,6 +37,7 @@ static unsigned long memcg_page_state_local(struct mem_cgroup *memcg, int idx)
 	return x;
 }
 #endif
+
 
 static const char *swapd_text[NR_EVENT_ITEMS] = {
 #ifdef CONFIG_HYBRIDSWAP_SWAPD
@@ -64,6 +70,11 @@ static struct list_head grade_head;
 static DEFINE_SPINLOCK(grade_list_lock);
 static DEFINE_MUTEX(hybridswap_enable_lock);
 static bool hybridswap_enabled = false;
+//add direct_swappiness by ontim
+static int two_hundred = 200;
+static int zero = 0;
+int sysctl_direct_swappiness = 60;
+EXPORT_SYMBOL_GPL(sysctl_direct_swappiness);
 
 DEFINE_MUTEX(reclaim_para_lock);
 DEFINE_PER_CPU(struct swapd_event_state, swapd_event_states);
@@ -79,6 +90,22 @@ extern unsigned long try_to_free_mem_cgroup_pages(struct mem_cgroup *memcg,
 		gfp_t gfp_mask,
 		bool may_swap);
 #endif
+
+
+
+// Define the actual sysctl table for direct_swappiness by ontim
+static struct ctl_table mm_table[] = {
+    {
+        .procname     = "direct_swappiness",
+        .data         = &sysctl_direct_swappiness,
+        .maxlen       = sizeof(int),
+        .mode         = 0644,
+        .proc_handler = proc_dointvec_minmax,
+        .extra1       = &zero,
+        .extra2       = &two_hundred,
+    },
+    {}
+};
 
 void hybridswap_loglevel_set(int level)
 {
@@ -264,7 +291,8 @@ static void tune_swappiness_hook(void *data, int *swappiness)
 		}
 #endif
 	} else {
-		*swappiness = 60;
+	// add direct_swappiness by ontim
+		*swappiness = sysctl_direct_swappiness;
 	}
 
 	return;
@@ -1014,6 +1042,16 @@ int __init hybridswap_pre_init(void)
 #ifdef CONFIG_HYBRIDSWAP_SWAPD
 	swapd_pre_init();
 #endif
+        //add direct_swappiness by ontim
+        struct ctl_table_header *hdr;
+
+	// Register the VM sysctl path
+	hdr = register_sysctl("vm", mm_table);
+	if (unlikely(!hdr)) {
+	    pr_err("Failed to register /proc/sys/vm/direct_swappiness!\n");
+	    return -ENOMEM;
+	}
+
 	ret = register_all_hooks();
 	if (ret)
 		goto fail_out;
@@ -1040,7 +1078,7 @@ void __exit hybridswap_exit(void)
 #ifdef CONFIG_HYBRIDSWAP_SWAPD
 	swapd_pre_deinit();
 #endif
-
+        //todo...
 	if (hybridswap_cache) {
 		kmem_cache_destroy(hybridswap_cache);
 		hybridswap_cache = NULL;
