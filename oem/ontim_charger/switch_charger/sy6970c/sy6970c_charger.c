@@ -63,7 +63,7 @@
  *
  *********************************************************/
 
-#define SY6970c_REG_NUM	(0x1C)
+#define SY6970c_REG_NUM	(0x14)
 #define SINGLE_DUMP_LEN		19
 #define TOTAL_DUMP_LEN		(SINGLE_DUMP_LEN * (SY6970c_REG_NUM))
 
@@ -418,7 +418,7 @@ static int SY6970c_get_chrg_volt(struct charger_device *chg_dev,unsigned int *vo
 	u8 vreg_val;
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
 
-	ret = SY6970c_read_reg(sgm, SY6970c_CHRG_CTRL_4, &vreg_val);
+	ret = SY6970c_read_reg(sgm, SY6970c_CHRG_CTRL_6, &vreg_val);
 	if (ret)
 		return ret;
 
@@ -1085,7 +1085,7 @@ static int SY6970c_en_pe_current_partern(struct charger_device *chg_dev, bool is
 	do{
 			msleep(500);
 			done_c--;
-			SY6970c_read_reg(sgm,SY6970c_CHRG_CTRL_d,&value);
+			SY6970c_read_reg(sgm,SY6970c_CHRG_CTRL_9,&value);
 			if(is_up){
 				if((value & SY6970c_PUMPX_UP) == 0)
 					break;
@@ -1793,6 +1793,10 @@ static int SY6970c_hw_init(struct SY6970c_device *sgm)
 	ret = SY6970c_set_recharge_volt(sgm, 200); //100~200mv
 	if (ret)
 		goto err_out;
+	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_2,
+	        0x10, 0);
+	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_0,
+	        0x40, 0);
 
 	pr_info("ichrg_curr:%d prechrg_curr:%d chrg_vol:%d term_curr:%d input_curr_lim:%d",
 		bat_info.constant_charge_current_max_ua,

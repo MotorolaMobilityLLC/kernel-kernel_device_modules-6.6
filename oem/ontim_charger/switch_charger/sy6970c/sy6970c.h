@@ -80,7 +80,7 @@
 #define SY6970c_BOOST_LIM		GENMASK(2, 0)
 #define SY6970c_OTG_EN		BIT(5)
 /*TN Begin modified by maocai.cao/808964 20231120 CR/EKFOGO4G-3815*/
-#define SY6970c_FORCE_DPDM	BIT(7)
+#define SY6970c_FORCE_DPDM	BIT(1)
 /*TN End modified by maocai.cao/808964 20231120 CR/EKFOGO4G-3815*/
 
 /* Part ID  */
