@@ -273,12 +273,11 @@ static inline void print_event(
 		break;
 
 	case PD_EVT_TIMER_MSG:
-/*TN Begin modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
 #if IS_ENABLED(CONFIG_OEM_TCPC_PD_SC2150)
 		if (pd_event->msg != PD_TIMER_INT_INVAILD)
 #endif /* CONFIG_OEM_TCPC_PD_SC2150 */
 /*TN End modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
-		PE_EVT_INFO("timer\n");
+		PE_EVT_INFO("timer, %u\n", pd_event->msg);
 		break;
 
 	case PD_EVT_TCP_MSG:
@@ -434,13 +433,7 @@ bool pd_process_protocol_error(
 		fallthrough;
 	case PE_SRC_TRANSITION_SUPPLY2:
 		power_change = true;
-		if (pd_event_msg_match(pd_event,
-				PD_EVT_CTRL_MSG, PD_CTRL_PING)) {
-			PE_INFO("Ignore Ping\n");
-			goto out;
-		}
 		break;
-
 /*TN Begin modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
 #if IS_ENABLED(CONFIG_OEM_TCPC_PD_SC2150)
 	/* while send <request msg>, recevied <alert msg> ignore */
@@ -454,15 +447,6 @@ bool pd_process_protocol_error(
 #endif /* CONFIG_OEM_TCPC_PD_SC2150 */
 /*TN End modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
 
-#if CONFIG_USB_PD_PR_SWAP
-	case PE_PRS_SRC_SNK_WAIT_SOURCE_ON:
-#endif	/* CONFIG_USB_PD_PR_SWAP */
-		if (pd_event_msg_match(pd_event,
-				PD_EVT_CTRL_MSG, PD_CTRL_PING)) {
-			PE_INFO("Ignore Ping\n");
-			goto out;
-		}
-		break;
 
 	case PE_SNK_READY:
 	case PE_SRC_READY:
@@ -596,14 +580,14 @@ static inline void pd_copy_msg_data_from_evt(
 
 	switch (pd_event->event_type) {
 	case PD_EVT_DATA_MSG:
-		PD_BUG_ON(pd_msg == NULL);
+		PD_WARN_ON(pd_msg == NULL);
 		pd_copy_msg_data(pd_port, (uint8_t *)pd_msg->payload,
 			pd_get_msg_hdr_cnt(pd_port), sizeof(uint32_t));
 		break;
 
 #if CONFIG_USB_PD_REV30
 	case PD_EVT_EXT_MSG:
-		PD_BUG_ON(pd_msg == NULL);
+		PD_WARN_ON(pd_msg == NULL);
 		pd_copy_msg_data_from_ext_evt(pd_port, pd_msg);
 		return;
 #endif	/* CONFIG_USB_PD_REV30 */
@@ -730,7 +714,7 @@ static inline void pe_translate_pd_msg_event(struct pd_port *pd_port,
 {
 	uint16_t msg_hdr;
 
-	PD_BUG_ON(pd_msg == NULL);
+	PD_WARN_ON(pd_msg == NULL);
 
 	msg_hdr = pd_msg->msg_hdr;
 	pd_port->curr_msg_hdr = msg_hdr;
@@ -889,6 +873,7 @@ bool pd_process_event(
 	struct pd_port *pd_port, struct pd_event *pd_event)
 {
 	bool ret = false;
+	struct tcpc_device *tcpc = pd_port->tcpc;
 	struct pd_msg *pd_msg = pd_event->pd_msg;
 	uint8_t tii = pe_check_trap_in_idle_state(pd_port, pd_event);
 /*TN Begin modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
@@ -906,6 +891,9 @@ bool pd_process_event(
 
 	if (pd_event->event_type == PD_EVT_PD_MSG)
 		pe_translate_pd_msg_event(pd_port, pd_event, pd_msg);
+	else if (pd_event->event_type == PD_EVT_TIMER_MSG &&
+		 !tcpc->tcpc_timer[pd_event->msg].en)
+		return false;
 
 #if PE_EVT_INFO_VDM_DIS
 	if (!pd_curr_is_vdm_evt(pd_port))
