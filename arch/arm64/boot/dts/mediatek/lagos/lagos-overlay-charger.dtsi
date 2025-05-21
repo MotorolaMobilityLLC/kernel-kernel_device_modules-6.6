@@ -54,7 +54,7 @@
 	jeita_temp_below_t0_cv = <4040000>;
 	jeita_temp_above_t4_icurrent = <0>;
 	jeita_temp_t3_to_t4_icurrent = <2550000>;
-	jeita_temp_t2_to_t3_icurrent = <3600000>;
+	jeita_temp_t2_to_t3_icurrent = <4000000>;
 	jeita_temp_t1_to_t2_icurrent = <2550000>;
 	jeita_temp_t0_to_t1_icurrent = <1000000>;
 	jeita_temp_below_t0_icurrent = <0>;
