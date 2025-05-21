@@ -107,3 +107,10 @@ config OEM_DRE_MODE
 	default n
 	help
 	  support dre_mode
+
+config KSHRINK_SLABD
+	tristate "memload optimization"
+	default n
+	help
+	  define this config to add memload optimization feature	  
+	  
