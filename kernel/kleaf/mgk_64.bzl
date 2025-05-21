@@ -2213,6 +2213,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/audio/aw87564/snd-soc-aw87xxx.ko")
         mgk_64_device_modules.append("oem/audio/fs1800/snd-soc-fs1800.ko")
         mgk_64_device_modules.append("oem/tinno_dre_mode/oem_dre_mode.ko")
+        mgk_64_device_modules.append("oem/kshrink_slabd/kshrink_slabd.ko")
 
     if "lagos_overlay.config" in DEFCONFIG_OVERLAYS:
         mgk_64_device_modules.append("oem/devinfo/oem_devinfo.ko")
@@ -2251,6 +2252,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("oem/audio/aw87564/snd-soc-aw87xxx.ko")
         mgk_64_device_modules.append("oem/audio/fs1800/snd-soc-fs1800.ko")
         mgk_64_device_modules.append("oem/ontim_dre_mode/oem_dre_mode.ko")
+        mgk_64_device_modules.append("oem/kshrink_slabd/kshrink_slabd.ko")
 
 
     if "p325a_overlay.config" in DEFCONFIG_OVERLAYS:
