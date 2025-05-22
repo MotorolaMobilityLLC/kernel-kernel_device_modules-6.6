@@ -22,6 +22,10 @@
 #include "kd_imgsensor_errcode.h"
 #include "mt815mipiraw_Sensor.h"
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+#include <dev_info.h>
+#endif
+
 #define PFX "mt815_camera_sensor"
 #define LOG_INF(format, args...)    pr_debug(PFX "[%s] " format, __FUNCTION__, ##args)
 #define MAX_GAIN 240
@@ -1612,6 +1616,17 @@ static void slim_video_setting(void)
         sizeof(addr_data_pair_slim_video_mt815)/sizeof(kal_uint16));
 }
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+static int front_cam_get_info(char *buf, void *arg0)
+{
+	long resolv = 0;
+	int pi = 0;
+	resolv = imgsensor_info.cap.grabwindow_width * imgsensor_info.cap.grabwindow_height;
+	pi = resolv/1000/1000 + (resolv/1000/100%10 > 5 ? 1 : 0);
+	return sprintf(buf, "%s [%d*%d] %dM", "sc820cs_front_ns_|_mipi_raw", imgsensor_info.cap.grabwindow_width, imgsensor_info.cap.grabwindow_height, pi);
+}
+#endif
+
 /*************************************************************************
 * FUNCTION
 *       get_imgsensor_id
@@ -1645,6 +1660,10 @@ static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
             if (*sensor_id == imgsensor_info.sensor_id)
             {
                 LOG_INF("mt815 i2c config id: 0x%x, sensor id: 0x%x\n", imgsensor.i2c_write_id, *sensor_id);
+
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+	        FULL_PRODUCT_DEVICE_CB(ID_FRONT1_CAM, front_cam_get_info, NULL);
+#endif
                 return ERROR_NONE;
             }
             LOG_INF("mt815 Read sensor id fail, config id:0x%x id: 0x%x\n", imgsensor.i2c_write_id, *sensor_id);
