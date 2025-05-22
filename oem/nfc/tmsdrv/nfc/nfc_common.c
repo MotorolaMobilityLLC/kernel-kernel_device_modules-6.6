@@ -508,19 +508,23 @@ static int nfc_parse_dts_init(struct nfc_info *nfc)
     }
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6,3,0)
-if(*hwid_val < 1) {
+if((*hwid_val - 48) < 1) {
+    TMS_INFO("hwid_val = %d, old-ven-gpio\n", (*hwid_val - 48));
     nfc->hw_res.ven_gpio = of_get_named_gpio_flags(np, "tms,old-ven-gpio", 0,
                                                    &nfc->hw_res.ven_flag);
 }
 else {
+    TMS_INFO("hwid_val = %d, new-ven-gpio\n", (*hwid_val - 48));
     nfc->hw_res.ven_gpio = of_get_named_gpio_flags(np, "tms,ven-gpio", 0,
                                                    &nfc->hw_res.ven_flag);
 }
 #else
-if(*hwid_val < 1) {
+if((*hwid_val - 48) < 1) {
+    TMS_INFO("hwid_val = %d, old-ven-gpio\n", (*hwid_val - 48));
     nfc->hw_res.ven_gpio = of_get_named_gpio(np, "tms,old-ven-gpio", 0);
 }
 else {
+    TMS_INFO("hwid_val = %d, new-ven-gpio\n", (*hwid_val - 48));
     nfc->hw_res.ven_gpio = of_get_named_gpio(np, "tms,ven-gpio", 0);
 }
     nfc->hw_res.ven_flag = 1;
