@@ -474,6 +474,84 @@ static int sgm4154x_set_ichrg_curr(struct charger_device *chg_dev, unsigned int 
 
 	return ret;
 }
+#define  sgm_termina_vol_add0(sgm)  sgm4154x_update_bits(sgm, 0x0f,0xc0,0x00)
+#define  sgm_termina_vol_add8(sgm)  sgm4154x_update_bits(sgm, 0x0f,0xc0,0x40)
+#define  sgm_termina_vol_dec8(sgm)  sgm4154x_update_bits(sgm,  0x0f,0xc0,0x80)
+#define  sgm_termina_vol_dec16(sgm) sgm4154x_update_bits(sgm, 0x0f,0xc0,0xc0)
+
+static u8 sgm_ft(struct sgm4154x_device *sgm,u32 vol)
+{
+	u8 reg_val,reg_remain;
+
+	vol = vol/1000;
+
+	if (vol < 3856)
+		vol = 3856;
+	else if (vol >= 4624)
+		vol = 4624;
+
+	reg_val = (vol - 3856) / 32;
+
+	reg_remain =(vol - 3856) % 32;
+
+	if(reg_remain >16)
+	{
+
+		if(reg_remain >24)
+		{
+			reg_val ++;
+			sgm_termina_vol_add0(sgm);
+		}
+	       else
+		{
+			reg_val ++;
+			sgm_termina_vol_dec8(sgm);
+		}
+	}
+	else
+	{
+		if(reg_remain >8)
+		{
+			reg_val ++;
+			sgm_termina_vol_dec16(sgm);
+		}
+		else
+			sgm_termina_vol_add8(sgm);
+	}
+
+	return reg_val;
+}
+#define  sc_termina_vol_add0(sgm)  sgm4154x_update_bits(sgm, 0x0d,0xc0,0x00)
+#define  sc_termina_vol_add8(sgm)  sgm4154x_update_bits(sgm, 0x0d,0xc0,0x40)
+#define  sc_termina_vol_add16(sgm)  sgm4154x_update_bits(sgm,0x0d,0xc0,0x80)
+#define  sc_termina_vol_add24(sgm) sgm4154x_update_bits(sgm, 0x0d,0xc0,0xc0)
+
+static u8 sc_ft(struct sgm4154x_device *sgm,u32 vol)
+{
+	u8 reg_val,reg_remain;
+
+	vol = vol/1000;
+
+	if (vol < 3848)
+		vol = 3848;
+	else if (vol >= 4864)
+		vol = 4864;
+
+	reg_val = (vol - 3848) / 32;
+
+	reg_remain =(vol - 3848) % 32;
+
+	if(reg_remain >24)
+		sc_termina_vol_add24(sgm);
+	else if(reg_remain >16)
+		sc_termina_vol_add16(sgm);
+	else if(reg_remain >8)
+		sc_termina_vol_add8(sgm);
+	else
+		sc_termina_vol_add0(sgm);
+
+	return reg_val;
+}
 
 static int sgm4154x_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt)
 {
@@ -481,21 +559,11 @@ static int sgm4154x_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt)
 	u8 reg_val;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
-	if (g_vendor_type == VENDOR_ID_SGM41512SD) {
-		if (chrg_volt < 3848000)
-			chrg_volt = 3848000;
-		else if (chrg_volt > 4864000)
-			chrg_volt = 4864000;
-		reg_val = (chrg_volt - 3848000) / SGM4154x_VREG_V_STEP_uV;
-		}
-	else{
-	if (chrg_volt < SGM4154x_VREG_V_MIN_uV)
-		chrg_volt = SGM4154x_VREG_V_MIN_uV;
-	else if (chrg_volt > sgm->init_data.max_vreg)
-		chrg_volt = sgm->init_data.max_vreg;
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+		reg_val = sc_ft(sgm,chrg_volt);
+	else
+		reg_val = sgm_ft(sgm,chrg_volt);
 
-	reg_val = (chrg_volt - SGM4154x_VREG_V_MIN_uV) / SGM4154x_VREG_V_STEP_uV;
-		}
 	reg_val = reg_val << 3;
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_4,
 			SGM4154x_VREG_V_MASK, reg_val);
@@ -506,19 +574,42 @@ static int sgm4154x_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt)
 static int sgm4154x_get_chrg_volt(struct charger_device *chg_dev,unsigned int *volt)
 {
 	int ret;
-	u8 vreg_val;
+	u8 reg_val;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
-	ret = sgm4154x_read_reg(sgm, SGM4154x_CHRG_CTRL_4, &vreg_val);
+	ret = sgm4154x_read_reg(sgm, SGM4154x_CHRG_CTRL_4, &reg_val);
 	if (ret)
 		return ret;
 
-	vreg_val = (vreg_val & SGM4154x_VREG_V_MASK) >> 3;
+	reg_val = (reg_val & SGM4154x_VREG_V_MASK) >> 3;
 
-	if (g_vendor_type == VENDOR_ID_SGM41512SD)
-		*volt = vreg_val * SGM4154x_VREG_V_STEP_uV + 3848000;
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+	{
+		*volt = reg_val * 32 + 3848;
+		ret = sgm4154x_read_reg(sgm, 0x0d, &reg_val);
+
+		if((reg_val & 0xc0) == 0x40)
+			*volt += 8;
+		else if((reg_val & 0xc0) == 0x80)
+			*volt += 16;
+		else if((reg_val & 0xc0) == 0xc0)
+			*volt += 24;
+	}
        else
-		*volt = vreg_val * SGM4154x_VREG_V_STEP_uV + SGM4154x_VREG_V_MIN_uV;
+       {
+		*volt = reg_val * 32 + 3856;
+		ret = sgm4154x_read_reg(sgm, 0x0f, &reg_val);
+
+		if((reg_val & 0xc0) == 0x40)
+			*volt += 8;
+		else if((reg_val & 0xc0) == 0x80)
+			*volt -= 8;
+		else if((reg_val & 0xc0) == 0xc0)
+			*volt -= 16;
+       }
+	pr_info("%s;%d;\n",__func__,*volt);
+
+	*volt *= 1000;
 
 	return 0;
 }
@@ -777,7 +868,10 @@ static int sgm4154x_get_state(struct sgm4154x_device *sgm, struct sgm4154x_state
 		pr_err("read SGM4154x_INPUT_DET fail\n");
 		return ret;
 	}
-	state->input_det_done = !!(det_done & SGM4154x_INPUT_DET_DONE_MASK);
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+		state->input_det_done = !!(det_done & 0x40);
+	else
+		state->input_det_done = !!(det_done & SGM4154x_INPUT_DET_DONE_MASK);
 
 	return 0;
 }
@@ -1871,9 +1965,10 @@ static int sgm4154x_force_dpdm(struct sgm4154x_device *sgm)
 {
 
 	pr_info("enter\n");
-
-	return sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_7,
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_7,
 	        SGM4154x_FORCE_DPDM, SGM4154x_FORCE_DPDM);
+	return 0;
 }
 
 static void retry_charger_detect_work_func(struct work_struct *work)
@@ -1913,6 +2008,7 @@ static void charger_detect_work_func(struct work_struct *work)
 		pr_err("Cann't get sgm4154x_device\n");
 		return;
 	}
+	sgm4154x_dump_register(sgm->chg_dev);
 
 	if (!sgm->charger_wakelock->active)
 		__pm_stay_awake(sgm->charger_wakelock);
@@ -2036,7 +2132,6 @@ static void charger_detect_work_func(struct work_struct *work)
 	pr_info("Update: chg_type:%d, psy_usb_type:%d\n", sgm->chg_type, sgm->psy_usb_type);
 #endif
 	//sgm4154x_enable_charger(sgm);
-	sgm4154x_dump_register(sgm->chg_dev);
 
 //err:
 	//release wakelock
