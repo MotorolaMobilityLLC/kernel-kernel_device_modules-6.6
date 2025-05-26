@@ -34,43 +34,17 @@
 #define PE_EVENT_DBG_ENABLE	1
 #define PE_STATE_INFO_ENABLE	1
 #define TCPC_INFO_ENABLE	1
-/*TN Begin modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_SC2150)
-#define TCPC_TIMER_DBG_ENABLE	1
-#else
+
 #define TCPC_TIMER_DBG_ENABLE	0
-#endif /* CONFIG_OEM_TCPC_PD_SC2150 */
-/*TN End modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
 #define PE_INFO_ENABLE		1
-/*TN Begin modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_SC2150)
-#define TCPC_DBG_ENABLE		1
-#define TCPC_DBG2_ENABLE	1
-#else
 #define TCPC_DBG_ENABLE		0
 #define TCPC_DBG2_ENABLE	0
-#endif /* CONFIG_OEM_TCPC_PD_SC2150 */
-/*TN End modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
 #define DPM_INFO_ENABLE		1
 #define DPM_INFO2_ENABLE	0
-/*TN Begin modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_SC2150)
-#define DPM_DBG_ENABLE		1
-#else
 #define DPM_DBG_ENABLE		0
-#endif /* CONFIG_OEM_TCPC_PD_SC2150 */
-/*TN End modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
 #define PD_ERR_ENABLE		1
-/*TN Begin modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_SC2150)
-#define PE_DBG_ENABLE		1
-#define TYPEC_DBG_ENABLE	1
-#else
 #define PE_DBG_ENABLE		0
 #define TYPEC_DBG_ENABLE	0
-#endif /* CONFIG_OEM_TCPC_PD_SC2150 */
-/*TN End modified by jirui.li/860702 20240706 CR/EKLAMU-202*/
-
 #define DP_INFO_ENABLE		1
 #define DP_DBG_ENABLE		0
 
