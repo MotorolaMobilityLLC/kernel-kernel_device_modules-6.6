@@ -830,8 +830,6 @@ static int sgm4154x_get_state(struct sgm4154x_device *sgm, struct sgm4154x_state
 	state->therm_stat = !!(chrg_stat & SGM4154x_THERM_STAT);
 	state->vsys_stat = !!(chrg_stat & SGM4154x_VSYS_STAT);
 
-	pr_info("chrg_type:0x%x, chrg_stat:0x%x, online:%d\n",
-		state->chrg_type, state->chrg_stat, state->online);
 
 	ret = sgm4154x_read_reg(sgm, SGM4154x_CHRG_FAULT, &fault);
 	if (ret) {
@@ -872,6 +870,9 @@ static int sgm4154x_get_state(struct sgm4154x_device *sgm, struct sgm4154x_state
 		state->input_det_done = !!(det_done & 0x40);
 	else
 		state->input_det_done = !!(det_done & SGM4154x_INPUT_DET_DONE_MASK);
+
+	pr_info("chrg_type:0x%x, chrg_stat:0x%x, online:%d,vbus:%d;\n",
+		state->chrg_type, state->chrg_stat, state->online,state->vbus_gd);
 
 	return 0;
 }
@@ -934,11 +935,16 @@ static int sgm4154x_get_charge_stat(struct sgm4154x_device *sgm)
 
 static int sgm4154x_set_hiz_en(struct charger_device *chg_dev, bool hiz_en)
 {
-	u8 reg_val;
+	u8 reg_val,get_hiz;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
+
+	sgm4154x_read_reg(sgm, SGM4154x_CHRG_CTRL_0,&get_hiz);
 
 	pr_info("set %s\n", hiz_en ? "enable" : "disable");
 	reg_val = hiz_en ? SGM4154x_HIZ_EN : 0;
+
+	if(!reg_val && (get_hiz & SGM4154x_HIZ_EN))
+		sgm->set_hiz_disable = true;
 
 	return sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_0,
 			SGM4154x_HIZ_EN, reg_val);
@@ -2152,6 +2158,13 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 
 	//lock wakelock
 	pr_info("enter\n");
+	if(sgm->set_hiz_disable && g_vendor_type == VENDOR_ID_SC89602D)
+	{
+		sgm->set_hiz_disable = false;
+		pr_err("set_hiz_disable;\n");
+		return IRQ_HANDLED;
+	}
+
 #if 1
 	ret = sgm4154x_get_state(sgm, &state);
 	if (ret) {
