@@ -404,7 +404,7 @@ static int SGM41542s_set_ichrg_curr(struct charger_device *chg_dev, unsigned int
 	else if ( uA > sgm->init_data.max_ichg)
 		uA = sgm->init_data.max_ichg;
 
-	reg_val = uA / SGM41542s_ICHRG_I_STEP_uA;
+	reg_val = (uA +30000) / SGM41542s_ICHRG_I_STEP_uA;
 
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_2,
 			SGM41542s_ICHRG_I_MASK, reg_val);
@@ -423,7 +423,7 @@ static int SGM41542s_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt
 	else if (chrg_volt > sgm->init_data.max_vreg)
 		chrg_volt = sgm->init_data.max_vreg;
 
-	reg_val = (chrg_volt - SGM41542s_VREG_V_MIN_uV) / SGM41542s_VREG_V_STEP_uV;
+	reg_val = (chrg_volt - SGM41542s_VREG_V_MIN_uV +SGM41542s_VREG_V_STEP_uV/2) / SGM41542s_VREG_V_STEP_uV;
 	reg_val = reg_val << 1;
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_4,
 			SGM41542s_VREG_V_MASK, reg_val);
@@ -443,10 +443,7 @@ static int SGM41542s_get_chrg_volt(struct charger_device *chg_dev,unsigned int *
 
 	vreg_val = (vreg_val & SGM41542s_VREG_V_MASK) >> 1;
 
-	if (70 == vreg_val)
-		*volt = 4200000; //default
-	else if (vreg_val < 25)
-		*volt = vreg_val * SGM41542s_VREG_V_STEP_uV + SGM41542s_VREG_V_MIN_uV;
+	*volt = vreg_val * SGM41542s_VREG_V_STEP_uV + SGM41542s_VREG_V_MIN_uV;
 
 	return 0;
 }
@@ -544,6 +541,18 @@ static int SGM41542s_get_input_volt_lim(struct charger_device *chg_dev, u32 *uV)
 	return 0;
 }
 
+static int SGM41542s_get_ibus(struct charger_device *chg_dev, u32 *ma)
+{
+	int ret;
+	u32 step=25100;//ua
+	u8 val;
+	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
+
+	ret = SGM41542s_read_reg(sgm, sgm41542s_CON18X, &val);  //read ibus adc
+	*ma =val*step;
+
+	return 0;
+}
 __maybe_unused static int SGM41542s_get_input_minvolt_lim(struct charger_device *chg_dev, u32 *uV)
 {
 	*uV = SGM41542s_VINDPM_V_MIN_uV;
@@ -906,6 +915,9 @@ static int SGM41542s_plug_in(struct charger_device *chg_dev)
 	sgm->state = state;
 	mutex_unlock(&sgm->lock);
 
+	ret = SGM41542s_update_bits(sgm, sgm41542s_CON11X,
+			0x10, 0x10);  //start adc
+
 	power_supply_changed(sgm->charger);
 	return ret;
 }
@@ -923,6 +935,9 @@ static int SGM41542s_plug_out(struct charger_device *chg_dev)
 		pr_err("Failed to disable charging:%d\n", ret);
 	}
 	sgm->pd_type_detected = false;
+
+	ret = SGM41542s_update_bits(sgm, sgm41542s_CON11X,
+			0x10, 0x00);  //stop adc
 	return ret;
 }
 
@@ -2235,7 +2250,7 @@ static struct charger_ops SGM41542s_chg_ops = {
 	/* ADC */
 	//.get_adc = mt6375_get_adc,
 	//.get_vbus_adc = mt6375_get_vbus,
-	//.get_ibus_adc = mt6375_get_ibus,
+	.get_ibus_adc = SGM41542s_get_ibus,
 	//.get_ibat_adc = mt6375_get_ibat,
 	//.get_tchg_adc = mt6375_get_tchg,
 	//.get_zcv = mt6375_get_zcv,
