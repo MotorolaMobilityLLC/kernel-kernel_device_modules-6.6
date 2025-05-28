@@ -220,6 +220,83 @@ int chr_get_debug_level(void)
 }
 EXPORT_SYMBOL(chr_get_debug_level);
 
+static int find_battery_sn(const char *target)
+{
+	for (int i = 0; i < BATTERY_SN_NUMBER; i++) {
+		if (strcmp(BatterySn[i], target) == 0) {
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+			FULL_PRODUCT_DEVICE_INFO(ID_BATTERY, BatterySn[i]);
+#endif
+			return i;
+		}
+	}
+	return -1;
+}
+
+static int find_battery_id(const char *target)
+{
+	for (int i = 0; i < BATTERY_ID_NUMBER; i++) {
+		if (strcmp(BatteryId[i], target) == 0) {
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+			FULL_PRODUCT_DEVICE_INFO(ID_BATTERY, BatteryId[i]);
+#endif
+			return i;
+		}
+	}
+	return -1;
+}
+static bool get_batteryid(void)
+{
+	const char *bat_info = NULL;
+	int bat_info_index;
+	int battery_id;
+	bool is_7k = false;
+
+	bat_info = oem_battery_sn();
+	chr_err("battery profile name: %s\n", bat_info);
+	bat_info_index = find_battery_sn(bat_info);
+	if (bat_info_index < 0) {
+		battery_id = find_battery_id(bat_info);
+		if(battery_id <0)
+			battery_id = 0;
+	}
+	else{
+	switch(bat_info_index) {
+		case 0:
+		case 6:
+			battery_id = 0;
+			break;
+		case 1:
+		case 7:
+			battery_id = 1;
+			break;
+		case 2:
+		case 8:
+			battery_id = 2;
+			break;
+		case 3:
+		case 9:
+			battery_id = 3;
+			break;
+		case 4:
+		case 10:
+			battery_id = 4;
+			break;
+		case 5:
+		case 11:
+			battery_id = 5;
+			break;
+		default:
+			battery_id = 0;
+			break;
+	}
+		}
+	chr_err("battery profile id: %d, index: %d\n", battery_id, bat_info_index);
+	if(battery_id ==4 ||battery_id ==5 )
+		is_7k= true;
+	return is_7k;
+}
+
 void _wake_up_charger(struct mtk_charger *info)
 {
 	unsigned long flags;
@@ -271,6 +348,9 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 	int byte_len, i, rc;
 #endif
 /* TN End modified by hao.jia/809321 20240628 CR/EKLAMU-202 */
+	bool is_7k = false;
+	char  name[64];
+	is_7k = get_batteryid();
 
 	boot_node = of_parse_phandle(dev->of_node, "bootmode", 0);
 	if (!boot_node)
@@ -720,27 +800,47 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 		chr_err("use default jeita_temp_above_t4_icurrent:0\n");
 		info->data.jeita_temp_above_t4_icurrent = JEITA_TEMP_ABOVE_T4_CURRENT;
 	}
-	if (of_property_read_u32(np, "jeita_temp_t3_to_t4_icurrent", &val) >= 0)
+
+	if(is_7k)
+		strncpy(name,"jeita_temp_t3_to_t4_icurrent-7k",64);
+	else
+		strncpy(name,"jeita_temp_t3_to_t4_icurrent",64);
+	if (of_property_read_u32(np, name, &val) >= 0)
 		info->data.jeita_temp_t3_to_t4_icurrent = val;
 	else {
 		chr_err("use default jeita_temp_t3_to_t4_icurrent:%d\n",
 			JEITA_TEMP_T3_TO_T4_CURRENT);
 		info->data.jeita_temp_t3_to_t4_icurrent = JEITA_TEMP_T3_TO_T4_CURRENT;
 	}
-	if (of_property_read_u32(np, "jeita_temp_t2_to_t3_icurrent", &val) >= 0)
+
+	if(is_7k)
+		strncpy(name,"jeita_temp_t2_to_t3_icurrent-7k",64);
+	else
+		strncpy(name,"jeita_temp_t2_to_t3_icurrent",64);
+	if (of_property_read_u32(np, name, &val) >= 0)
 		info->data.jeita_temp_t2_to_t3_icurrent = val;
 	else {
 		chr_err("use default jeita_temp_t2_to_t3_icurrent:%d\n",
 			JEITA_TEMP_T2_TO_T3_CURRENT);
 		info->data.jeita_temp_t2_to_t3_icurrent = JEITA_TEMP_T2_TO_T3_CURRENT;
 	}
-	if (of_property_read_u32(np, "jeita_temp_t1_to_t2_icurrent", &val) >= 0)
+
+	if(is_7k)
+		strncpy(name,"jeita_temp_t1_to_t2_icurrent-7k",64);
+	else
+		strncpy(name,"jeita_temp_t1_to_t2_icurrent",64);
+	if (of_property_read_u32(np, name, &val) >= 0)
 		info->data.jeita_temp_t1_to_t2_icurrent = val;
 	else {
 		chr_err("use default jeita_temp_t1_to_t2_icurrent:%d\n",
 			JEITA_TEMP_T1_TO_T2_CURRENT);
 		info->data.jeita_temp_t1_to_t2_icurrent = JEITA_TEMP_T1_TO_T2_CURRENT;
 	}
+
+	if(is_7k)
+		strncpy(name,"jeita_temp_t0_to_t1_icurrent-7k",64);
+	else
+		strncpy(name,"jeita_temp_t0_to_t1_icurrent",64);
 	if (of_property_read_u32(np, "jeita_temp_t0_to_t1_icurrent", &val) >= 0)
 		info->data.jeita_temp_t0_to_t1_icurrent = val;
 	else {
@@ -3057,6 +3157,8 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 	int rc = 0;
 	int byte_len;
 	int i;
+	bool is_7k = false;
+	char  name[64];
 
 	if (!node) {
 		chr_err("[%s]pe50 dtree info. missing\n",__func__);
@@ -3102,8 +3204,14 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 		chr_err("[%s]pe50 cycle cv steps is not set\n", __func__);
 	}
 #endif
+	is_7k = get_batteryid();
 
-	if (of_find_property(node, "pe50,pe50-temp-zones", &byte_len)) {
+	if(is_7k)
+		strncpy(name,"pe50,pe50-temp-zones-7k",32);
+	else
+		strncpy(name,"pe50,pe50-temp-zones",32);
+
+	if (of_find_property(node,name, &byte_len)) {
 		if ((byte_len / sizeof(u32)) % 4) {
 			chr_err("[%s]DT error wrong pe50 temp zones\n",__func__);
 			return -ENODEV;
@@ -3119,7 +3227,7 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 			byte_len / sizeof(struct pe50_temp_zone);
 
 		rc = of_property_read_u32_array(node,
-				"pe50,pe50-temp-zones",
+				name,
 				(u32 *)info->pe50.temp_zones,
 				byte_len / sizeof(u32));
 		if (rc < 0) {
@@ -3145,7 +3253,12 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 		chr_err("[%s]pe50 temp zones is not set\n", __func__);
 	}
 
-	if (of_find_property(node, "pe50,pe50-ffc-zones", &byte_len)) {
+	if(is_7k)
+		strncpy(name,"pe50,pe50-ffc-zones-7k",32);
+	else
+		strncpy(name,"pe50,pe50-ffc-zones",32);
+
+	if (of_find_property(node, name, &byte_len)) {
 		if ((byte_len / sizeof(u32)) % 3) {
 			chr_err("DT error wrong pe50 ffc zones\n");
 			return -ENODEV;
@@ -3161,7 +3274,7 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 			return -ENOMEM;
 
 		rc = of_property_read_u32_array(node,
-				"pe50,pe50-ffc-zones",
+				name,
 				(u32 *)info->pe50.ffc_zones,
 				byte_len / sizeof(u32));
 		if (rc < 0) {
@@ -3862,7 +3975,7 @@ static bool pe50_has_current_tapered(struct mtk_charger *info,
 		if (allowed_fcc >= taper_ma)
 			target_ma = taper_ma;
 		else
-			target_ma = allowed_fcc - TAPER_DROP_MA_PE50;
+			target_ma = allowed_fcc;//- TAPER_DROP_MA_PE50;
 	}
 
 	chr_info("%s: curr target_ma:%d, batt_ma:%d\n", __func__, target_ma, batt_ma);
@@ -3915,7 +4028,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 	int target_fv = -EINVAL;
 
 	/* Collect Current Information */
-#if 0
+#if 1
 	rc = pe50_get_prop_from_battery(info,
 				POWER_SUPPLY_PROP_VOLTAGE_NOW, &val);
 	if (rc < 0) {
@@ -4010,8 +4123,14 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		val.intval = true;
 		pe50_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
 	} else {
-		max_fv_mv = pe50->base_fv_mv;
-		info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
+		//max_fv_mv = pe50->base_fv_mv;
+		//info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
+
+		max_fv_mv = pe50_get_ffc_fv(info, batt_temp);
+
+
+		if (max_fv_mv == 0)
+			max_fv_mv = pe50->base_fv_mv;
 
 		val.intval = false;
 		pe50_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
@@ -4202,7 +4321,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		info->pe50.batt_health = POWER_SUPPLY_HEALTH_GOOD;
 	}
 
-	chr_info("[%s]FV %d mV, FCC %d mA\n",
+	chr_err("[%s]FV %d mV, FCC %d mA\n",
 		 __func__, target_fv, target_fcc);
 	chr_err("[%s]Step State = %s\n", __func__,
 		stepchg_str[(int)pe50->pres_chrg_step]);
@@ -5573,7 +5692,7 @@ static int charger_routine_thread(void *arg)
 		check_dynamic_mivr(info);
 /* TN Begin modified by xinjun.lu/860715 20240821 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
-		if (!IS_ERR_OR_NULL(info->current_alg) && info->current_alg->alg_id == PE5_ID)
+		if (!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID || info->current_alg->alg_id == PE_ID ||info->current_alg->alg_id == PDC_ID))
 			pe50_charger_check_status(info);
 #endif
 /* TN End modified by xinjun.lu/860715 20240821 CR/EKLAMU-202 */

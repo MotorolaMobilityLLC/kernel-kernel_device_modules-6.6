@@ -180,7 +180,7 @@ static void select_cv(struct mtk_charger *info)
 #endif /* CONFIG_OEM_TURBO_CHARGER */
 #if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
 	if (!IS_ERR_OR_NULL(info->current_alg) &&
-			info->current_alg->alg_id == PE5_ID &&
+			(info->current_alg->alg_id == PE5_ID || info->current_alg->alg_id == PE_ID ||info->current_alg->alg_id == PDC_ID) &&
 			chg_alg_is_algo_running(info->current_alg) &&
 			info->sw_jeita.sm == TEMP_T2_TO_T3) {
 		constant_voltage = info->pe50.target_fv;
@@ -550,7 +550,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 
 /* TN Begin modified by xinjun.lu/860715 20240924 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
-	if (!IS_ERR_OR_NULL(info->current_alg) && info->current_alg->alg_id == PE5_ID) {
+	if (!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID ||info->current_alg->alg_id == PE_ID  ||info->current_alg->alg_id == PDC_ID )) {
 		pdata->charging_current_limit = ((info->pe50.target_fcc < 0) ? 0 : info->pe50.target_fcc);
 		info->pe50.target_usb = pdata->input_current_limit;
 	}
