@@ -88,6 +88,24 @@
 			<45 4528 1500>,
 			<60 4208 300>;
 /* TN End modified by xinjun.lu/860715 20240905 CR/EKLAMU-202 */
+
+	jeita_temp_t3_to_t4_icurrent-7k = <3400000>;
+	jeita_temp_t2_to_t3_icurrent-7k = <4000000>;
+	jeita_temp_t1_to_t2_icurrent-7k = <3400000>;
+	jeita_temp_t0_to_t1_icurrent-7k = <1362000>;
+
+	pe50,pe50-temp-zones-7k = <0 4200 1362 1362>,
+			<10 4250 3400 2040>,
+			<10 4500 2040 2040>,
+			<15 4500 3400 3400>,
+			<45 4500 4000 4000>,
+			<60 4200 3400 0>;
+	pe50,pe50-ffc-zones-7k = <0 4200 340>,
+			<15 4500 340>,
+			<25 4530 738>,
+			<35 4530 907>,
+			<45 4530 1500>,
+			<60 4200 340>;
 	/* ffc bat cfg */
 	ffc-batt-zone = <0 4208 300>,
 			<15 4496 300>,
