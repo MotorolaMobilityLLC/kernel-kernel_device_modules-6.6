@@ -39,8 +39,17 @@
 #define	CON10X_OVP_MASK		0x03
 #define	CON10X_OVP_SHIFT		6
 
+//CON11X
+#define sgm41542s_CON11X  0x11
+
 //CON12X
 #define sgm41542s_CON12X  0x12
+
+//CON18X
+#define	sgm41542s_CON18X		0x18
+
+//CON19X
+#define	sgm41542s_CON19X		0x19
 
 //CON1BX
 #define	sgm41542s_CON1BX		0x1B
