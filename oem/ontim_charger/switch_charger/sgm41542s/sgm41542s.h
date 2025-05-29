@@ -261,6 +261,7 @@ struct SGM41542s_device {
 	int force_detect_count;
 	bool battery_full;
 	bool pd_type_detected;
+	bool set_hiz_disable;
 };
 
 #endif /* _SGM41542s_CHARGER_H__ */
