@@ -637,8 +637,6 @@ static int SGM41542s_get_state(struct SGM41542s_device *sgm, struct SGM41542s_st
 	state->therm_stat = !!(chrg_stat & SGM41542s_THERM_STAT);
 	state->vsys_stat = !!(chrg_stat & SGM41542s_VSYS_STAT);
 
-	pr_info("chrg_type:0x%x, chrg_stat:0x%x, online:%d\n",
-		state->chrg_type, state->chrg_stat, state->online);
 
 	ret = SGM41542s_read_reg(sgm, SGM41542s_CHRG_FAULT, &fault);
 	if (ret) {
@@ -676,6 +674,9 @@ static int SGM41542s_get_state(struct SGM41542s_device *sgm, struct SGM41542s_st
 		return ret;
 	}
 	state->input_det_done = !!(det_done & SGM41542s_INPUT_DET_DONE_MASK);
+
+	pr_info("chrg_type:0x%x, chrg_stat:0x%x, online:%d,vbus:%d;\n",
+		state->chrg_type, state->chrg_stat, state->online,state->vbus_gd);
 
 	return 0;
 }
@@ -738,11 +739,15 @@ static int SGM41542s_get_charge_stat(struct SGM41542s_device *sgm)
 
 static int SGM41542s_set_hiz_en(struct charger_device *chg_dev, bool hiz_en)
 {
-	u8 reg_val;
+	u8 reg_val,get_hiz;
 	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
 
 	pr_info("set %s\n", hiz_en ? "enable" : "disable");
 	reg_val = hiz_en ? SGM41542s_HIZ_EN : 0;
+
+	SGM41542s_read_reg(sgm, sgm41542s_CON12X,&get_hiz);
+	if(!reg_val && (get_hiz & SGM41542s_HIZ_EN))
+		sgm->set_hiz_disable = true;
 
 	return SGM41542s_update_bits(sgm, sgm41542s_CON12X,
 			SGM41542s_HIZ_EN, reg_val);
@@ -1702,6 +1707,12 @@ static irqreturn_t SGM41542s_irq_handler_thread(int irq, void *private)
 
 	//lock wakelock
 	pr_info("enter\n");
+	if(sgm->set_hiz_disable)
+	{
+		sgm->set_hiz_disable = false;
+		pr_err("set_hiz_disable;\n");
+		return IRQ_HANDLED;
+	}
 #if 1
 	ret = SGM41542s_get_state(sgm, &state);
 	if (ret) {
