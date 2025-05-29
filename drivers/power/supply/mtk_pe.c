@@ -564,7 +564,7 @@ static int pe_get_conditional_vbus(struct chg_alg_device *alg, u32 uA)
 	int chr_volt = 0, orig_chr_current = 0;
 
 	pe_hal_get_charging_current(alg, CHG1, &orig_chr_current);
-	pe_hal_set_charging_current(alg, CHG1, uA);
+	//pe_hal_set_charging_current(alg, CHG1, uA);
 	msleep(20);
 	chr_volt = pe_hal_get_vbus(alg);
 	pe_hal_set_charging_current(alg, CHG1, orig_chr_current);
