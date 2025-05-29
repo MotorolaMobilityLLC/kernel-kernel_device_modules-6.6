@@ -136,6 +136,13 @@ struct record_state {
 };
 
 static unsigned char g_user_buf[USER_STR_BUFF] = {0};
+#ifdef ENABLE_TP_ILI_LOG_CAPTURE
+static unsigned char delta_buf[DEBUG_DATA_FILE_SIZE] = {0};
+#define ILI_SPI_NAME "ilitek"
+#define ILI_SPI_NAME_PRIMARY "primary"
+static struct class *touchscreen_class;
+static struct device *touchscreen_class_dev;
+#endif
 
 int ili_str2hex(char *str)
 {
@@ -4168,6 +4175,224 @@ void touch_info_node_init(void)
 	}
 }
 
+#ifdef ENABLE_TP_ILI_LOG_CAPTURE
+int ili_get_frame_log_capture(u8 *buf,u16 llen)
+{
+	int cdc_starIdx = 0;
+	int len =0;
+
+	u8 row, col =0;
+	int j =0;
+	u16 temp =0;
+	unsigned char *ptr;
+	if(!ilits->allow_capture)
+	{
+		ILI_DBG("not allow capture");
+	}
+	if (ilits->rib.nReportResolutionMode == POSITION_LOW_RESOLUTION) {
+		cdc_starIdx = P5_X_DEBUG_LOW_RESOLUTION_FINGER_DATA_LENGTH;
+	} else if (ilits->rib.nReportResolutionMode == POSITION_HIGH_RESOLUTION) {
+		cdc_starIdx = P5_X_DEBUG_HIGH_RESOLUTION_FINGER_DATA_LENGTH;
+	}
+	row = ilits->ych_num;
+	col = ilits->xch_num;
+
+	if(llen < cdc_starIdx+2*row*col)
+	{
+		ILI_ERR("data lens is not match\n");
+		return 0;
+	}
+//	ipio_memcpy(ilits->capture_buf, buf, llen, TR_BUF_SIZE);
+	ptr = &buf[cdc_starIdx];
+
+	len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "\n======== Deltadata ========\n       ");
+
+	for (j = 0; j < col; j++)
+		len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "[X%02d] ,", j);
+	for (j = 0; j < row * col; j++, ptr += 2) {
+		temp = (*ptr << 8) + *(ptr + 1);
+		if (j % col == 0)
+			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "\n[Y%02d] ,", (j / col));
+		if (temp & 0x8000)//temp & 1000000000000000
+			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "%5d, ", (s16)(temp - 0x10000));//0xfffd - 0x10000
+		else
+			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "%5d, ", temp);
+		if (j < col)
+			ILI_DBG("0x%x, ", temp);
+	}
+	len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "\n[X] ,");
+	for (j = 0; j < row + col; j++, ptr += 2) {
+		temp = (*ptr << 8) + *(ptr + 1);
+		if (j == col)
+			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "\n[Y] ,");
+                if (temp & 0x8000)
+			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "%5d, ", (s16)(temp - 0x10000));
+                else
+			len += snprintf(delta_buf +len, DEBUG_DATA_FILE_SIZE - len, "%5d, ", temp);
+	}
+	ili_put_fifo_with_discard(delta_buf,len);
+
+	return len;
+}
+static int frame_log_capture_start(u8 type)
+{
+	u8 data_type = 0;
+	int ret =0;
+	u8 cmd[2] = { 0 };
+
+	if (atomic_read(&ilits->tp_reset) == START) {
+		ILI_ERR("ignore request! tp reset atomic is START.\n");
+		return -EINVAL;
+	}
+	if (ilits->tp_suspend == true) {
+		ILI_ERR("tp is in sleep mode\n");
+		return -EINVAL;
+	}
+	data_type = type;
+	if (ili_set_tp_data_len(DATA_FORMAT_DEBUG, false, &data_type) < 0) {
+		ILI_ERR("Failed to set tp data length\n");
+		ret = -EINVAL;
+		goto out;
+	}
+	mutex_lock(&ilits->touch_mutex);
+
+	if (ilits->chip->core_ver < CORE_VER_1700) {
+		cmd[0] = 0xFA;
+		cmd[1] = P5_X_FW_SIGNAL_DATA_MODE;
+		ret = ilits->wrapper(cmd, 2, NULL, 0, ON, OFF);
+		if(ret <0) {
+			ILI_ERR("write diff cmd fail\n");
+		}
+	}
+	mutex_unlock(&ilits->touch_mutex);
+	ilits->allow_capture= true;
+out:
+	return ret;
+}
+
+void frame_log_capture_stop(void)
+{
+	u8 data_type =0;
+	data_type = P5_X_FW_SIGNAL_DATA_MODE;
+	if (ili_set_tp_data_len(DATA_FORMAT_DEMO, false, &data_type) < 0)
+		ILI_ERR("Failed to set tp data length\n");
+
+	ilits->allow_capture= false;
+
+}
+static ssize_t ili_dbg_data_show(struct device *dev,
+	struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%02x\n", 0x01);
+}
+
+static ssize_t ili_dbg_data_store(struct device *dev,
+	struct device_attribute *attr, const char *buf, size_t count)
+{
+	int ret =0;
+	int value = 0;
+	if(!buf || count <=0)
+		return 0;
+
+	ret = sscanf(buf,"%d",&value);
+	if(ret < 0){
+		ILI_ERR("failed to convert value\n");
+	}
+
+	ili_clear_kfifo();
+	if(value == 1){
+		ILI_INFO("P5_X_FW_SIGNAL_DATA_MODE 0xF2 0x02 0x03\n");
+		ret = frame_log_capture_start(P5_X_FW_SIGNAL_DATA_MODE);
+		if(ret < 0)
+			ILI_ERR("start debug mode error\n");
+	}else if(value == 2){
+		ILI_INFO("P5_X_FW_RAW_DATA_MODE 0xF2 0x02 0x08\n");
+		ret = frame_log_capture_start(P5_X_FW_RAW_DATA_MODE);
+		if(ret < 0)
+			ILI_ERR("start rawdata mode error\n");
+	}else if(value == 3){
+		ILI_INFO("P5_X_FW_BASE_DATA_MODE 0xF2 0x02 0x09 0x03\n");
+		ret = frame_log_capture_start(P5_X_FW_BASE_DATA_MODE);
+		if(ret < 0)
+			ILI_ERR("start base mode error\n");
+	}else{
+		ILI_INFO("frame_log_capture_stop \n");
+		frame_log_capture_stop();
+	}
+	return count;
+}
+
+static struct device_attribute touchscreen_attributes[] = {
+	__ATTR(log_trigger, S_IRUGO | S_IWUSR | S_IWGRP, ili_dbg_data_show, ili_dbg_data_store),
+	__ATTR_NULL
+};
+
+int ilitek_sys_init(void)
+{
+	int i;
+	s32 ret = 0;
+	dev_t devno;
+	struct device_attribute *attrs = touchscreen_attributes;
+
+#ifdef ILI_PRIMARY_NODE
+	ret = alloc_chrdev_region(&devno, 0, 1, ILI_SPI_NAME_PRIMARY);
+#else
+	ret = alloc_chrdev_region(&devno, 0, 1, ILI_SPI_NAME);
+#endif
+	if (ret) {
+		ILI_ERR ("can't allocate chrdev\n");
+		return ret;
+	} else {
+
+		/* set sysfs for firmware */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,6,0)
+		touchscreen_class = class_create("touchscreen");
+#else
+		touchscreen_class = class_create(THIS_MODULE, "touchscreen");
+#endif
+		if (IS_ERR(touchscreen_class)) {
+			ret = PTR_ERR(touchscreen_class);
+			touchscreen_class = NULL;
+			ILI_ERR("Failed to create touchscreen class!\n");
+			return ret;
+		}
+
+#ifdef ILI_PRIMARY_NODE
+		touchscreen_class_dev = device_create(touchscreen_class, NULL, devno, NULL, ILI_SPI_NAME_PRIMARY);
+#else
+		touchscreen_class_dev = device_create(touchscreen_class, NULL, devno, NULL, ILI_SPI_NAME);
+#endif
+
+		pr_info(" touchscreen_class_dev = %p \n", touchscreen_class_dev);
+		if (IS_ERR(touchscreen_class_dev)) {
+			ret = PTR_ERR(touchscreen_class_dev);
+			touchscreen_class_dev = NULL;
+			ILI_ERR("Failed to create device(touchscreen_class_dev)!\n");
+			return ret;
+		}
+		ILI_INFO("Succeed to create device(touchscreen_class_dev)!\n");
+
+		for (i = 0; attrs[i].attr.name != NULL; ++i) {
+			ret = device_create_file(touchscreen_class_dev, &attrs[i]);
+			if (ret < 0)
+				goto device_destroy;
+		}
+	}
+
+	return ret;
+
+device_destroy:
+	for (--i; i >= 0; --i)
+		device_remove_file(touchscreen_class_dev, &attrs[i]);
+
+	touchscreen_class_dev = NULL;
+	class_unregister(touchscreen_class);
+	ILI_ERR("error creating touchscreen class\n");
+
+	return -ENODEV;
+}
+#endif
+
 void ili_node_init(void)
 {
 	int i = 0;
@@ -4185,4 +4410,8 @@ void ili_node_init(void)
 			ILI_INFO("Succeed to create %s under /proc\n", iliproc[i].name);
 		}
 	}
+#ifdef ENABLE_TP_ILI_LOG_CAPTURE
+	ilitek_sys_init();
+	ili_log_capture_register_misc();
+#endif
 }
