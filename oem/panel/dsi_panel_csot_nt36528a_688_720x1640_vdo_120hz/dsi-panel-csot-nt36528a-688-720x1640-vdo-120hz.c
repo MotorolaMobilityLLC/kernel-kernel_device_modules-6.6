@@ -633,7 +633,7 @@ static struct mtk_panel_params ext_params = {
 	},
 	.ssc_enable = 0,
  	.dyn = {
-		.switch_en = 1,
+		.switch_en = 0,
 		.pll_clk = 553,
 		.hbp = 92,
 	},
@@ -651,7 +651,7 @@ static struct mtk_panel_params ext_params_90hz = {
 	},
 	.ssc_enable = 0,
 	.dyn = {
-		.switch_en = 1,
+		.switch_en = 0,
 		.pll_clk = 553,
 		.hbp = 92,
 	},
@@ -669,7 +669,7 @@ static struct mtk_panel_params ext_params_120hz = {
 	},
 	.ssc_enable = 0,
  	.dyn = {
-		.switch_en = 1,
+		.switch_en = 0,
 		.pll_clk = 553,
 		.hbp = 92,
 	},
