@@ -20,6 +20,7 @@ struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
 	//{SC520CS_SENSOR_ID,  0x6C, sc520cs_read_region},
 	//{GC08A8SPY_SENSOR_ID,0x62, gc08a8spy_read_region},
 	{MT815_SENSOR_ID, 0xA0, Common_read_region},
+	{GC50F6_SENSOR_ID, 0xA2, Common_read_region},
     /*  ADD before this line */
 	{0, 0, 0}       /*end of list */
 };
