@@ -158,6 +158,19 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
         },
 	},
 #endif
+#if defined(GC50F6_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_GC50F6_MIPI_RAW,
+		{
+  			{RST, Vol_Low, 1},
+  			{DOVDD, Vol_1800, 0},
+  			{AVDD, Vol_2800, 0},
+  			{DVDD, Vol_1100, 1},
+  			{SensorMCLK, Vol_High, 1},
+  			{RST, Vol_High, 1},
+  		},
+	},
+#endif
 #if defined(GC08A8_MIPI_RAW)
   	{
   		SENSOR_DRVNAME_GC08A8_MIPI_RAW,

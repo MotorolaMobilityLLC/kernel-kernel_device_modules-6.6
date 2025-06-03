@@ -204,7 +204,7 @@
 	status = "okay";
     pmic = <&main_pmic>;
 
-    cam0_enable_sensor = "s5kjnssq_mipi_raw gc13a0_mipi_raw";
+    cam0_enable_sensor = "s5kjnssq_mipi_raw gc50f6_mipi_raw gc13a0_mipi_raw";
     cam1_enable_sensor = "sc820cs_mipi_raw gc08a8_mipi_raw mt815_mipi_raw";
 };
 /* CAMERA GPIO end */
