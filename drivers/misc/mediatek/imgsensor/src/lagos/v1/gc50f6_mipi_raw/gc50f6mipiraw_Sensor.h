@@ -41,7 +41,11 @@
 #endif
 
 #define SENSOR_BASE_GAIN           0x400
-#define SENSOR_MAX_GAIN            (16 * SENSOR_BASE_GAIN)
+#define SENSOR_MAX_GAIN            (32 * SENSOR_BASE_GAIN)
+
+#define EEPROM_WRITE_ID           0xa2
+#define CROSSTALK_BUF_SIZE        492 /*6*8*10+10*+2*/
+#define CROSSTALK_START_ADDR      0x1529
 
 enum{
 	IMGSENSOR_MODE_INIT,
@@ -106,11 +110,16 @@ struct imgsensor_info_struct {
 	kal_uint8  video_delay_frame;
 	kal_uint8  hs_video_delay_frame;
 	kal_uint8  slim_video_delay_frame;
+	kal_uint8 frame_time_delay_frame;
 	kal_uint8  margin;
 	kal_uint32 min_shutter;
 	kal_uint32 min_gain;
 	kal_uint32 max_gain;
 	kal_uint32 max_frame_length;
+	kal_uint32 min_gain_iso;
+	kal_uint32 gain_step;
+	kal_uint32 exp_step;
+	kal_uint32 gain_type;
 	kal_uint8  isp_driving_current;
 	kal_uint8  sensor_interface_type;
 	kal_uint8  mipi_sensor_type;
