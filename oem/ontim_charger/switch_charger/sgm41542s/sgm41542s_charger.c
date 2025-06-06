@@ -1870,6 +1870,8 @@ static int SGM41542s_hw_init(struct SGM41542s_device *sgm)
 	if (ret)
 		goto err_out;
 
+	SGM41542s_set_disable_timer(sgm);
+
 	pr_info("ichrg_curr:%d prechrg_curr:%d chrg_vol:%d term_curr:%d input_curr_lim:%d",
 		bat_info.constant_charge_current_max_ua,
 		bat_info.precharge_current_ua,

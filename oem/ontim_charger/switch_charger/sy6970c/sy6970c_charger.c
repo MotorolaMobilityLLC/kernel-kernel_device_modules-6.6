@@ -1798,6 +1798,8 @@ static int SY6970c_hw_init(struct SY6970c_device *sgm)
 	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_0,
 	        0x40, 0);
 
+	SY6970c_set_disable_timer(sgm);
+
 	pr_info("ichrg_curr:%d prechrg_curr:%d chrg_vol:%d term_curr:%d input_curr_lim:%d",
 		bat_info.constant_charge_current_max_ua,
 		bat_info.precharge_current_ua,
