@@ -2324,6 +2324,8 @@ static int sgm4154x_hw_init(struct sgm4154x_device *sgm)
 
 	sgm4154x_set_ovp(sgm,0x03);
 
+	sgm4154x_set_disable_timer(sgm); //default close safety timer
+
 	pr_info("ichrg_curr:%d prechrg_curr:%d chrg_vol:%d term_curr:%d input_curr_lim:%d",
 		bat_info.constant_charge_current_max_ua,
 		bat_info.precharge_current_ua,
