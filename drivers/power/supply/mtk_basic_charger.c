@@ -339,7 +339,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 				info->data.usb_charger_current;
 		/* it can be larger */
 		pdata->charging_current_limit =
-				info->data.usb_charger_current;
+				info->data.usb_charger_current+100000;
 		is_basic = true;
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_CDP) {
 		pdata->input_current_limit =
@@ -378,7 +378,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		pdata->input_current_limit =
 			info->data.usb_charger_current;
 		pdata->charging_current_limit =
-			info->data.usb_charger_current;
+			info->data.usb_charger_current+100000;
 		is_basic = true;
 /* TN Begin modified by hao.jia/809321 20240823 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
@@ -389,7 +389,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		pdata->input_current_limit =
 			info->data.usb_charger_current;
 		pdata->charging_current_limit =
-			info->data.usb_charger_current;
+			info->data.usb_charger_current+100000;
 		is_basic = true;
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_QC2) {
 		/* QC2.0 Charger */
@@ -471,7 +471,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		pdata->input_current_limit =
 				info->data.usb_charger_current;
 		pdata->charging_current_limit =
-				info->data.usb_charger_current;
+				info->data.usb_charger_current+100000;
 		is_basic = true;
 	}
 
