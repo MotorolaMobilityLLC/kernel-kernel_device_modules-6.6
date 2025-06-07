@@ -27,6 +27,9 @@
 #if IS_ENABLED(CONFIG_RT_REGMAP)
 #include "inc/rt-regmap.h"
 #endif /* CONFIG_RT_REGMAP */
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+#include <dev_info.h>
+#endif /* CONFIG_OEM_DEVINFO */
 
 #define UPM7610_DRV_VERSION	"2.0.8_MTK"
 
@@ -1349,6 +1352,9 @@ static int upm7610_i2c_probe(struct i2c_client *client)
 		pr_err("upm7610 init alert fail\n");
 		goto err_irq_init;
 	}
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+	FULL_PRODUCT_DEVICE_INFO(ID_CC_LOGIC, "UPM7610");
+#endif
 
 	pr_info("%s probe OK!\n", __func__);
 	return 0;
