@@ -39,6 +39,10 @@
 #include "kd_imgsensor_define.h"
 #include "kd_imgsensor_errcode.h"
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+#include <dev_info.h>
+#endif
+
 #include "gc50f6mipiraw_Sensor.h"
 
 /************************** Modify Following Strings for Debug **************************/
@@ -52,7 +56,9 @@
 #define LOG_INF(format, args...)
 #endif
 #define PDAFSUPPORT  1 /* for pdaf switch */
+#define LONG_EXP         1
 #define CT_DEBUG            0
+#define SHUTTER_DEBUG            0
 static DEFINE_SPINLOCK(imgsensor_drv_lock);
 
 static struct imgsensor_info_struct imgsensor_info = {
@@ -356,6 +362,18 @@ static void write_shutter(kal_uint32 shutter)
 {
 	unsigned long flags;
 	kal_uint16 realtime_fps = 0;
+#if SHUTTER_DEBUG
+	kal_uint16 d = 0 ,  e = 0, f = 0 , g = 0 , h = 0;
+	pr_debug(PFX" enter shutter = %d \n", shutter);
+#endif
+#if (LONG_EXP == 1)
+	/* add for long shutter */
+	static bool bNeedSetNormalMode = KAL_FALSE;
+	kal_uint32 cal_longexp = 0;
+	kal_uint16 long_exp_h = 0;
+	kal_uint16 long_exp_m = 0;
+	kal_uint16 long_exp_l = 0;
+#endif
 	/*kal_uint32 frame_length = 0;*/
 	spin_lock_irqsave(&imgsensor_drv_lock, flags);
 	imgsensor.shutter = shutter;
@@ -373,9 +391,66 @@ static void write_shutter(kal_uint32 shutter)
 	spin_unlock(&imgsensor_drv_lock);
 
 	shutter = (shutter < imgsensor_info.min_shutter) ? imgsensor_info.min_shutter : shutter;
+#if (LONG_EXP == 0)
 	shutter = (shutter > (imgsensor_info.max_frame_length - imgsensor_info.margin)) ?
 		(imgsensor_info.max_frame_length - imgsensor_info.margin) : shutter;
-
+	realtime_fps = imgsensor.pclk / imgsensor.line_length * 10 / imgsensor.frame_length;
+if (imgsensor.autoflicker_en) {
+	if (realtime_fps >= 297 && realtime_fps <= 305)
+		set_max_framerate(296, 0);
+	else if (realtime_fps >= 147 && realtime_fps <= 150)
+		set_max_framerate(146, 0);
+	else
+		write_cmos_sensor(0x0340, imgsensor.frame_length & 0xffff);
+	} else
+		write_cmos_sensor(0x0340, imgsensor.frame_length & 0xffff);
+	write_cmos_sensor(0x0202, shutter & 0xffff);
+#else
+	if (shutter >= 0xc2ec) {      //500ms
+		bNeedSetNormalMode = KAL_TRUE;
+		pr_debug("gc50f6 enter long shutter\n");
+		cal_longexp = (shutter - 0xc2ec); //500ms base
+		long_exp_h = (cal_longexp >> 16) & 0x3F;
+		long_exp_m = (cal_longexp >> 8) & 0xFF;
+		long_exp_l = cal_longexp & 0xFF;
+		write_cmos_sensor_8(0x0202, 0xc2);
+		write_cmos_sensor_8(0x0203, 0xec);
+		write_cmos_sensor_8(0x0340, 0xc2);
+		write_cmos_sensor_8(0x0341, 0xfc);
+		write_cmos_sensor_8(0x0230, 0x0c);	
+		
+		write_cmos_sensor_8(0x022f, long_exp_l);
+		write_cmos_sensor_8(0x022e, long_exp_m);
+		write_cmos_sensor_8(0x022d, long_exp_h);
+	#if SHUTTER_DEBUG		
+		d = read_cmos_sensor(0x0202);
+		e = read_cmos_sensor(0x0203);
+		f = read_cmos_sensor(0x022d);
+		g = read_cmos_sensor(0x022e);
+		h = read_cmos_sensor(0x022f);
+		pr_debug(" gc50f6 enter long  shutter 0x202 = 0x%x , 0x203 = 0x%x , 0x22d = 0x%x , 0x22e = 0x%x, 0x22f = 0x%x \n", d, e, f, g , h);
+	#endif
+	} else {
+		if (bNeedSetNormalMode) {
+		pr_debug(PFX "exit long shutter\n");
+		write_cmos_sensor_8(0x0202, 0xc2);
+		write_cmos_sensor_8(0x0203, 0xec);
+		write_cmos_sensor_8(0x0340, 0xc2);
+		write_cmos_sensor_8(0x0341, 0xfc);
+		write_cmos_sensor_8(0x0230, 0x08);			
+		write_cmos_sensor_8(0x022d, 0x00);
+		write_cmos_sensor_8(0x022e, 0x00);
+		write_cmos_sensor_8(0x022f, 0x00);
+		bNeedSetNormalMode = KAL_FALSE;
+	#if SHUTTER_DEBUG
+		d = read_cmos_sensor(0x0202);
+		e = read_cmos_sensor(0x0203);
+		f = read_cmos_sensor(0x022d);
+		g = read_cmos_sensor(0x022e);
+		h = read_cmos_sensor(0x022f);
+		pr_debug(PFX " exit long shutte 0x202 = 0x%x , 0x203 = 0x%x , 0x22d = 0x%x , 0x22e = 0x%x, 0x22f = 0x%x \n", d, e, f, g , h);
+	#endif
+	}
 	realtime_fps = imgsensor.pclk / imgsensor.line_length * 10 / imgsensor.frame_length;
 
 	if (imgsensor.autoflicker_en) {
@@ -384,16 +459,25 @@ static void write_shutter(kal_uint32 shutter)
 		else if (realtime_fps >= 147 && realtime_fps <= 150)
 			set_max_framerate(146, 0);
 		else
-			write_cmos_sensor(0x0340, imgsensor.frame_length & 0xfffe);
+		write_cmos_sensor(0x0340, imgsensor.frame_length & 0xffff);
 	} else
-		write_cmos_sensor(0x0340, imgsensor.frame_length & 0xfffe);
-
+		write_cmos_sensor(0x0340, imgsensor.frame_length & 0xffff);
 	/* Update Shutter */
-	write_cmos_sensor(0x0202, shutter);
+	write_cmos_sensor(0x0202, shutter & 0xffff);
+	}
+#endif
 
-	pr_debug("shutter = %d, framelength = %d\n",
-		shutter, imgsensor.frame_length);
+	#if SHUTTER_DEBUG
+	d = read_cmos_sensor(0x0202);
+	e = read_cmos_sensor(0x0203);
+	f = read_cmos_sensor(0x0340);
+	g = read_cmos_sensor(0x0341);
+	h = read_cmos_sensor(0x0230);
+	pr_debug(PFX " 0x202 = 0x%x , 0x203 = 0x%x , 0x340 = 0x%x , 0x341 = 0x%x \n , 0x230 = 0x%x \n", d, e, f, g , h);
+	#endif
+	pr_debug(PFX "shutter =%d, framelength =%d\n",shutter, imgsensor.frame_length);
 }	/*	write_shutter  */
+
 
 /*************************************************************************
  * FUNCTION
@@ -3415,6 +3499,19 @@ static void gc50f6_write_crosstalk_data(void)
 
 }
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+static int main_cam_get_info(char *buf, void *arg0)
+{
+	long resolv = 0;
+	int pi = 0;
+	resolv = imgsensor_info.cap.grabwindow_width * imgsensor_info.cap.grabwindow_height*4;
+	pi = resolv/1000/1000 + (resolv/1000/100%10 > 5 ? 1 : 0);
+
+        return sprintf(buf, "%s [%d*%d] %dM", "gc50f6_rear_mipi_raw", imgsensor_info.cap.grabwindow_width*2, imgsensor_info.cap.grabwindow_height*2, pi);
+
+}
+#endif
+
 static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
 {
 	kal_uint8 i = 0;
@@ -3429,7 +3526,10 @@ static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
 			if (*sensor_id == imgsensor_info.sensor_id) {
 				pr_debug("[gc50f6_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x\n",
 					imgsensor.i2c_write_id, *sensor_id);
-				gc50f6_read_crosstalk_data();//jesse added
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+				FULL_PRODUCT_DEVICE_CB(ID_MAIN1_CAM, main_cam_get_info, NULL);
+#endif
+				gc50f6_read_crosstalk_data();
 				return ERROR_NONE;
 			}
 			pr_debug("[gc50f6_camera_sensor]get_imgsensor_id:Read sensor id fail, write id: 0x%x, id: 0x%x\n",
