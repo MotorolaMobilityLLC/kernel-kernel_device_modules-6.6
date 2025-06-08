@@ -19,6 +19,13 @@
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
 #if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
 #include "../../../../../oem/ontim_charger/typec/aw35615/platform_helpers.h"
+#endif /* CONFIG_OEM_TCPC_PD_AW35615 */
+
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
+#include "../../../../../oem/ontim_charger/typec/aw35615fcr/platform_helpers.h"
+#endif /* CONFIG_OEM_TCPC_PD_AW35615FCR */
+
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 static struct aw_tcpm_ops_ptr *aw_tcpm_ops;
 void tcpm_set_aw_pps_ops(struct aw_tcpm_ops_ptr *pps_ops)
 {
@@ -379,7 +386,7 @@ bool tcpm_inquire_pd_connected(struct tcpc_device *tcpc)
 	struct pd_port *pd_port = &tcpc->pd_port;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->pd_connected) {
@@ -442,7 +449,7 @@ uint8_t tcpm_inquire_pd_pe_ready(struct tcpc_device *tcpc)
 	struct pd_port *pd_port = &tcpc->pd_port;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->pd_pe_ready) {
@@ -726,7 +733,7 @@ int tcpm_get_remote_power_cap(struct tcpc_device *tcpc,
 	int i;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->get_power_cap) {
@@ -906,7 +913,7 @@ int tcpm_dpm_pd_power_swap(struct tcpc_device *tcpc,
 	};
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->request_pr_swap) {
@@ -934,7 +941,7 @@ int tcpm_dpm_pd_data_swap(struct tcpc_device *tcpc,
 	};
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->request_dr_swap) {
@@ -1036,7 +1043,7 @@ int tcpm_dpm_pd_request(struct tcpc_device *tcpc,
 	};
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->request_apdo && aw_tcpm_ops->request_pdo) {
@@ -1158,7 +1165,7 @@ int tcpm_dpm_pd_get_status(struct tcpc_device *tcpc,
 	};
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->pd_get_status) {
@@ -1713,7 +1720,7 @@ int tcpm_set_pd_charging_policy(struct tcpc_device *tcpc,
 	struct pd_port *pd_port = &tcpc->pd_port;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 		int ret;
 #endif /* CONFIG_OEM_TCPC_PD_AW35615 */
 /*TN End modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
@@ -1723,7 +1730,7 @@ int tcpm_set_pd_charging_policy(struct tcpc_device *tcpc,
 		return TCPM_ERROR_PARAMETER;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->request_pdo) {
 		pd_port->dpm_charging_policy = policy;
 
@@ -1823,7 +1830,7 @@ int tcpm_set_apdo_charging_policy(struct tcpc_device *tcpc,
 	struct pd_port *pd_port = &tcpc->pd_port;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	int ret;
 #endif /* CONFIG_OEM_TCPC_PD_AW35615 */
 /*TN End modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
@@ -1833,7 +1840,7 @@ int tcpm_set_apdo_charging_policy(struct tcpc_device *tcpc,
 		return TCPM_ERROR_PARAMETER;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->request_apdo) {
 		ret = aw_tcpm_ops->request_apdo(tcpc, (uint16_t)mv, (uint16_t)ma);
 		if (ret >= 0) {
@@ -1876,7 +1883,7 @@ int tcpm_inquire_pd_source_apdo(struct tcpc_device *tcpc,
 	struct tcpm_power_cap cap;
 
 /*TN Begin modified by hao.jia/809321 20240812 CR/EKLAMU-202*/
-#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615)
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615) || IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
 	if (aw_tcpm_ops != NULL && aw_tcpm_ops->get_source_apdo) {
 		ret = aw_tcpm_ops->get_source_apdo(tcpc, apdo_type, cap_i, cap_val);
 		if (ret >= 0) {

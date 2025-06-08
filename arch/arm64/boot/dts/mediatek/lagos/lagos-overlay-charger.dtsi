@@ -626,20 +626,45 @@
 		};
 	};
 
-	aw35615@24 {
-		compatible = "awinic,aw35615";
-		reg = <0x24>;
-		awinic,int_n = <&pio 5 0x0>;
-		aw35615,snk_pdo_size = <1>; /* set sink pdo num*/
-		aw35615,snk_pdo_vol = <5000>; /* set sink pdo voltage mV*/
-		aw35615,snk_pdo_cur = <3000>; /* set sink pdo current mA*/
-		aw35615,src_pdo_size = <1>; /* set source pdo num*/
-		aw35615,src_pdo_vol = <5000>; /* set source pdo voltage mV*/
-		aw35615,src_pdo_cur = <2000>; /* set source pdo current mA*/
-		aw35615,snk_tog_time = <0x38>; /* set toggle sink time */
-		aw35615,src_tog_time = <0x28>; /* set toggle source time */
-		status = "okay";
-	};
+	//aw35615@24 {
+	//	compatible = "awinic,aw35615";
+	//	reg = <0x24>;
+	//	awinic,int_n = <&pio 5 0x0>;
+	//	aw35615,snk_pdo_size = <1>; /* set sink pdo num*/
+	//	aw35615,snk_pdo_vol = <5000>; /* set sink pdo voltage mV*/
+	//	aw35615,snk_pdo_cur = <3000>; /* set sink pdo current mA*/
+	//	aw35615,src_pdo_size = <1>; /* set source pdo num*/
+	//	aw35615,src_pdo_vol = <5000>; /* set source pdo voltage mV*/
+	//	aw35615,src_pdo_cur = <2000>; /* set source pdo current mA*/
+	//	aw35615,snk_tog_time = <0x38>; /* set toggle sink time */
+	//	aw35615,src_tog_time = <0x28>; /* set toggle source time */
+	//	status = "okay";
+	//};
+
+        aw35615fcr@24 {
+                compatible = "awinic,aw35615fcr";
+                reg = <0x24>;
+                awinic,int_n = <&pio 5 0>;
+                aw35615,port_id = <0>;
+                aw35615,snk_pdo_size = <1>; /* set sink pdo num*/
+                aw35615,snk_pdo_vol = <5000>; /* set sink pdo voltage mV*/
+                aw35615,snk_pdo_cur = <2000>; /* set sink pdo current mA*/
+                aw35615,snk_pps_size = <0>; /* set sink pps num*/
+                aw35615,snk_pps_vol = <0>; /* set sink pps voltage mV*/
+                aw35615,snk_pps_cur = <0>; /* set sink pps current mA*/
+                aw35615,src_pdo_size = <1>; /* set source pdo num*/
+                aw35615,src_pdo_vol = <5000>; /* set source pdo voltage mV*/
+                aw35615,src_pdo_cur = <1000>; /* set source pdo current mA*/
+                aw35615,src_pps_size = <0>; /* set sink pps num*/
+                aw35615,src_pps_vol = <0>; /* set sink pps voltage mV*/
+                aw35615,src_pps_cur = <0>; /* set sink pps current mA*/
+                aw35615,snk_tog_time = <0x36>; /* set toggle sink time */
+                aw35615,src_tog_time = <0x36>; /* set toggle source time */
+                aw35615,cc1_ov_th = <0x7>; /* set cc1 ov threshold */
+                aw35615,cc2_ov_th = <0x7>; /* set cc2 ov threshold */
+                aw35615,lpd_tim_set = <0x4>; /* set the LPD sensitivity */
+                status = "okay";
+        };
 
 	upm7610_typec: upm7610@60 {
 		compatible = "unisemipower,upm7610";
