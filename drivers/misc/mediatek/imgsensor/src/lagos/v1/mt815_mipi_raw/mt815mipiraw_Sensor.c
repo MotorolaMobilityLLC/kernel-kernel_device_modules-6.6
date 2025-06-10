@@ -30,7 +30,7 @@
 #define LOG_INF(format, args...)    pr_debug(PFX "[%s] " format, __FUNCTION__, ##args)
 #define MAX_GAIN 240
 #define MIN_GAIN 2
-#define MIPI_2LANE
+//#define MIPI_2LANE
 
 #ifdef MT815_LONG_EXP
 #define MAX_CIT_LSHIFT 7
@@ -55,7 +55,7 @@ static struct imgsensor_info_struct imgsensor_info = {
     .pre = {
         .pclk = 132000000,
         .linelength = 1738,
-        .framelength = 1264,
+        .framelength = 2530,
 #ifdef MIPI_2LANE
         .mipi_pixel_rate = 264000000,
 #else
@@ -63,10 +63,10 @@ static struct imgsensor_info_struct imgsensor_info = {
 #endif
         .startx = 0,
         .starty = 0,
-        .grabwindow_width = 1920,
-        .grabwindow_height = 1080,
+        .grabwindow_width = 3264,
+        .grabwindow_height = 2448,
         .mipi_data_lp2hs_settle_dc = 85,
-        .max_framerate = 600,
+        .max_framerate = 300,
     },
     .cap = {
         .pclk = 132000000,
@@ -197,7 +197,7 @@ static  imgsensor_struct imgsensor = {
 13 14 15 16 column:1280*720 not need crop*/
 static  struct SENSOR_WINSIZE_INFO_STRUCT imgsensor_winsize_info[5] =
 {
-    {3264, 2448, 672, 684, 1920, 1080, 1920, 1080,   0, 0, 1920, 1080, 0, 0, 1920, 1080}, // Preview
+    {3264, 2448, 0,     0, 3264, 2448, 3264, 2448,   0, 0, 3264, 2448, 0, 0, 3264, 2448}, // Preview
     {3264, 2448, 0,     0, 3264, 2448, 3264, 2448,   0, 0, 3264, 2448, 0, 0, 3264, 2448}, // capture
     {3264, 2448, 0,     0, 3264, 2448, 3264, 2448,   0, 0, 3264, 2448, 0, 0, 3264, 2448}, // video
     {3264, 2448, 0,   264, 3264, 1920,  816,  480,  88, 0,  640,  480, 0, 0,  640,  480}, // hight speed video
@@ -1313,8 +1313,8 @@ kal_uint16 addr_data_pair_preview_mt815[] = {
     0x0205, 0x02,
     0x020e, 0x01,
     0x020f, 0x01,
-    0x0340, 0x04,
-    0x0341, 0xf0,
+    0x0340, 0x09,
+    0x0341, 0xe2,
     0x0342, 0x06,
     0x0343, 0xca,
     0x0235, 0x00,
@@ -1322,22 +1322,22 @@ kal_uint16 addr_data_pair_preview_mt815[] = {
     0x0237, 0x01,
     0x024c, 0x40,
     0x0104, 0x00,
-    0x023d, 0x02,
-    0x023e, 0xac,
-    0x023f, 0x04,
-    0x0240, 0x38,
-    0x0408, 0x02,
-    0x0409, 0xa0,
+    0x023d, 0x00,
+    0x023e, 0x00,
+    0x023f, 0x09,
+    0x0240, 0x90,
+    0x0408, 0x00,
+    0x0409, 0x00,
     0x040a, 0x00,
     0x040b, 0x00,
-    0x040c, 0x07,
-    0x040d, 0x80,
-    0x040e, 0x04,
-    0x040f, 0x38,
-    0x0a0c, 0x80,
-    0x0a0d, 0x07,
-    0x0a0e, 0x38,
-    0x0a0f, 0x04,
+    0x040c, 0x0c,
+    0x040d, 0xc0,
+    0x040e, 0x09,
+    0x040f, 0x90,
+    0x0a0c, 0xc0,
+    0x0a0d, 0x0c,
+    0x0a0e, 0x90,
+    0x0a0f, 0x09,
     0x0406, 0x01,
 };
 
@@ -1623,7 +1623,7 @@ static int front_cam_get_info(char *buf, void *arg0)
 	int pi = 0;
 	resolv = imgsensor_info.cap.grabwindow_width * imgsensor_info.cap.grabwindow_height;
 	pi = resolv/1000/1000 + (resolv/1000/100%10 > 5 ? 1 : 0);
-	return sprintf(buf, "%s [%d*%d] %dM", "sc820cs_front_ns_|_mipi_raw", imgsensor_info.cap.grabwindow_width, imgsensor_info.cap.grabwindow_height, pi);
+	return sprintf(buf, "%s [%d*%d] %dM", "mt815_front_ns_|_mipi_raw", imgsensor_info.cap.grabwindow_width, imgsensor_info.cap.grabwindow_height, pi);
 }
 #endif
 
