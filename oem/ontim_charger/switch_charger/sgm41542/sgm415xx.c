@@ -2155,6 +2155,7 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 	bool prev_vbus_gd;
 	bool prev_online;
 	int ret = 0;
+	int vbus;
 
 	//lock wakelock
 	pr_info("enter\n");
@@ -2203,7 +2204,14 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 		sgm->force_detect_count = 0;
 		allow_set_dp_dm_vol = true;
 	} else if (prev_vbus_gd && !sgm->state.vbus_gd) {
-		pr_info("adapter/usb removed\n");
+		sgm4154x_get_vbus_voltage(sgm,&vbus);
+		if(vbus >4200)
+		{
+			pr_info("adapter/usb not removed;vbus=%d;\n",vbus);
+			sgm->state.vbus_gd = true;
+			return IRQ_HANDLED;
+		}
+		pr_info("adapter/usb removed;%d;\n",vbus);
 		Charger_Detect_Release();
 		sgm4154x_set_dpdm_hiz(sgm);
 		allow_set_dp_dm_vol = false;
