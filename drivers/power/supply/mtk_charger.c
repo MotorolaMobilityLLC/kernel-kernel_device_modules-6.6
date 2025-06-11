@@ -3291,7 +3291,12 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 	} else
 		info->pe50.ffc_zones = NULL;
 
-	rc = of_property_read_u32(node, "pe50,iterm-ma",
+	if(is_7k)
+		strncpy(name,"pe50,iterm-ma-7k",32);
+	else
+		strncpy(name,"pe50,iterm-ma",32);
+
+	rc = of_property_read_u32(node, name,
 				  &info->pe50.chrg_iterm);
 	if (rc)
 		info->pe50.chrg_iterm = 150;
