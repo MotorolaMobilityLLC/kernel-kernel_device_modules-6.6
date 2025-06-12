@@ -11,6 +11,7 @@
 /*********** PART0: Global Variables Area ***********/
 struct tms_info *tms = NULL;
 unsigned int tms_debug = LEVEL_INFO;
+unsigned int shutdown = 0;
 
 /*********** PART1: Declare Area ***********/
 
@@ -138,6 +139,35 @@ static ssize_t proc_debug_control_write(struct file *file,
 
 DECLARE_PROC_OPS(proc_debug_control_ops, simple_open, proc_debug_control_read, proc_debug_control_write, NULL);
 
+static ssize_t proc_shutdown_read(struct file *file, char __user *buf,
+                                       size_t count, loff_t *ppos)
+{
+    char page[PAGESIZE] = {0};
+    snprintf(page, PAGESIZE - 1, "%u\n", shutdown);
+    return simple_read_from_buffer(buf, count, ppos, page, strlen(page));
+}
+
+static ssize_t proc_shutdown_write(struct file *file,
+                                        const char __user *buf, size_t count, loff_t *lo)
+{
+    int tmp = 0;
+    char buffer[4] = {0};
+
+    if ((count > 2) || copy_from_user(buffer, buf, count)) {
+        return -EPERM;
+    }
+
+    if (sscanf(buffer, "%d", &tmp) == 1) {
+        shutdown = tmp;
+    } else {
+        return -EPERM;
+    }
+
+    return count;
+}
+
+DECLARE_PROC_OPS(proc_shutdown_ops, simple_open, proc_shutdown_read, proc_shutdown_write, NULL);
+
 /*********** PART3: TMS Common Start Area ***********/
 static int tms_proc_init(void)
 {
@@ -153,6 +183,15 @@ static int tms_proc_init(void)
 
     prEntry_tmp = proc_create_data("debug_level", 0644, tms->prEntry,
                                    &proc_debug_control_ops, NULL);
+
+    if (prEntry_tmp == NULL) {
+        ret = -ENODEV;
+        TMS_ERR("Couldn't create debug_level proc entry\n");
+        goto err_remove_proc;
+    }
+
+    prEntry_tmp = proc_create_data("shutdown", 0664, tms->prEntry,
+                                   &proc_shutdown_ops, NULL);
 
     if (prEntry_tmp == NULL) {
         ret = -ENODEV;
