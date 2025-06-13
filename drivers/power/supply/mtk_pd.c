@@ -700,6 +700,9 @@ int __mtk_pdc_get_setting(struct chg_alg_device *alg, int *newvbus, int *newcur,
 		buck = false;
 	}
 
+	*newidx = pd->pd_boost_idx;
+	boost = true;
+
 	*newvbus = cap->max_mv[*newidx];
 	*newcur = cap->ma[*newidx];
 
