@@ -252,11 +252,15 @@ static void csot_panel_init(struct csot *ctx)
 	udelay(10 * 1000);
 	devm_gpiod_put(ctx->dev, ctx->reset_gpio);
 
+	csot_dcs_write_seq_static(ctx, 0xFF, 0x23);
+	csot_dcs_write_seq_static(ctx, 0xFB, 0x01);
+	csot_dcs_write_seq_static(ctx, 0x8D, 0x01);
 	csot_dcs_write_seq_static(ctx, 0xFF, 0x10);
 	csot_dcs_write_seq_static(ctx, 0xFB, 0x01);
 	csot_dcs_write_seq_static(ctx, 0xBA, 0x03);
 	csot_dcs_write_seq_static(ctx, 0x51,0x00,0x00);
 	csot_dcs_write_seq_static(ctx, 0x53,0x2C);
+	csot_dcs_write_seq_static(ctx, 0x68,0x03,0x01);
 	csot_dcs_write_seq_static(ctx, 0x55,0x01);
 	csot_dcs_write_seq_static(ctx, 0x35,0x00);
 
