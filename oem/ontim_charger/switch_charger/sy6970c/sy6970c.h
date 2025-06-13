@@ -154,7 +154,7 @@
 
 #define SY6970c_ICHRG_I_MIN_uA		0
 #define SY6970c_ICHRG_I_STEP_uA	64000
-#define SY6970c_ICHRG_I_MAX_uA		5056000
+#define SY6970c_ICHRG_I_MAX_uA		3700000
 #define SY6970c_ICHRG_I_DEF_uA		2048000
 
 /* charge voltage  */

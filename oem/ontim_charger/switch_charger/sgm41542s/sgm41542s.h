@@ -140,7 +140,7 @@
 
 #define SGM41542s_ICHRG_I_MIN_uA		0
 #define SGM41542s_ICHRG_I_STEP_uA	60000
-#define SGM41542s_ICHRG_I_MAX_uA		5100000
+#define SGM41542s_ICHRG_I_MAX_uA		3700000
 #define SGM41542s_ICHRG_I_DEF_uA		2040000
 
 /* charge voltage  */
