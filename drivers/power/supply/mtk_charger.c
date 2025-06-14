@@ -3237,7 +3237,7 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 		chr_info("[%s]"
 			"pe50 temp zones: Num: %d\n", __func__, info->pe50.num_temp_zones);
 		for (i = 0; i < info->pe50.num_temp_zones; i++) {
-			chr_info("[%s]"
+			chr_err("[%s]"
 				"pe50 temp zones: Zone %d, Temp %d C, "
 				"Step Volt %d mV, Full Rate %d mA, "
 				"Taper Rate %d mA\n", __func__, i,
