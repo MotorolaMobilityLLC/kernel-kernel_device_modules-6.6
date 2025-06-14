@@ -4128,10 +4128,13 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		val.intval = true;
 		pe50_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
 	} else {
-		//max_fv_mv = pe50->base_fv_mv;
-		//info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
-
-		max_fv_mv = pe50_get_ffc_fv(info, batt_temp);
+		if((!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID || info->current_alg->alg_id == PE_ID ||info->current_alg->alg_id == PDC_ID)))
+			max_fv_mv = pe50_get_ffc_fv(info, batt_temp);
+		else
+		{
+			max_fv_mv = pe50->base_fv_mv;
+			info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
+		}
 
 
 		if (max_fv_mv == 0)
@@ -4452,7 +4455,7 @@ static void charger_check_status(struct mtk_charger *info)
 	bool devchg1_en = false;
 	int batt_ma = get_battery_current(info);
 	int vbat = get_battery_voltage(info);
-	int target_fv = 0;
+//	int target_fv = 0;
 #endif
 /* TN End modified by xinjun.lu/860715 20241011 CR/EKLAMU-202 */
 
@@ -4609,7 +4612,7 @@ static void charger_check_status(struct mtk_charger *info)
 	if (chg_dev_chgen && !devchg1_en && !turbo_charger_active) {
 		if (info->pe50.pres_chrg_step != STEP_FULL_PE50) {
 			if (temperature < BATTERY_TEMP_LOW || temperature > BATTERY_TEMP_HIGH) {
-				target_fv = pe50_get_ffc_fv(info, temperature);
+			//	target_fv = pe50_get_ffc_fv(info, temperature);
 			//	info->data.battery_cv = target_fv * 1000;
 			}
 
