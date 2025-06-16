@@ -720,7 +720,7 @@ static int SY6970c_is_charging(struct SY6970c_device *sgm, bool *en)
 	int ret;
 	u8 val;
 
-	ret = SY6970c_read_reg(sgm, SY6970c_CHRG_CTRL_1, &val);
+	ret = SY6970c_read_reg(sgm, SY6970c_CHRG_CTRL_3, &val);
 	if (ret) {
 		pr_err("read SY6970c_CHRG_CTRL_a fail\n");
 		return ret;
