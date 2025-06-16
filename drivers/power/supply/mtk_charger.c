@@ -5700,7 +5700,7 @@ static int charger_routine_thread(void *arg)
 		check_dynamic_mivr(info);
 /* TN Begin modified by xinjun.lu/860715 20240821 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
-		if (!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID || info->current_alg->alg_id == PE_ID ||info->current_alg->alg_id == PDC_ID))
+//		if (!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID || info->current_alg->alg_id == PE_ID ||info->current_alg->alg_id == PDC_ID))
 			pe50_charger_check_status(info);
 #endif
 /* TN End modified by xinjun.lu/860715 20240821 CR/EKLAMU-202 */
