@@ -1794,9 +1794,9 @@ static int SY6970c_hw_init(struct SY6970c_device *sgm)
 	if (ret)
 		goto err_out;
 	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_2,
-	        0x10, 0);
-	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_0,
-	        0x40, 0);
+	        0x08, 0);         //disable hvdcp
+	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_2,
+	        0x04, 0);         //hvdcp 9v
 
 	SY6970c_set_disable_timer(sgm);
 
