@@ -78,7 +78,11 @@ int check_cap_level(int uisoc)
 	else if (uisoc > 0 && uisoc < 20)
 		return POWER_SUPPLY_CAPACITY_LEVEL_LOW;
 	else if (uisoc == 0)
+#ifdef DUAL_85_VERSION
+		return POWER_SUPPLY_CAPACITY_LEVEL_LOW;
+#else
 		return POWER_SUPPLY_CAPACITY_LEVEL_CRITICAL;
+#endif
 	else
 		return POWER_SUPPLY_CAPACITY_LEVEL_UNKNOWN;
 }
@@ -1267,6 +1271,10 @@ static int bs_psy_get_property(struct power_supply *psy,
 			}
 		if (count != 0)
 			val->intval = temp / count * 10;
+#ifdef DUAL_85_VERSION
+		if(val->intval  >= 600)
+			val->intval = 599;
+#endif
 		ret = 0;
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY_LEVEL:
