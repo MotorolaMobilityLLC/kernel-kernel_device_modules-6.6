@@ -33,6 +33,10 @@
 
 #include "aw35615_driver.h"
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+#include <dev_info.h>
+#endif /* CONFIG_OEM_DEVINFO */
+
 #define AW35615_DRIVER_VERSION		"V1.7.2"
 //extern void tcpm_set_aw_pps_ops(struct aw_tcpm_ops_ptr *pps_ops);
 static struct aw_tcpm_ops_ptr aw_tcpm_ops;
@@ -518,6 +522,10 @@ static int aw35615_probe(struct i2c_client *client, const struct i2c_device_id *
 	aw_tcpm_ops.request_dr_swap = aw_request_dr_swap;
 	aw_tcpm_ops.request_pr_swap = aw_request_pr_swap;
 	tcpm_set_aw_pps_ops(&aw_tcpm_ops);
+
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+	FULL_PRODUCT_DEVICE_INFO(ID_CC_LOGIC, "AW35615fcr");
+#endif
 
 	AW_LOG(" AWINIC Driver loaded successfully!\n");
 
