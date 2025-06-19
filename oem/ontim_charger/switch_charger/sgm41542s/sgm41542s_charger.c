@@ -424,6 +424,7 @@ static int SGM41542s_set_chrg_volt(struct charger_device *chg_dev, u32 chrg_volt
 		chrg_volt = sgm->init_data.max_vreg;
 
 	reg_val = (chrg_volt - SGM41542s_VREG_V_MIN_uV +SGM41542s_VREG_V_STEP_uV/2) / SGM41542s_VREG_V_STEP_uV;
+	reg_val --;// because sgm41542s term voltage little high, -10mv
 	reg_val = reg_val << 1;
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_4,
 			SGM41542s_VREG_V_MASK, reg_val);
