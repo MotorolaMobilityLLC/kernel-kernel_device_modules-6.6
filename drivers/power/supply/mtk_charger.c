@@ -5735,6 +5735,11 @@ static int charger_routine_thread(void *arg)
 				dump_charger_type(get_charger_type(info), get_usb_type(info)), info->select_adapter_idx,
 				info->ta_status[info->select_adapter_idx], get_ibat(info), chg_cv, info->cmd_pp);
 
+		if (info->chg1_dev != NULL) {
+			charger_dev_dump_registers(info->chg1_dev);
+			charger_dev_kick_wdt(info->chg1_dev);
+		}
+
 		if (is_disable_charger(info) == false &&
 			is_charger_on == true &&
 			info->can_charging == true) {
