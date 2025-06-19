@@ -44,6 +44,9 @@
 #include "flashlight-core.h"
 #include <linux/pinctrl/consumer.h>
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+#include "../../../../oem/devinfo/dev_info.h"
+#endif
 
 
 /* device tree should be defined in flashlight-dt.h */
@@ -466,6 +469,22 @@ static int aw36515_set_level(int channel, int level)
 	return 0;
 }
 
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+static int flash_get_info(char *buf, void *arg0)
+{
+	unsigned char device_id;
+	int dev_id;
+	dev_id = aw36515_i2c_read(aw36515_i2c_client, AW36515_DEVICES_ID, &device_id);
+	pr_err("%s DEVICES_ID %d\n", __func__, dev_id);
+
+	if (dev_id == 10) {
+		return sprintf(buf, "%s", "flash_aw36514");
+	} else {
+		return sprintf(buf, "%s", "flash_ocp81378");
+	}
+}
+#endif
+
 /* flashlight init */
 int aw36515_init(void)
 {
@@ -661,6 +680,13 @@ static int aw36515_chip_init(struct aw36515_chip_data *chip)
 	*"set driver" operation for power saving issue.
 	* aw36515_init();
 	*/
+	pr_info("aw36515_chip_init");
+	aw36515_pinctrl_set(AW36515_PINCTRL_PIN_HWEN, AW36515_PINCTRL_PINSTATE_HIGH);
+	mdelay(2);
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+	FULL_PRODUCT_DEVICE_CB(ID_FLASH, flash_get_info, NULL);
+#endif
+	aw36515_pinctrl_set(AW36515_PINCTRL_PIN_HWEN, AW36515_PINCTRL_PINSTATE_LOW);
 
 	return 0;
 }

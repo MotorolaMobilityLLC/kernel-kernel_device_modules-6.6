@@ -133,6 +133,7 @@ static struct device_attribute product_dev_attr_array[] = {
 	PRODUCT_DEV_INFO_ATTR(info_cc_logic),
 	PRODUCT_DEV_INFO_ATTR(info_qc_logic),
 	PRODUCT_DEV_INFO_ATTR(info_psensor),
+	PRODUCT_DEV_INFO_ATTR(info_flash),
 // add new ...
 };
 

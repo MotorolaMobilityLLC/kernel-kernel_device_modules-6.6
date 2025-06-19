@@ -69,6 +69,7 @@ enum product_dev_info_attribute {
 	ID_CC_LOGIC,
 	ID_QC_LOGIC,
 	ID_PSENSOR,
+	ID_FLASH,
 // add new..
 	ID_MAX
 };
