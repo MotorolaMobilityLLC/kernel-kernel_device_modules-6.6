@@ -59,7 +59,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 #ifdef MIPI_2LANE
         .mipi_pixel_rate = 264000000,
 #else
-        .mipi_pixel_rate = 288000000,
+        .mipi_pixel_rate = 277200000,
 #endif
         .startx = 0,
         .starty = 0,
@@ -75,7 +75,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 #ifdef MIPI_2LANE
         .mipi_pixel_rate = 264000000,
 #else
-        .mipi_pixel_rate = 288000000,
+        .mipi_pixel_rate = 277200000,
 #endif
         .startx = 0,
         .starty = 0,
@@ -91,7 +91,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 #ifdef MIPI_2LANE
         .mipi_pixel_rate = 264000000,
 #else
-        .mipi_pixel_rate = 288000000,
+        .mipi_pixel_rate = 277200000,
 #endif
         .startx = 0,
         .starty = 0,
@@ -107,7 +107,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 #ifdef MIPI_2LANE
         .mipi_pixel_rate = 264000000,
 #else
-        .mipi_pixel_rate = 288000000,
+        .mipi_pixel_rate = 277200000,
 #endif
         .startx = 0,
         .starty = 0,
@@ -123,7 +123,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 #ifdef MIPI_2LANE
         .mipi_pixel_rate = 264000000,
 #else
-        .mipi_pixel_rate = 288000000,
+        .mipi_pixel_rate = 277200000,
 #endif
         .startx = 0,
         .starty = 0,
@@ -907,10 +907,10 @@ kal_uint16 addr_data_pair_init_mt815[] = {
     0x0d15, 0x11,
     0x0d16, 0x03,
     0x0d17, 0x00,
-    0x0d18, 0x14,
-    0x0d19, 0x23,
-    0x0d1a, 0x1e,
-    0x0d1b, 0x12,
+    0x0d18, 0x16,
+    0x0d19, 0x43,
+    0x0d1a, 0xe7,
+    0x0d1b, 0xff,
     0x0d1c, 0x3c,
     0x0d1d, 0x0c,
     0xffff, 0x01,
