@@ -1331,11 +1331,8 @@ static int sgm4154x_get_is_safetytimer_enable(struct charger_device *chg_dev, bo
 static int sgm4154x_reset_ta(struct charger_device *chg_dev)
 {
 	pr_info("%s enter!\n", __func__);
-	sgm4154x_set_input_curr_lim(chg_dev,800000); //512mA
-
-	sgm4154x_set_ichrg_curr(chg_dev,0);
+	sgm4154x_set_input_curr_lim(chg_dev,100000);
 	msleep(250);//250ms
-	sgm4154x_set_ichrg_curr(chg_dev,2000000);
 
 	return 0;
 }
@@ -1581,6 +1578,8 @@ static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool i
 	if(g_vendor_type == VENDOR_ID_SC89602D)
 		return sc89602d_set_pep20_current_pattern(chg_dev,is_up);
 
+	sgm4154x_set_input_curr_lim(chg_dev,800000);
+	msleep(180);
 
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
 			SGM4154x_EN_PUMPX, SGM4154x_EN_PUMPX);
