@@ -31,9 +31,8 @@ extern int frsm_add_codec_controls(struct snd_soc_component *codec);
 
 #if IS_ENABLED(CONFIG_SND_SOC_AW87XXX)
 extern int aw87xxx_add_codec_controls(void *codec);
-#endif
-
 extern bool audiopa_is_aw;
+#endif
 
 #define MAX_DEBUG_WRITE_INPUT 256
 #define CODEC_SYS_DEBUG_SIZE (1024 * 32)
@@ -6745,14 +6744,12 @@ static int mt6358_codec_probe(struct snd_soc_component *cmpnt)
 				       ARRAY_SIZE(mt6358_snd_vow_controls));
 #if IS_ENABLED(CONFIG_SND_SOC_FS1800)
 	pr_info("%s SFL_ enter add fsm kcontrol\n", __func__);
-	if (audiopa_is_aw == false) {
-		ret = frsm_add_codec_controls(cmpnt);
-		if (ret < 0) {
-			pr_err("%s SFL_ add fsm_codec_controls fail, ret %d\n", __func__, ret);
-			return ret;
-		} else {
-			pr_err("%s SFL_ add fsm_codec_controls success, ret %d\n", __func__, ret);
-		}
+	ret = frsm_add_codec_controls(cmpnt);
+	if (ret < 0) {
+		pr_err("%s SFL_ add fsm_codec_controls fail, ret %d\n", __func__, ret);
+		return ret;
+	} else {
+		pr_err("%s SFL_ add fsm_codec_controls success, ret %d\n", __func__, ret);
 	}
 #endif
 
