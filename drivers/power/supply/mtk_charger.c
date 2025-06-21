@@ -4128,8 +4128,12 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		val.intval = true;
 		pe50_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
 	} else {
-		if((!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID || info->current_alg->alg_id == PE_ID ||info->current_alg->alg_id == PDC_ID)))
+		if( (info->chr_type ==POWER_SUPPLY_TYPE_USB_PE || info->chr_type ==POWER_SUPPLY_TYPE_USB_PDC )
+			&& batt_temp >=15  && batt_temp <= 45)
+		{
 			max_fv_mv = pe50_get_ffc_fv(info, batt_temp);
+			zone->norm_mv = 0;
+		}
 		else
 		{
 			max_fv_mv = pe50->base_fv_mv;
@@ -4258,10 +4262,10 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 			charger_dev_enable_termination(info->chg1_dev, true);
 		}
 	} else if (pe50->pres_chrg_step == STEP_FULL_PE50) {
-		if (batt_soc <= 99 || batt_mv < (max_fv_mv - HYST_STEP_MV * 2)) {
-			pe50->chrg_taper_cnt = 0;
-			pe50->pres_chrg_step = STEP_NORM_PE50;
-		}
+		//if (batt_soc <= 99 || batt_mv < (max_fv_mv - HYST_STEP_MV * 2)) {
+		//	pe50->chrg_taper_cnt = 0;
+		//	pe50->pres_chrg_step = STEP_NORM_PE50;
+		//}
 	} else if (pe50->pres_chrg_step == STEP_FLOAT_PE50) {
 		if ((zone->fcc_norm_ma) ||
 		    ((batt_mv + HYST_STEP_MV) < zone->norm_mv))
