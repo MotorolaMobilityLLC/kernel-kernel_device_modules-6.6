@@ -856,6 +856,20 @@ bool tcpm_inquire_usb_comm(struct tcpc_device *tcpc)
 {
 	struct pd_port *pd_port = &tcpc->pd_port;
 
+#if IS_ENABLED(CONFIG_OEM_TCPC_PD_AW35615FCR)
+	int ret;
+
+	if (aw_tcpm_ops != NULL && aw_tcpm_ops->pd_comm_capable) {
+		ret = aw_tcpm_ops->pd_comm_capable(tcpc);
+		if (ret >= 0) {
+			if (ret)
+				return true;
+			else
+				return false;
+		}
+	}
+#endif
+
 	return !!(pd_port->pe_data.dpm_flags & DPM_FLAGS_PARTNER_USB_COMM);
 }
 EXPORT_SYMBOL(tcpm_inquire_usb_comm);
