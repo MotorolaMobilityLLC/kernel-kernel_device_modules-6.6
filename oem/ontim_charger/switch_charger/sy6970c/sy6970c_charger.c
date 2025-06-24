@@ -1056,6 +1056,7 @@ static int SY6970c_reset_pe_ta(struct charger_device *chg_dev)
 	pr_info("%s enter!\n", __func__);
 
 	SY6970c_set_input_curr_lim(chg_dev,100000);
+	SY6970c_set_ichrg_curr(chg_dev,2000000);
 	msleep(250);
 	return 0;
 }
