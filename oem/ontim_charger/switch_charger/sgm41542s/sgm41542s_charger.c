@@ -1125,6 +1125,7 @@ static int sgm41542s_reset_pe_ta(struct charger_device *chg_dev)
 	pr_info("%s enter!\n", __func__);
 
 	SGM41542s_set_input_curr_lim(chg_dev,100000);
+	SGM41542s_set_ichrg_curr(chg_dev,2000000);
 	msleep(250);
 
 	return 0;
@@ -1707,7 +1708,6 @@ static irqreturn_t SGM41542s_irq_handler_thread(int irq, void *private)
 	bool prev_vbus_gd;
 	bool prev_online;
 	int ret = 0;
-	int vbus;
 
 	//lock wakelock
 	pr_info("enter\n");
@@ -1755,14 +1755,7 @@ static irqreturn_t SGM41542s_irq_handler_thread(int irq, void *private)
 		sgm->force_detect_count = 0;
 		allow_set_dp_dm_vol = true;
 	} else if (prev_vbus_gd && !sgm->state.vbus_gd) {
-		SGM41542s_get_vbus_voltage(sgm,&vbus);
-		if(vbus >4200)
-		{
-			pr_info("adapter/usb not removed;vbus=%d;\n",vbus);
-			sgm->state.vbus_gd = true;
-			return IRQ_HANDLED;
-		}
-		pr_info("adapter/usb removed;%d;\n",vbus);
+		pr_info("adapter/usb removed;\n");
 		Charger_Detect_Release();
 		SGM41542s_set_dpdm_hiz(sgm);
 		allow_set_dp_dm_vol = false;
