@@ -4027,7 +4027,8 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 
 	union power_supply_propval val;
 	struct pe50_params *pe50 = &info->pe50;
-	struct pe50_temp_zone *zone;
+	struct pe50_temp_zone a_zone ={0,0,0,0};
+	struct pe50_temp_zone *zone = &a_zone;
 	int max_fv_mv = -EINVAL;
 	int target_fcc = -EINVAL;
 	int target_fv = -EINVAL;
@@ -4108,10 +4109,19 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 
 	pe50_find_temp_zone(info, batt_temp, batt_mv);
 	if (pe50->pres_temp_zone >= info->pe50.num_temp_zones)
-		zone = &pe50->temp_zones[0];
+	{
+		zone->temp_c = pe50->temp_zones[0].temp_c;
+		zone->norm_mv = pe50->temp_zones[0].norm_mv;
+		zone->fcc_max_ma = pe50->temp_zones[0].fcc_max_ma;
+		zone->fcc_norm_ma = pe50->temp_zones[0].fcc_norm_ma;
+	}
 	else
-		zone = &pe50->temp_zones[pe50->pres_temp_zone];
-
+	{
+		zone->temp_c = pe50->temp_zones[pe50->pres_temp_zone].temp_c;
+		zone->norm_mv = pe50->temp_zones[pe50->pres_temp_zone].norm_mv;
+		zone->fcc_max_ma = pe50->temp_zones[pe50->pres_temp_zone].fcc_max_ma;
+		zone->fcc_norm_ma = pe50->temp_zones[pe50->pres_temp_zone].fcc_norm_ma;
+	}
 	if (pe50->base_fv_mv == 0) {
 		pe50->base_fv_mv = info->data.battery_cv / 1000;
 	}
@@ -4136,7 +4146,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		}
 		else
 		{
-			max_fv_mv = pe50->base_fv_mv;
+			max_fv_mv = zone->norm_mv;
 			info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
 		}
 
@@ -4253,7 +4263,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 			pe50->chrg_taper_cnt = 0;
 			pe50->pres_chrg_step = STEP_MAX_PE50;
 		}
-		else if ((batt_mv + HYST_STEP_MV / 2) < max_fv_mv) {
+		else if ((batt_mv + HYST_STEP_MV / 2 +10) < max_fv_mv) {
 			pe50->chrg_taper_cnt = 0;
 			pe50->pres_chrg_step = STEP_NORM_PE50;
 		} else if (pe50_has_current_tapered(info, batt_ma,
@@ -4337,6 +4347,8 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		 __func__, target_fv, target_fcc);
 	chr_err("[%s]Step State = %s\n", __func__,
 		stepchg_str[(int)pe50->pres_chrg_step]);
+	chr_err("[%s]%d:%d;%d;%d;%d;\n", __func__,pe50->pres_temp_zone,
+		zone->temp_c,zone->norm_mv,zone->fcc_max_ma,zone->fcc_norm_ma);
 	chr_info("[%s]EFFECTIVE: FV = %d, CDIS = %d, FCC = %d, "
 		"USBICL = %d, DEMO_DISCHARG = %d\n",
 		__func__,
