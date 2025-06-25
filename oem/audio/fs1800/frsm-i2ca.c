@@ -27,9 +27,6 @@
 #if IS_ENABLED(CONFIG_SND_SOC_FRSM_AMP)
 #include "frsm-i2c-amp.h"
 #endif
-#if IS_ENABLED(CONFIG_OEM_DEVINFO)
-#include "../../devinfo/dev_info.h"
-#endif
 
 #define FRSM_I2C_NAME    "frsm_i2ca"
 #define FRSM_I2C_VERSION "v5.2.2"
@@ -1296,9 +1293,6 @@ static int frsm_i2c_probe(struct i2c_client *i2c,
 #endif
 
 	g_frsm_ndev++;
-	#if IS_ENABLED(CONFIG_OEM_DEVINFO)
-	FULL_PRODUCT_DEVICE_INFO(ID_AUDIOPA, "fs1800");
-	#endif
 	dev_info(&i2c->dev, "i2c probed\n");
 	frsm_mutex_unlock();
 
