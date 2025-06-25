@@ -272,6 +272,21 @@ extern int AW8601xAF_PowerDown(struct i2c_client *pstAF_I2Cclient,
 extern int AW8601xAF_GetFileName(unsigned char *pFileName);
 extern unsigned long AW8601xAF_GetCurrentPos(void);
 
+#define PD9402VAF_SetI2Cclient PD9402VAF_SetI2Cclient_Main
+#define PD9402VAF_Ioctl PD9402VAF_Ioctl_Main
+#define PD9402VAF_Release PD9402VAF_Release_Main
+#define PD9402VAF_PowerDown PD9402VAF_PowerDown_Main
+#define PD9402VAF_GetFileName PD9402VAF_GetFileName_Main
+extern int PD9402VAF_SetI2Cclient(struct i2c_client *pstAF_I2Cclient,
+				spinlock_t *pAF_SpinLock, int *pAF_Opened);
+extern long PD9402VAF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
+				unsigned long a_u4Param);
+extern int PD9402VAF_Release(struct inode *a_pstInode, struct file *a_pstFile);
+extern int PD9402VAF_PowerDown(struct i2c_client *pstAF_I2Cclient,
+				int *pAF_Opened);
+extern int PD9402VAF_GetFileName(unsigned char *pFileName);
+extern unsigned long PD9402VAF_GetCurrentPos(void);
+
 #define LC898122AF_SetI2Cclient LC898122AF_SetI2Cclient_Main
 #define LC898122AF_Ioctl LC898122AF_Ioctl_Main
 #define LC898122AF_Release LC898122AF_Release_Main

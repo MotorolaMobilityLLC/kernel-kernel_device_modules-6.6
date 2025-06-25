@@ -161,7 +161,7 @@ static struct imgsensor_info_struct imgsensor_info = {
   #endif
 	.mclk = 24,
 	.mipi_lane_num = SENSOR_MIPI_4_LANE,
-	.i2c_addr_table = {0x20,0x94,0xff},
+	.i2c_addr_table = {0x20,0xff},
 	.i2c_speed = 400,
 };
 
@@ -3507,7 +3507,7 @@ static int main_cam_get_info(char *buf, void *arg0)
 	resolv = imgsensor_info.cap.grabwindow_width * imgsensor_info.cap.grabwindow_height*4;
 	pi = resolv/1000/1000 + (resolv/1000/100%10 > 5 ? 1 : 0);
 
-        return sprintf(buf, "%s [%d*%d] %dM", "gc50f6_rear_mipi_raw", imgsensor_info.cap.grabwindow_width*2, imgsensor_info.cap.grabwindow_height*2, pi);
+        return sprintf(buf, "%s [%d*%d] %dM", "gc50f6_rear_shine_mipi_raw", imgsensor_info.cap.grabwindow_width*2, imgsensor_info.cap.grabwindow_height*2, pi);
 
 }
 #endif
