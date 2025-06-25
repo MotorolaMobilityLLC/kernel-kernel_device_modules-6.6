@@ -1124,10 +1124,6 @@ static int sgm41542s_reset_pe_ta(struct charger_device *chg_dev)
 {
 	pr_info("%s enter!\n", __func__);
 
-	SGM41542s_set_input_curr_lim(chg_dev,100000);
-	SGM41542s_set_ichrg_curr(chg_dev,2000000);
-	msleep(250);
-
 	return 0;
 }
 
@@ -1732,8 +1728,8 @@ static irqreturn_t SGM41542s_irq_handler_thread(int irq, void *private)
 
 	if (!prev_online && sgm->state.online) {
 		pr_info("adapter/usb power good, limit input and charger current\n");
-		SGM41542s_set_input_curr_lim(sgm->chg_dev, 100000);
-		SGM41542s_set_ichrg_curr(sgm->chg_dev, 100000);
+		//SGM41542s_set_input_curr_lim(sgm->chg_dev, 100000);
+		//SGM41542s_set_ichrg_curr(sgm->chg_dev, 100000);
 		SGM41542s_enable_charger(sgm);
 		if (sgm->state.input_det_done) {
 			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(50));

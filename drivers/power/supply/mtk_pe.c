@@ -48,9 +48,35 @@ static int pe_dbg_level = PE_DEBUG_LEVEL;
 static bool algo_waiver_test;
 module_param(algo_waiver_test, bool, 0644);
 
+int mtk_pe_set_charging_current(struct chg_alg_device *alg);
+
 int pe_get_debug_level(void)
 {
 	return pe_dbg_level;
+}
+
+int __pe_decrease_ta_vchr(struct chg_alg_device *alg)
+{
+	int ret = 0, ret_value = 0;
+	bool increase = false; /* Increase */
+
+	if (pe_hal_get_charger_type(alg) !=
+		POWER_SUPPLY_TYPE_UNKNOWN) {
+		ret = pe_hal_send_ta_current_pattern(alg,
+							increase);
+
+		if (ret < 0) {
+			pe_err("%s: failed, ret = %d\n", __func__, ret);
+			ret_value = -EHAL;
+		} else
+			pe_dbg("%s: OK\n", __func__);
+		return ret_value;
+	}
+
+	/* TA is not exist */
+	ret_value = -ECABLEOUT;
+	pe_err("%s: failed, cable out\n", __func__);
+	return ret_value;
 }
 
 int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
@@ -61,7 +87,7 @@ int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
 	bool is_chip_enabled = false;
 	int chg_cnt, i;
 	int mivr;
-
+	bool dec =false;
 	pe = dev_get_drvdata(&alg->dev);
 	pe_dbg("%s: starts\n", __func__);
 
@@ -82,16 +108,20 @@ int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
 		ret = pe_hal_reset_ta(alg, CHG1);
 		if (ret < 0)
 			pe_err("%s reset TA fail\n", __func__);
-		msleep(250);
 
 		/* Check charger's voltage */
 		chr_volt = pe_hal_get_vbus(alg);
 		if (abs(chr_volt - pe->ta_vchr_org) <= 1000000)
 			break;
+		__pe_decrease_ta_vchr(alg);
+		dec = true;
+		msleep(250);
 
 		retry_cnt++;
 	} while (retry_cnt < 3);
 
+	if (dec)
+		mtk_pe_set_charging_current(alg);
 	if (retry_cnt >= 3) {
 		pe_err("%s: failed, ret = %d\n", __func__, ret);
 		mivr = chr_volt - 1000000;
@@ -561,13 +591,13 @@ static int _pe_notifier_call(struct chg_alg_device *alg,
 
 static int pe_get_conditional_vbus(struct chg_alg_device *alg, u32 uA)
 {
-	int chr_volt = 0, orig_chr_current = 0;
+	int chr_volt = 0;//, orig_chr_current = 0;
 
-	pe_hal_get_charging_current(alg, CHG1, &orig_chr_current);
+	//pe_hal_get_charging_current(alg, CHG1, &orig_chr_current);
 	//pe_hal_set_charging_current(alg, CHG1, uA);
-	msleep(20);
+	//msleep(20);
 	chr_volt = pe_hal_get_vbus(alg);
-	pe_hal_set_charging_current(alg, CHG1, orig_chr_current);
+	//pe_hal_set_charging_current(alg, CHG1, orig_chr_current);
 
 	return chr_volt;
 }
