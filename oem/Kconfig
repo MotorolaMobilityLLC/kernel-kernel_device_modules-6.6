@@ -88,7 +88,7 @@ config NXP_NFC_I2C
 config SND_SOC_AW87XXX
         tristate "SoC Audio for awinic AW87XXX analog PA"
         depends on PROJECT_LAGOS
-        default n
+        default m
         help
           support aw87xxx analog aw_audiopa
 
