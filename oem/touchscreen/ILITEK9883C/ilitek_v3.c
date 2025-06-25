@@ -49,7 +49,7 @@ static int ilitek_charger_notifier_callback(struct notifier_block *nb, unsigned 
 	}
 	if (!strcmp(psy->desc->name, "primary_chg")) {
 		if (psy && val == POWER_SUPPLY_PROP_STATUS) {
-			ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_PRESENT, &prop);
+			ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_ONLINE, &prop);
 			if (ret < 0) {
 				ILI_ERR("Couldn't get POWER_SUPPLY_PROP_ONLINE rc=%d\n", ret);
 				return ret;
@@ -1317,7 +1317,10 @@ int ili_report_handler(void)
 	trdata = ilits->tr_buf;
 	pid = trdata[0];
 	ILI_DBG("Packet ID = %x\n", pid);
-
+	if(pid == P5_X_DEBUG_INFO_PACKET_ID){
+		ili_report_touch_debug_info(trdata);
+		goto out;
+	}
 	if (checksum != pack_checksum && pid != P5_X_I2CUART_PACKET_ID) {
 		ILI_ERR("Checksum Error (0x%X)! Pack = 0x%X, len = %d\n", checksum, pack_checksum, rlen);
 		debug_en = DEBUG_ALL;
