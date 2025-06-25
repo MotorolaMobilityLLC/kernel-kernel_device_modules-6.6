@@ -33,6 +33,7 @@ mainaf-y  += main_lens.o
 ifeq ($(CONFIG_MTK_LENS), m)
 mainaf-y  += common/gt9764af/GT9764AF.o
 mainaf-y  += common/aw8601xaf/AW8601xAF.o
+mainaf-y  += common/pd9402vaf/PD9402VAF.o
 else
 mainaf-y  += common/fp5510e2af/FP5510E2AF.o
 mainaf-y  += common/bu6424af/BU6424AF.o

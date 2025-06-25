@@ -201,10 +201,11 @@
 	cam1_vcama-supply = <&mt_pmic_vcama1_ldo_reg>;
 	cam0_vcamio-supply = <&mt_pmic_vcamio_ldo_reg>;
 	cam1_vcamio-supply = <&mt_pmic_vcamio_ldo_reg>;
+	cam0_vcamaf-supply = <&mt_pmic_vldo28_ldo_reg>;
 	status = "okay";
     pmic = <&main_pmic>;
 
-    cam0_enable_sensor = "s5kjnssq_mipi_raw gc50f6_mipi_raw gc13a0_mipi_raw";
+    cam0_enable_sensor = "s5kjnssq_mipi_raw gc50f6_mipi_raw gc50f6ofilm_mipi_raw gc13a0_mipi_raw";
     cam1_enable_sensor = "sc820cs_mipi_raw gc08a8_mipi_raw mt815_mipi_raw";
 };
 /* CAMERA GPIO end */

@@ -84,6 +84,8 @@ static struct stAF_DrvList g_stAF_DrvList[MAX_NUM_OF_LENS] = {
 	GT9764AF_Release, GT9764AF_GetFileName, NULL, GT9764AF_GetCurrentPos},
 	{1, AFDRV_AW8601XAF, AW8601xAF_SetI2Cclient, AW8601xAF_Ioctl,
 	AW8601xAF_Release, AW8601xAF_GetFileName, NULL, AW8601xAF_GetCurrentPos},
+	{1, AFDRV_PD9402VAF, PD9402VAF_SetI2Cclient, PD9402VAF_Ioctl,
+	PD9402VAF_Release, PD9402VAF_GetFileName, NULL,PD9402VAF_GetCurrentPos},
 };
 
 static struct stAF_DrvList *g_pstAF_CurDrv;
