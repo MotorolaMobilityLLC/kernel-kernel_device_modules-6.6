@@ -40,7 +40,6 @@ int als_data_report_t(int value, int status, int64_t time_stamp)
 		event.flush_action = DATA_ACTION;
 		event.word[0] = value;
 		event.status = status;
-		pr_err("mtkdebug als_data_report! %d, %d\n", value, status);
 		err = sensor_input_event(cxt->als_mdev.minor, &event);
 		if (err >= 0)
 			last_als_report_data = value;
