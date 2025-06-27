@@ -4343,8 +4343,8 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		info->pe50.batt_health = POWER_SUPPLY_HEALTH_GOOD;
 	}
 
-	chr_err("[%s]FV %d mV, FCC %d mA\n",
-		 __func__, target_fv, target_fcc);
+	chr_err("[%s]FV %d mV, FCC %d mA,%d C\n",
+		 __func__, target_fv, target_fcc, batt_temp);
 	chr_err("[%s]Step State = %s\n", __func__,
 		stepchg_str[(int)pe50->pres_chrg_step]);
 	chr_err("[%s]%d:%d;%d;%d;%d;\n", __func__,pe50->pres_temp_zone,

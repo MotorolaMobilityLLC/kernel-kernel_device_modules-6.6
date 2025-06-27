@@ -167,6 +167,14 @@ static void select_cv(struct mtk_charger *info)
 {
 	u32 constant_voltage;
 
+#if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
+	if(info->pe50.target_fv > 0)
+	{
+		info->setting.cv = info->pe50.target_fv;
+		return;
+	}
+#endif
+
 	if (info->enable_sw_jeita)
 		if (info->sw_jeita.cv != 0) {
 			info->setting.cv = info->sw_jeita.cv;
@@ -540,7 +548,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 				chr_info("[%s] charging_current_limit:%d, temp_charging_current_limit:%d\n",
 						__func__, pdata->charging_current_limit, pdata->temp_charging_current_limit);
 				if (pdata->temp_charging_current_limit < pdata->charging_current_limit) {
-					pdata->charging_current_limit = pdata->temp_charging_current_limit;
+				//	pdata->charging_current_limit = pdata->temp_charging_current_limit;
 				//	pdata->input_current_limit = pdata->temp_charging_current_limit;
 				}
 #endif /* CONFIG_OEM_ONTIM_CHARGER */
@@ -550,7 +558,8 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 
 /* TN Begin modified by xinjun.lu/860715 20240924 CR/EKLAMU-202 */
 #if IS_ENABLED(CONFIG_PE50_FFC_SUPPORT)
-	if (!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID ||info->current_alg->alg_id == PE_ID  ||info->current_alg->alg_id == PDC_ID )) {
+	//if (!IS_ERR_OR_NULL(info->current_alg) && (info->current_alg->alg_id == PE5_ID ||info->current_alg->alg_id == PE_ID  ||info->current_alg->alg_id == PDC_ID )) {
+	if ( info->pe50.target_fcc < pdata->charging_current_limit) {
 		pdata->charging_current_limit = ((info->pe50.target_fcc < 0) ? 0 : info->pe50.target_fcc);
 		info->pe50.target_usb = pdata->input_current_limit;
 	}
