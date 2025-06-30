@@ -4139,7 +4139,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		pe50_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
 	} else {
 		if( (info->chr_type ==POWER_SUPPLY_TYPE_USB_PE || info->chr_type ==POWER_SUPPLY_TYPE_USB_PDC )
-			&& batt_temp >=15  && batt_temp <= 45)
+			&& zone->temp_c >= 15  && zone->temp_c <= 45)
 		{
 			max_fv_mv = pe50_get_ffc_fv(info, batt_temp);
 			zone->norm_mv = 0;
