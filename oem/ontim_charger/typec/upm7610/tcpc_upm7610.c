@@ -33,6 +33,8 @@
 
 #define UPM7610_DRV_VERSION	"2.0.8_MTK"
 
+#define UPM7610_WD_EN 1
+
 struct upm7610_chip {
 	struct i2c_client *client;
 	struct device *dev;
@@ -53,7 +55,30 @@ struct upm7610_chip {
 
 	bool vconn_en;
 	bool lpm_en;
+
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+	bool is_wet;
+	bool cc_open;
+	bool drp;
+	int toggle_cnt;
+	int wd_state;
+	unsigned wd_count;
+	ktime_t last_set_cc_toggle_time;
+	struct delayed_work	wd_work;
+	struct alarm wd_wakeup_timer;
+	struct semaphore	suspend_lock;
+#endif	/* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
 };
+
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+#define UPM7610_WD_CNT_THRESHOLD        5
+#define UPM7610_WD_INTERVAL             500   /* ms */
+#define UPM7610_WD_TRY_INTERVAL         200   /* ms */
+#define UPM7610_WD_OPEN_INTERVAL        20000 /* ms */
+
+#define UPM_WD_STATE_DRY                0
+#define UPM_WD_STATE_WET_PROTECTION     1
+#endif	/* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
 
 static int upm7610_set_bist_test_mode(struct tcpc_device *tcpc, bool en);
 static int upm7610_set_shutdown_power_mode(struct tcpc_device *tcpc, bool en);
@@ -672,6 +697,11 @@ static int upm7610_tcpc_init(struct tcpc_device *tcpc, bool sw_reset)
 
 	mdelay(1);
 
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+    chip->wd_state = UPM_WD_STATE_DRY;
+    chip->wd_count = 0;
+    chip->is_wet = false;
+#endif /* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
 	return 0;
 }
 
@@ -779,7 +809,9 @@ static int upm7610_get_cc(struct tcpc_device *tcpc, int *cc1, int *cc2)
 	if (status < 0)
 		return status;
 
-#if 0
+	//pr_info("%s status = %x\n", __func__, status);
+
+#if UPM7610_WD_EN
 	if (status & TCPC_V10_REG_CC_STATUS_DRP_TOGGLING) {
 		*cc1 = TYPEC_CC_DRP_TOGGLING;
 		*cc2 = TYPEC_CC_DRP_TOGGLING;
@@ -789,6 +821,8 @@ static int upm7610_get_cc(struct tcpc_device *tcpc, int *cc1, int *cc2)
 
 	*cc1 = TCPC_V10_REG_CC_STATUS_CC1(status);
 	*cc2 = TCPC_V10_REG_CC_STATUS_CC2(status);
+
+	//pr_info("%s 1: cc1 = %x, cc2 = %x\n", __func__, *cc1, *cc2);
 
 	role_ctrl = upm7610_i2c_read8(tcpc, TCPC_V10_REG_ROLE_CTRL);
 	if (role_ctrl < 0)
@@ -819,6 +853,8 @@ static int upm7610_get_cc(struct tcpc_device *tcpc, int *cc1, int *cc2)
 	if (*cc2 != TYPEC_CC_VOLT_OPEN)
 		*cc2 |= (act_as_sink << 2);
 
+	//pr_info("%s 2: cc1 = %x, cc2 = %x\n", __func__, *cc1, *cc2);
+
 	return 0;
 }
 
@@ -847,6 +883,23 @@ static int upm7610_set_cc(struct tcpc_device *tcpc, int pull)
 	if (pull == TYPEC_CC_DRP) {
 		data = TCPC_V10_REG_ROLE_CTRL_RES_SET(
 				1, rp_lvl, TYPEC_CC_RD, TYPEC_CC_RD);
+
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+		struct upm7610_chip *chip = tcpc_get_dev_data(tcpc);
+		dev_info(chip->dev, "%s wd_count=%d\n", __func__, chip->wd_count);
+		if (chip->wd_count) {
+			if (ktime_ms_delta(ktime_get(),
+				chip->last_set_cc_toggle_time) > UPM7610_WD_INTERVAL) {
+				chip->wd_count = 0;
+			} else if (chip->wd_count >= UPM7610_WD_CNT_THRESHOLD){
+				chip->is_wet = true;
+				schedule_delayed_work(&chip->wd_work, 0);
+				dev_info(chip->dev, "%s schedule_delayed_work\n", __func__);
+			}
+		}
+		++chip->wd_count;
+		chip->last_set_cc_toggle_time = ktime_get();
+#endif /* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
 
 		ret = upm7610_i2c_write8(
 			tcpc, TCPC_V10_REG_ROLE_CTRL, data);
@@ -1094,6 +1147,25 @@ static int upm7610_set_bist_test_mode(struct tcpc_device *tcpc, bool en)
 }
 #endif /* CONFIG_USB_POWER_DELIVERY */
 
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+static int upm7610_set_water_protection(struct tcpc_device *tcpc, bool en)
+{
+	struct upm7610_chip *chip = tcpc_get_dev_data(tcpc);
+
+	pr_info("%s en = %d\n", __func__, en);
+
+	if (en) {
+		chip->wd_state = UPM_WD_STATE_WET_PROTECTION;
+		chip->cc_open = false;
+	} else {
+		chip->wd_state = UPM_WD_STATE_DRY;
+		chip->is_wet = false;
+	}
+
+	return 0;
+}
+#endif /* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
+
 static struct tcpc_ops upm7610_tcpc_ops = {
 	.init = upm7610_tcpc_init,
 	.alert_status_clear = upm7610_alert_status_clear,
@@ -1124,6 +1196,10 @@ static struct tcpc_ops upm7610_tcpc_ops = {
 #if CONFIG_USB_PD_RETRY_CRC_DISCARD
 	.retransmit = upm7610_retransmit,
 #endif	/* CONFIG_USB_PD_RETRY_CRC_DISCARD */
+
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+	.set_water_protection = upm7610_set_water_protection,
+#endif /* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
 };
 
 static int up_parse_dt(struct upm7610_chip *chip, struct device *dev)
@@ -1240,6 +1316,9 @@ static int upm7610_tcpcdev_init(struct upm7610_chip *chip, struct device *dev)
 #endif	/* CONFIG_USB_PD_REV30 */
 	tcpc->tcpc_flags |= TCPC_FLAGS_ALERT_V10;
 
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+	chip->tcpc->tcpc_flags |= TCPC_FLAGS_WATER_DETECTION;
+#endif /*CONFIG_WATER_DETECTION && UPM7610_WD_EN */
 	return 0;
 }
 
@@ -1294,6 +1373,102 @@ static inline int upm7610_check_revision(struct i2c_client *client)
 
 	return did;
 }
+
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+static enum alarmtimer_restart upm7610_wd_wakeup(struct alarm *alarm,
+						ktime_t now)
+{
+	struct upm7610_chip *chip =
+		container_of(alarm, struct upm7610_chip, wd_wakeup_timer);
+
+	pr_info("%s enter.\n", __func__);
+
+	pm_wakeup_event(chip->dev, 500);
+	schedule_delayed_work(&chip->wd_work, 0);
+	return ALARMTIMER_NORESTART;
+}
+
+static void upm7610_wd_work(struct work_struct *work)
+{
+	struct upm7610_chip *chip = container_of(
+		work, struct upm7610_chip, wd_work.work);
+	struct tcpc_device *tcpcs[] = {chip->tcpc};
+	u32 delay = 0;
+	int cc1, cc2;
+	int ret;
+
+	down(&chip->suspend_lock);
+	tcpci_lock_typec(chip->tcpc);
+	dev_info(chip->dev, "%s wd_state = %d, count=%d\n", __func__, chip->wd_state,chip->wd_count);
+	dev_info(chip->dev, "%s is_wet=%d, cc_open = %d\n", __func__, chip->is_wet, chip->cc_open);
+	switch (chip->wd_state)
+	{
+	case UPM_WD_STATE_DRY:
+		if (chip->is_wet) {
+			tcpc_typec_handle_wd(tcpcs, ARRAY_SIZE(tcpcs), true);
+			delay = UPM7610_WD_OPEN_INTERVAL;
+		}
+		chip->toggle_cnt = 0;
+		chip->drp = 0;
+		break;
+	case UPM_WD_STATE_WET_PROTECTION:
+		if (chip->cc_open) {
+			/* Try to toggle the CC. */
+			chip->cc_open = false;
+			delay = UPM7610_WD_TRY_INTERVAL;
+			upm7610_set_cc(chip->tcpc, TYPEC_CC_DRP);
+			chip->drp = 1;
+			break;
+		}
+
+		//dev_info(chip->dev, "%s chip->drp=%d\n", __func__, chip->drp);
+
+		if(chip->drp) {
+			ret = upm7610_get_cc(chip->tcpc, &cc1, &cc2);
+			if (ret < 0) {
+				delay = UPM7610_WD_TRY_INTERVAL;
+				break;
+			}
+			//dev_info(chip->dev, "%s UPM_WD_STATE_WET_PROTECTION, cc1 = %d\n", __func__, cc1);
+			if (cc1 == TYPEC_CC_DRP_TOGGLING) {
+				//dev_info(chip->dev, "%s UPM_WD_STATE_WET_PROTECTION, toggle_cnt = %d\n", __func__, chip->toggle_cnt);
+				chip->toggle_cnt++;
+				delay = UPM7610_WD_TRY_INTERVAL;
+				if (chip->toggle_cnt >= 10) {
+					chip->is_wet = false;
+					chip->toggle_cnt = 0;
+					delay = 0;
+					dev_info(chip->dev, "%s tcpc_typec_handle_wd(tcpcs, ARRAY_SIZE(tcpcs), false);\n", __func__);
+					tcpc_typec_handle_wd(tcpcs, ARRAY_SIZE(tcpcs), false);
+					break;
+				}
+				break;
+			} else {
+				chip->toggle_cnt = 0;
+			}
+		}
+			/* Since the port remains wet, keep the CC open to prevent rusting */
+			chip->cc_open = true;
+			upm7610_set_cc(chip->tcpc, TYPEC_CC_OPEN);
+			chip->drp = 0;
+			delay = UPM7610_WD_OPEN_INTERVAL;
+
+		break;
+	default:
+		break;
+	}
+
+	chip->wd_count = 0;
+	tcpci_unlock_typec(chip->tcpc);
+	up(&chip->suspend_lock);
+
+	if (!delay)
+		return;
+
+	alarm_start_relative(&chip->wd_wakeup_timer,
+				     ktime_set(delay / MSEC_PER_SEC, (delay % MSEC_PER_SEC) * USEC_PER_SEC));
+}
+#endif /* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
 
 static int upm7610_i2c_probe(struct i2c_client *client)
 {
@@ -1356,6 +1531,13 @@ static int upm7610_i2c_probe(struct i2c_client *client)
 	FULL_PRODUCT_DEVICE_INFO(ID_CC_LOGIC, "UPM7610");
 #endif
 
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+	sema_init(&chip->suspend_lock, 1);
+	INIT_DELAYED_WORK(&chip->wd_work, upm7610_wd_work);
+	alarm_init(&chip->wd_wakeup_timer, ALARM_REALTIME, upm7610_wd_wakeup);
+	pr_info("%s WATER_DETECTION OK!\n", __func__);
+#endif /* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
+
 	pr_info("%s probe OK!\n", __func__);
 	return 0;
 
@@ -1375,6 +1557,12 @@ static void upm7610_i2c_remove(struct i2c_client *client)
 	if (chip) {
 		tcpc_device_unregister(chip->dev, chip->tcpc);
 		upm7610_regmap_deinit(chip);
+
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+		cancel_delayed_work_sync(&chip->wd_work);
+		alarm_cancel(&chip->wd_wakeup_timer);
+#endif /* CONFIG_WATER_DETECTION && UPM7610_WD_EN */
+
 		mutex_destroy(&chip->irq_lock);
 	}
 }
