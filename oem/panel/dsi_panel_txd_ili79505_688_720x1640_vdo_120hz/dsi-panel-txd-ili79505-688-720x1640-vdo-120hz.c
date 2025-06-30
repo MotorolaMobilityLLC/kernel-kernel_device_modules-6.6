@@ -360,9 +360,6 @@ static void txd_panel_init(struct txd *ctx)
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x03);
 	txd_dcs_write_seq_static(ctx,0x20,0x01);
 	txd_dcs_write_seq_static(ctx,0x22,0xFF);
-	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x14);
-	txd_dcs_write_seq_static(ctx,0x44,0x00);
-	txd_dcs_write_seq_static(ctx,0x45,0xA6);
 	txd_dcs_write_seq_static(ctx,0xFF,0x5A,0xA5,0x05);
 	txd_dcs_write_seq_static(ctx,0x54,0xA1);
 	txd_dcs_write_seq_static(ctx,0x55,0xA1);
