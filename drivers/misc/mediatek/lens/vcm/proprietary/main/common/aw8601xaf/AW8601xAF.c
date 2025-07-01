@@ -196,6 +196,8 @@ static inline int AW8601xAF_SetAlgoMode(void)
 		return -EAGAIN;
 	}
 
+	AW_LOGI("AW8601xAF, Chip ID: 0x%02x", chip_id);
+
 	switch (chip_id) {
 	case AW8601_CHIPID: /* Mid-mounted motor */
 		type = AW_MID_MOUNTED_MOTOR;
