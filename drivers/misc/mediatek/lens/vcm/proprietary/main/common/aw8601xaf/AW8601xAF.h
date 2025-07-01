@@ -87,10 +87,10 @@
 #define AW8601_VRCT		(0x00)
 
 #define AW86016_RING		(0x01) /* Non-direct mode */
-#define AW86016_ALGO_MODE	(0x00)
+#define AW86016_ALGO_MODE	(0x02)
 #define AW86016_DIV_H		(0x00)
 #define AW86016_DIV_L		(0x00)
-#define AW86016_VRCT		(0x00)
+#define AW86016_VRCT		(0x53)
 
 #define AW86014_RING		(0x01) /* Non-direct mode */
 #define AW86014_ALGO_MODE	(0x00)
