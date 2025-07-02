@@ -1145,7 +1145,7 @@ static int sgm4154x_plug_out(struct charger_device *chg_dev)
  *   [Internal Function]
  *
  *********************************************************/
-static int sgm4154x_reset_registers(struct sgm4154x_device *sgm)
+__maybe_unused static int sgm4154x_reset_registers(struct sgm4154x_device *sgm)
 {
 	int ret = 0;
 
@@ -3047,7 +3047,7 @@ static void sgm4154x_charger_shutdown(struct i2c_client *client)
 		pr_err("Failed to disable charger, ret(%d)\n", ret);
 	}
 
-	ret = sgm4154x_reset_registers(sgm);
+//	ret = sgm4154x_reset_registers(sgm);
 	if (ret) {
 		pr_err("Failed to reset registers, ret(%d)\n", ret);
 	}
