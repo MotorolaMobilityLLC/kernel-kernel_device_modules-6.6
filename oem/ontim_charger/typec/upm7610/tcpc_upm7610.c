@@ -811,6 +811,65 @@ static int upm7610_get_cc(struct tcpc_device *tcpc, int *cc1, int *cc2)
 
 	//pr_info("%s status = %x\n", __func__, status);
 
+#if 0
+	if (status & TCPC_V10_REG_CC_STATUS_DRP_TOGGLING) {
+		*cc1 = TYPEC_CC_DRP_TOGGLING;
+		*cc2 = TYPEC_CC_DRP_TOGGLING;
+		return 0;
+	}
+#endif
+
+	*cc1 = TCPC_V10_REG_CC_STATUS_CC1(status);
+	*cc2 = TCPC_V10_REG_CC_STATUS_CC2(status);
+
+	//pr_info("%s 1: cc1 = %x, cc2 = %x\n", __func__, *cc1, *cc2);
+
+	role_ctrl = upm7610_i2c_read8(tcpc, TCPC_V10_REG_ROLE_CTRL);
+	if (role_ctrl < 0)
+		return role_ctrl;
+
+	act_as_drp = TCPC_V10_REG_ROLE_CTRL_DRP & role_ctrl;
+
+	if (act_as_drp) {
+		act_as_sink = TCPC_V10_REG_CC_STATUS_DRP_RESULT(status);
+	} else {
+		if (tcpc->typec_polarity)
+			cc_role = TCPC_V10_REG_CC_STATUS_CC2(role_ctrl);
+		else
+			cc_role = TCPC_V10_REG_CC_STATUS_CC1(role_ctrl);
+		if (cc_role == TYPEC_CC_RP)
+			act_as_sink = false;
+		else
+			act_as_sink = true;
+	}
+
+	/*
+	 * If status is not open, then OR in termination to convert to
+	 * enum tcpc_cc_voltage_status.
+	 */
+	if (*cc1 != TYPEC_CC_VOLT_OPEN)
+		*cc1 |= (act_as_sink << 2);
+
+	if (*cc2 != TYPEC_CC_VOLT_OPEN)
+		*cc2 |= (act_as_sink << 2);
+
+	//pr_info("%s 2: cc1 = %x, cc2 = %x\n", __func__, *cc1, *cc2);
+
+	return 0;
+}
+
+#if CONFIG_WATER_DETECTION && UPM7610_WD_EN
+static int upm7610_wd_get_cc(struct tcpc_device *tcpc, int *cc1, int *cc2)
+{
+	int status, role_ctrl, cc_role;
+	bool act_as_sink, act_as_drp;
+
+	status = upm7610_i2c_read8(tcpc, TCPC_V10_REG_CC_STATUS);
+	if (status < 0)
+		return status;
+
+	//pr_info("%s status = %x\n", __func__, status);
+
 #if UPM7610_WD_EN
 	if (status & TCPC_V10_REG_CC_STATUS_DRP_TOGGLING) {
 		*cc1 = TYPEC_CC_DRP_TOGGLING;
@@ -857,6 +916,7 @@ static int upm7610_get_cc(struct tcpc_device *tcpc, int *cc1, int *cc2)
 
 	return 0;
 }
+#endif /*CONFIG_WATER_DETECTION && UPM7610_WD_EN*/
 
 static int upm7610_enable_vsafe0v_detect(
 	struct tcpc_device *tcpc, bool enable)
@@ -1424,7 +1484,7 @@ static void upm7610_wd_work(struct work_struct *work)
 		//dev_info(chip->dev, "%s chip->drp=%d\n", __func__, chip->drp);
 
 		if(chip->drp) {
-			ret = upm7610_get_cc(chip->tcpc, &cc1, &cc2);
+			ret = upm7610_wd_get_cc(chip->tcpc, &cc1, &cc2);
 			if (ret < 0) {
 				delay = UPM7610_WD_TRY_INTERVAL;
 				break;
