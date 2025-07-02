@@ -3750,7 +3750,7 @@ static int pe50_find_hotter_temp_zone(int pres_zone, int vbat,
 	return target_zone;
 }
 
-static int pe50_refresh_temp_zone(int pres_zone, int vbat,
+static int pe50_refresh_temp_zone(struct mtk_charger *info,int pres_zone, int vbat, int ibat,
 				struct pe50_temp_zone *zones,
 				int num_zones)
 {
@@ -3759,19 +3759,29 @@ static int pe50_refresh_temp_zone(int pres_zone, int vbat,
 
 	if (pres_zone == ZONE_COLD_PE50 || pres_zone == ZONE_HOT_PE50)
 		return pres_zone;
+	if(info->chg_data[CHG1_SETTING].charging_current_limit < zones[pres_zone].fcc_max_ma)
+		return pres_zone;
+	if(zones[pres_zone].fcc_max_ma == zones[pres_zone].fcc_norm_ma)
+		return pres_zone;
 
 	target_zone = pres_zone;
 	for (i = ZONE_FIRST_PE50; i < num_zones; i++) {
 		if (zones[pres_zone].temp_c == zones[i].temp_c) {
 			target_zone = i;
+
 			if (vbat < zones[i].norm_mv)
-				break;
+			{
+				if(vbat < (zones[i].norm_mv-50))
+					break;
+				if ( ibat > (zones[i].fcc_norm_ma+50))
+					break;
+			}
 		}
 	}
 	return target_zone;
 }
 
-static void pe50_find_temp_zone(struct mtk_charger *info, int temp_c, int vbat_mv)
+static void pe50_find_temp_zone(struct mtk_charger *info, int temp_c, int vbat_mv, int ibat)
 {
 	int i;
 	//int temp_c;
@@ -3889,8 +3899,9 @@ static void pe50_find_temp_zone(struct mtk_charger *info, int temp_c, int vbat_m
 			info->pe50.pres_temp_zone = colder_zone;
 		else
 			info->pe50.pres_temp_zone =
-					pe50_refresh_temp_zone(prev_zone,
+					pe50_refresh_temp_zone(info, prev_zone,
 							vbat_mv,
+							ibat,
 							zones,
 							num_zones);
 	} else {
@@ -4107,7 +4118,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 	if (pe50->enable_charging_limit && pe50->is_factory_image)
 		update_charging_limit_modes(info, batt_soc);
 
-	pe50_find_temp_zone(info, batt_temp, batt_mv);
+	pe50_find_temp_zone(info, batt_temp, batt_mv,batt_ma);
 	if (pe50->pres_temp_zone >= info->pe50.num_temp_zones)
 	{
 		zone->temp_c = pe50->temp_zones[0].temp_c;
