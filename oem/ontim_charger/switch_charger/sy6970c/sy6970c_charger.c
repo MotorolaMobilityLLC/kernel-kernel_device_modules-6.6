@@ -883,7 +883,7 @@ static int SY6970c_plug_out(struct charger_device *chg_dev)
  *   [Internal Function]
  *
  *********************************************************/
-static int SY6970c_reset_registers(struct SY6970c_device *sgm)
+__maybe_unused static int SY6970c_reset_registers(struct SY6970c_device *sgm)
 {
 	int ret = 0;
 
@@ -2516,7 +2516,7 @@ static void SY6970c_charger_shutdown(struct i2c_client *client)
 		pr_err("Failed to disable charger, ret(%d)\n", ret);
 	}
 
-	ret = SY6970c_reset_registers(sgm);
+//	ret = SY6970c_reset_registers(sgm);
 	if (ret) {
 		pr_err("Failed to reset registers, ret(%d)\n", ret);
 	}
