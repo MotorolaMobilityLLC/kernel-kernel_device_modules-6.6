@@ -3750,7 +3750,7 @@ static int pe50_find_hotter_temp_zone(int pres_zone, int vbat,
 	return target_zone;
 }
 
-static int pe50_refresh_temp_zone(struct mtk_charger *info,int pres_zone, int vbat, int ibat,
+static int pe50_refresh_temp_zone(int pres_zone, int vbat, int ibat,
 				struct pe50_temp_zone *zones,
 				int num_zones)
 {
@@ -3758,10 +3758,6 @@ static int pe50_refresh_temp_zone(struct mtk_charger *info,int pres_zone, int vb
 	int target_zone;
 
 	if (pres_zone == ZONE_COLD_PE50 || pres_zone == ZONE_HOT_PE50)
-		return pres_zone;
-	if(info->chg_data[CHG1_SETTING].charging_current_limit < zones[pres_zone].fcc_max_ma)
-		return pres_zone;
-	if(zones[pres_zone].fcc_max_ma == zones[pres_zone].fcc_norm_ma)
 		return pres_zone;
 
 	target_zone = pres_zone;
@@ -3771,7 +3767,7 @@ static int pe50_refresh_temp_zone(struct mtk_charger *info,int pres_zone, int vb
 
 			if (vbat < zones[i].norm_mv)
 			{
-				if(vbat < (zones[i].norm_mv-50))
+				if(vbat < (zones[i].norm_mv-10))
 					break;
 				if ( ibat > (zones[i].fcc_norm_ma+50))
 					break;
@@ -3887,7 +3883,7 @@ static void pe50_find_temp_zone(struct mtk_charger *info, int temp_c, int vbat_m
 			hotter_t += HYSTERISIS_DEGC;
 
 		if (zones[prev_zone].fcc_max_ma < colder_fcc)
-			colder_t -= HYSTERISIS_DEGC;
+			colder_t -= HYSTERISIS_DEGC-1;
 
 		if (temp_c < MIN_TEMP_C)
 			info->pe50.pres_temp_zone = ZONE_COLD_PE50;
@@ -3899,7 +3895,7 @@ static void pe50_find_temp_zone(struct mtk_charger *info, int temp_c, int vbat_m
 			info->pe50.pres_temp_zone = colder_zone;
 		else
 			info->pe50.pres_temp_zone =
-					pe50_refresh_temp_zone(info, prev_zone,
+					pe50_refresh_temp_zone( prev_zone,
 							vbat_mv,
 							ibat,
 							zones,
@@ -4150,7 +4146,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		pe50_set_prop_to_battery(info, POWER_SUPPLY_PROP_TYPE, &val);
 	} else {
 		if( (info->chr_type ==POWER_SUPPLY_TYPE_USB_PE || info->chr_type ==POWER_SUPPLY_TYPE_USB_PDC )
-			&& zone->temp_c >= 15  && zone->temp_c <= 45)
+			&&  zone->temp_c == 45)
 		{
 			max_fv_mv = pe50_get_ffc_fv(info, batt_temp);
 			zone->norm_mv = 0;
