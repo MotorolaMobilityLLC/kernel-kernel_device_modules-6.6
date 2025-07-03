@@ -3292,15 +3292,41 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 		info->pe50.ffc_zones = NULL;
 
 	if(is_7k)
-		strncpy(name,"pe50,iterm-ma-7k",32);
+		strncpy(name,"pe50,iterm-zone-7k",32);
 	else
-		strncpy(name,"pe50,iterm-ma",32);
+		strncpy(name,"pe50,iterm-zone",32);
 
-	rc = of_property_read_u32(node, name,
-				  &info->pe50.chrg_iterm);
-	if (rc)
-		info->pe50.chrg_iterm = 150;
-	 info->pe50.back_chrg_iterm = info->pe50.chrg_iterm;
+	if (of_find_property(node, name, &byte_len)) {
+		if ((byte_len / sizeof(u32)) % 2) {
+			chr_err("DT error wrong pe50 iterm zones\n");
+			return -ENODEV;
+		}
+
+		info->pe50.iterm_zones = (struct pe50_iterm_zone *)
+			devm_kzalloc(dev, byte_len, GFP_KERNEL);
+
+		info->pe50.num_iterm_zones =
+			byte_len / sizeof(struct pe50_iterm_zone);
+
+		if (info->pe50.iterm_zones == NULL)
+			return -ENOMEM;
+
+		rc = of_property_read_u32_array(node,
+				name,
+				(u32 *)info->pe50.iterm_zones,
+				byte_len / sizeof(u32));
+		if (rc < 0) {
+			chr_err("Couldn't read pe50 iterm zones rc = %d\n", rc);
+			return rc;
+		}
+
+		for (i = 0; i < info->pe50.num_iterm_zones; i++) {
+			chr_err("iterm:Zone %d,Temp %d,iterm %d", i,
+				 info->pe50.iterm_zones[i].temp,
+				 info->pe50.iterm_zones[i].iterm);
+		}
+	} else
+		info->pe50.iterm_zones = NULL;
 
 	info->pe50.enable_mux =
 		of_property_read_bool(node, "pe50,enable-mux");
@@ -3955,6 +3981,23 @@ static int pe50_get_ffc_fv(struct mtk_charger *info, int temp_c)
 	return ffc_max_fv;
 }
 
+static void pe50_get_iterm(struct mtk_charger *info, int temp_c)
+{
+	int i = 0;
+	int temp = temp_c;
+	int num_zones;
+	struct pe50_iterm_zone *zone;
+
+	num_zones = info->pe50.num_iterm_zones;
+	zone = info->pe50.iterm_zones;
+	while (i < num_zones && temp > zone[i++].temp);
+	zone = i > 0? &zone[i - 1] : NULL;
+
+	info->pe50.chrg_iterm = zone->iterm;
+	chr_info("pe50_get_iterm %d,  chg iterm %d mA\n",
+		  ((i > 0)? (i - 1) : 0), info->pe50.chrg_iterm);
+}
+
 #define TAPER_COUNT_PE50 2
 #define TAPER_DROP_MA_PE50 100
 static bool pe50_has_current_tapered(struct mtk_charger *info,
@@ -4153,8 +4196,9 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		}
 		else
 		{
-			max_fv_mv = zone->norm_mv;
-			info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
+			//max_fv_mv = zone->norm_mv;
+			//info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
+			pe50_get_iterm(info, batt_temp);
 		}
 
 

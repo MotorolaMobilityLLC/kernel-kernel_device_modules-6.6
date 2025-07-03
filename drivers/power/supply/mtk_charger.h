@@ -442,6 +442,11 @@ struct pe50_ffc_zone {
 	int ffc_chg_iterm;
 };
 
+struct pe50_iterm_zone {
+	int temp;
+	int iterm;
+};
+
 struct pe50_temp_zone {
 	int temp_c;
 	int norm_mv;
@@ -492,6 +497,8 @@ struct pe50_params {
 	int back_chrg_iterm;
 	int num_ffc_zones;
 	struct pe50_ffc_zone *ffc_zones;
+	int num_iterm_zones;
+	struct pe50_iterm_zone *iterm_zones;
 	bool enable_charging_limit;
 	bool is_factory_image;
 	enum charging_limit_modes charging_limit_modes;
