@@ -3730,7 +3730,7 @@ static int pe50_find_colder_temp_zone(int pres_zone, int vbat,
 	}
 
 	target_zone = colder_zone;
-	for (i = ZONE_FIRST_PE50; i < colder_zone; i++) {
+	for (i = ZONE_FIRST_PE50; i <= colder_zone; i++) {
 		if (zones[colder_zone].temp_c == zones[i].temp_c) {
 			target_zone = i;
 			if (vbat < zones[i].norm_mv)
@@ -3795,7 +3795,7 @@ static int pe50_refresh_temp_zone(int pres_zone, int vbat, int ibat,
 			{
 				if(vbat < (zones[i].norm_mv-10))
 					break;
-				if ( ibat > (zones[i].fcc_norm_ma+50))
+				if ( ibat > (zones[i].fcc_norm_ma+20))
 					break;
 			}
 		}
