@@ -528,6 +528,7 @@ struct pe50_params {
 	int vbus_h;
 	int vbus_l;
 	int charger_watt;
+	bool is_101_cycle;
 };
 #endif
 /* TN End modified by xinjun.lu/860715 20240729 CR/EKLAMU-202 */
@@ -826,6 +827,7 @@ extern int get_uisoc(struct mtk_charger *info);
 extern int get_battery_voltage(struct mtk_charger *info);
 extern int get_battery_temperature(struct mtk_charger *info);
 extern int get_battery_current(struct mtk_charger *info);
+extern int get_battery_cycle_count(struct mtk_charger *info);
 extern int get_cs_side_battery_current(struct mtk_charger *info, int *ibat);
 extern int get_cs_side_battery_voltage(struct mtk_charger *info, int *vbat);
 extern int get_chg_output_vbat(struct mtk_charger *info, int *vbat);
