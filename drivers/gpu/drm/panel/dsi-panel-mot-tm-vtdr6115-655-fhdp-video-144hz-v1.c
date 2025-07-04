@@ -77,6 +77,11 @@ struct lcm {
 
 struct lcm *g_ctx = NULL;
 
+static unsigned int vtd6115_vdo_buf_thresh[14] = {896, 1792, 2688, 3584, 4480, 5376, 6272, 6720, 7168, 7616, 7744, 7872, 8000, 8064};
+static unsigned int vtd6115_vdo_range_min_qp[15] = {0, 0, 1, 1, 3, 3, 3, 3, 3, 3, 5, 5, 5, 9, 12};
+static unsigned int vtd6115_vdo_range_max_qp[15] = {4, 4, 5, 6, 7, 7, 7, 8, 9, 10, 10, 11, 11, 12, 13};
+static int vtd6115_vdo_range_bpg_ofs[15] = {2, 0, 0, -2, -4, -6, -8, -8, -8, -10, -10, -12, -12, -12, -12};
+
 #define lcm_dcs_write_seq(ctx, seq...)                                         \
 	({                                                                     \
 		const u8 d[] = { seq };                                        \
@@ -456,6 +461,14 @@ static struct mtk_panel_params ext_params_60hz = {
 		.rc_tgt_offset_hi = 3,
 		.rc_tgt_offset_lo = 3,
 
+		.ext_pps_cfg = {
+			.enable = 1,
+			.rc_buf_thresh = vtd6115_vdo_buf_thresh,
+			.range_min_qp = vtd6115_vdo_range_min_qp,
+			.range_max_qp = vtd6115_vdo_range_max_qp,
+			.range_bpg_ofs = vtd6115_vdo_range_bpg_ofs,
+		},
+
 	},
 
 	.dyn = {
@@ -532,6 +545,14 @@ static struct mtk_panel_params ext_params_90hz = {
 		.rc_quant_incr_limit1 = 11,
 		.rc_tgt_offset_hi = 3,
 		.rc_tgt_offset_lo = 3,
+
+		.ext_pps_cfg = {
+			.enable = 1,
+			.rc_buf_thresh = vtd6115_vdo_buf_thresh,
+			.range_min_qp = vtd6115_vdo_range_min_qp,
+			.range_max_qp = vtd6115_vdo_range_max_qp,
+			.range_bpg_ofs = vtd6115_vdo_range_bpg_ofs,
+		},
 
 	},
 
@@ -610,6 +631,14 @@ static struct mtk_panel_params ext_params_120hz = {
 		.rc_quant_incr_limit1 = 11,
 		.rc_tgt_offset_hi = 3,
 		.rc_tgt_offset_lo = 3,
+
+		.ext_pps_cfg = {
+			.enable = 1,
+			.rc_buf_thresh = vtd6115_vdo_buf_thresh,
+			.range_min_qp = vtd6115_vdo_range_min_qp,
+			.range_max_qp = vtd6115_vdo_range_max_qp,
+			.range_bpg_ofs = vtd6115_vdo_range_bpg_ofs,
+		},
 
 	},
 
@@ -690,6 +719,13 @@ static struct mtk_panel_params ext_params_144hz = {
 		.rc_tgt_offset_hi = 3,
 		.rc_tgt_offset_lo = 3,
 
+		.ext_pps_cfg = {
+			.enable = 1,
+			.rc_buf_thresh = vtd6115_vdo_buf_thresh,
+			.range_min_qp = vtd6115_vdo_range_min_qp,
+			.range_max_qp = vtd6115_vdo_range_max_qp,
+			.range_bpg_ofs = vtd6115_vdo_range_bpg_ofs,
+		},
 	},
 	.dyn = {
 		.switch_en = 0,
