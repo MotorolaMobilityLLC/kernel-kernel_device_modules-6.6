@@ -264,6 +264,42 @@ int get_battery_current(struct mtk_charger *info)
 	return ret;
 }
 
+int get_battery_cycle_count(struct mtk_charger *info)
+{
+	union power_supply_propval prop = {0};
+	struct power_supply *bat_psy = NULL;
+	int ret = 0;
+	int tmp_ret = 0;
+
+	bat_psy = info->bat_psy;
+
+	if (bat_psy == NULL || IS_ERR(bat_psy)) {
+		chr_err("%s retry to get bat_psy\n", __func__);
+/* TN Begin modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
+#if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
+		bat_psy = power_supply_get_by_name("battery");
+#else
+		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+#endif /* CONFIG_OEM_ONTIM_CHARGER */
+/* TN End modified by hao.jia/809321 20240723 CR/EKLAMU-202 */
+		info->bat_psy = bat_psy;
+	}
+
+	if (bat_psy == NULL || IS_ERR(bat_psy)) {
+		chr_err("%s Couldn't get bat_psy\n", __func__);
+		ret = 0;
+	} else {
+		tmp_ret = power_supply_get_property(bat_psy,
+			POWER_SUPPLY_PROP_CYCLE_COUNT, &prop);
+		if (tmp_ret < 0)
+			chr_debug("%s: %d\n", __func__, tmp_ret);
+		ret = prop.intval;
+	}
+
+	chr_debug("%s:%d\n", __func__,
+		ret);
+	return ret;
+}
 int get_cs_side_battery_current(struct mtk_charger *info, int *ibat)
 {
 	union power_supply_propval prop = {0};

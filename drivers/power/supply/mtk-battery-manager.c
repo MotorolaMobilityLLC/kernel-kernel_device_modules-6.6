@@ -1404,6 +1404,11 @@ static int bs_psy_set_property(struct power_supply *psy,
 		if (val->intval > 0)
 			bm_send_cmd(bm, MANAGER_DYNAMIC_CV, val->intval);
 		break;
+	case POWER_SUPPLY_PROP_CYCLE_COUNT: //sum(cycle * qmax) / sum(qmax)
+		if (bm->gm1 != NULL)
+			if(!bm->gm1->bat_plug_out)
+			bm->gm1->bat_cycle = val->intval;
+		break;
 	default:
 		ret = -EINVAL;
 		break;

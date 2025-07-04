@@ -3382,6 +3382,8 @@ static int parse_pe50_dt(struct mtk_charger *info, struct device *dev)
 				  &info->pe50.vbus_l);
 	if (rc)
 		info->pe50.vbus_l = 5000000;
+
+	info->pe50.is_101_cycle = false;
 #if 0
 	rc = of_property_read_u32(node, "pe50,typec-ntc-pull-up-r",
 				  &info->pe50.typec_ntc_pull_up_r);
@@ -3998,6 +4000,40 @@ static void pe50_get_iterm(struct mtk_charger *info, int temp_c)
 		  ((i > 0)? (i - 1) : 0), info->pe50.chrg_iterm);
 }
 
+static void pe50_check_cycle_count(struct mtk_charger *info)
+{
+	int  num_zones;
+	struct pe50_temp_zone *temp_zones;
+	struct pe50_ffc_zone *ffc_zones;
+	int cycle;
+	int i = 0;
+
+	if(info->pe50.is_101_cycle == false)
+	{
+		cycle = get_battery_cycle_count(info);
+		if(cycle > 101)
+		{
+			info->pe50.is_101_cycle = true;
+
+			num_zones = info->pe50.num_temp_zones;
+			temp_zones = info->pe50.temp_zones;
+			for(i=0;i<num_zones;i++)
+			{
+				if( temp_zones[i].norm_mv > 4300)
+					temp_zones[i].norm_mv -= 20;
+			}
+
+			num_zones = info->pe50.num_ffc_zones;
+			ffc_zones = info->pe50.ffc_zones;
+			for(i=0;i<num_zones;i++)
+			{
+				if( ffc_zones[i].ffc_max_mv > 4300)
+					ffc_zones[i].ffc_max_mv -= 20;
+			}
+		}
+	}
+	chr_info("%s: %d\n", __func__, cycle);
+}
 #define TAPER_COUNT_PE50 2
 #define TAPER_DROP_MA_PE50 100
 static bool pe50_has_current_tapered(struct mtk_charger *info,
@@ -4153,6 +4189,8 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 
 		goto end_check;
 	}
+
+	pe50_check_cycle_count(info);
 
 	if (pe50->enable_charging_limit && pe50->is_factory_image)
 		update_charging_limit_modes(info, batt_soc);
