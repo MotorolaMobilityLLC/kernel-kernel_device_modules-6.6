@@ -494,29 +494,28 @@ static u8 sgm_ft(struct sgm4154x_device *sgm,u32 vol)
 
 	reg_remain =(vol - 3856) % 32;
 
-	if(reg_remain >16)
+	if(reg_remain >=16)
 	{
 
-		if(reg_remain >24)
-		{
-			reg_val ++;
-			sgm_termina_vol_add0(sgm);
-		}
-	       else
+		if(reg_remain >=24)
 		{
 			reg_val ++;
 			sgm_termina_vol_dec8(sgm);
 		}
-	}
-	else
-	{
-		if(reg_remain >8)
+	       else
 		{
 			reg_val ++;
 			sgm_termina_vol_dec16(sgm);
 		}
-		else
+	}
+	else
+	{
+		if(reg_remain >=8)
+		{
 			sgm_termina_vol_add8(sgm);
+		}
+		else
+			sgm_termina_vol_add0(sgm);
 	}
 
 	return reg_val;
@@ -541,11 +540,11 @@ static u8 sc_ft(struct sgm4154x_device *sgm,u32 vol)
 
 	reg_remain =(vol - 3848) % 32;
 
-	if(reg_remain >24)
+	if(reg_remain >=24)
 		sc_termina_vol_add24(sgm);
-	else if(reg_remain >16)
+	else if(reg_remain >=16)
 		sc_termina_vol_add16(sgm);
-	else if(reg_remain >8)
+	else if(reg_remain >=8)
 		sc_termina_vol_add8(sgm);
 	else
 		sc_termina_vol_add0(sgm);
