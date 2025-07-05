@@ -99,6 +99,7 @@ extern bool turbo_charger_active;
 extern int ffc_reduce_count;
 extern bool is_turbo_charger_ready;
 extern bool ffc_batt_full;
+extern bool is_pe_detecting;
 static unsigned int turbo_power_mode = 0;
 static unsigned int turbo_test_mode = 0;
 #endif /* CONFIG_OEM_TURBO_CHARGER */
@@ -5272,6 +5273,7 @@ static int mtk_charger_plug_out(struct mtk_charger *info)
 	info->restart_hvdcp_work = false;
 	info->is_hvdcp_detecting = false;
 	charger_dev_do_event(info->chg1_dev, EVENT_DISCHARGE, 0);
+	is_pe_detecting = false;
 #endif /* CONFIG_OEM_ONTIM_CHARGER */
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	info->start_factory_discharging = false;

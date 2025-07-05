@@ -1576,9 +1576,6 @@ static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool i
 	if(g_vendor_type == VENDOR_ID_SC89602D)
 		return sc89602d_set_pep20_current_pattern(chg_dev,is_up);
 
-	sgm4154x_set_input_curr_lim(chg_dev,800000);
-	msleep(180);
-
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
 			SGM4154x_EN_PUMPX, SGM4154x_EN_PUMPX);
 	if (ret < 0) {

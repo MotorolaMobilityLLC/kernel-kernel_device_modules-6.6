@@ -41,6 +41,8 @@
 #include "mtk_pe.h"
 #include "mtk_charger_algorithm_class.h"
 
+extern bool is_pe_detecting;
+
 #define VBUS_MAX_DROP 1500000
 
 static int pe_dbg_level = PE_DEBUG_LEVEL;
@@ -87,11 +89,14 @@ int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
 	bool is_chip_enabled = false;
 	int chg_cnt, i;
 	int mivr;
-	bool dec =false;
 	pe = dev_get_drvdata(&alg->dev);
 	pe_dbg("%s: starts\n", __func__);
 
 	pe_hal_set_mivr(alg, CHG1, pe->min_charger_voltage);
+	pe_hal_set_input_current(alg,
+		CHG1, 500000);
+	pe_hal_set_charging_current(alg,
+		CHG1, 800000);
 
 	/* Reset TA's charging voltage */
 	do {
@@ -107,21 +112,22 @@ int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
 
 		ret = pe_hal_reset_ta(alg, CHG1);
 		if (ret < 0)
+			{
 			pe_err("%s reset TA fail\n", __func__);
+			return ret;
+			}
 
 		/* Check charger's voltage */
 		chr_volt = pe_hal_get_vbus(alg);
 		if (abs(chr_volt - pe->ta_vchr_org) <= 1000000)
 			break;
 		__pe_decrease_ta_vchr(alg);
-		dec = true;
 		msleep(250);
 
 		retry_cnt++;
 	} while (retry_cnt < 3);
 
-	if (dec)
-		mtk_pe_set_charging_current(alg);
+	mtk_pe_set_charging_current(alg);
 	if (retry_cnt >= 3) {
 		pe_err("%s: failed, ret = %d\n", __func__, ret);
 		mivr = chr_volt - 1000000;
@@ -199,6 +205,11 @@ static int pe_increase_ta_vchr(struct chg_alg_device *alg, u32 vchr_target)
 	bool is_chip_enabled = false;
 	int chg_cnt, i;
 
+	pe_hal_set_input_current(alg,
+		CHG1, 500000);
+	pe_hal_set_charging_current(alg,
+		CHG1, 800000);
+
 	do {
 
 		chg_cnt = pe_hal_get_charger_cnt(alg);
@@ -250,12 +261,14 @@ static int pe_detect_ta(struct chg_alg_device *alg)
 		goto _err;
 
 	pe->ta_vchr_org = pe_hal_get_vbus(alg);
+	is_pe_detecting = true;
 	ret = pe_increase_ta_vchr(alg, 7000000); /* uv */
 
 	if (ret == 0) {
 		pe_dbg("%s: OK\n", __func__);
 		return ret;
 	}
+	is_pe_detecting = false;
 
 	/* Detect PE+ TA failed */
 	ret = -1;
@@ -694,6 +707,8 @@ static int __pe_run(struct chg_alg_device *alg)
 				goto _err;
 			}
 		}
+		is_pe_detecting = tune;
+
 		pe_dbg("%s: vbus:%d target:%d 9v:%d 12v:%d tune:%d\n",
 			__func__, chr_volt,
 			9000000, pe->ta_9v_support,
@@ -712,6 +727,7 @@ static int __pe_run(struct chg_alg_device *alg)
 		/* Increase TA voltage to 9V */
 		if (pe->ta_9v_support || pe->ta_12v_support) {
 			ret = pe_increase_ta_vchr(alg, 9000000); /* uv */
+			is_pe_detecting = false;
 			if (ret < 0) {
 				pe_err("%s: failed, cannot increase to 9V\n",
 					__func__);
