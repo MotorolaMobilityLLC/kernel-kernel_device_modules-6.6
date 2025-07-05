@@ -1134,10 +1134,6 @@ static int SGM41542s_en_pe_current_partern(struct charger_device *chg_dev, bool 
 	u8 value;
 	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
 
-	SGM41542s_set_input_curr_lim(chg_dev,800000);
-
-	msleep(180);
-
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_d,
 			SGM41542s_EN_PUMPX, SGM41542s_EN_PUMPX);
 	if (ret < 0) {

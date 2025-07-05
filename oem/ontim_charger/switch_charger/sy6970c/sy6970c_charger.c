@@ -1056,6 +1056,238 @@ static int SY6970c_reset_pe_ta(struct charger_device *chg_dev)
 	pr_info("%s enter!\n", __func__);
 	return 0;
 }
+#define I_100MA 100000
+#define I_500MA 500000
+#define I_100MA 100000
+static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool is_up)
+{
+
+     if( is_up) {
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 1");
+
+                   msleep(85);
+
+ 
+
+                  SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 1");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 2");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 2");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 3");
+
+                   msleep(281);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 3");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 4");
+
+                   msleep(281);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 4");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 5");
+
+                   msleep(281);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 5");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 6");
+
+                   msleep(485);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 6");
+
+                   msleep(50);
+
+ 
+
+                   pr_err("[hl7019d] mtk_ta_increase() end\n");
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   msleep(200);
+
+         } else {
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 1");
+
+                   msleep(281);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 1");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 2");
+
+                   msleep(281);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 2");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 3");
+
+                   msleep(281);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 3");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 4");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 4");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 5");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 5");
+
+                   msleep(85);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 6");
+
+                   msleep(485);
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 6");
+
+                   msleep(50);
+
+ 
+
+                   pr_err("[hl7019d] mtk_ta_decrease() end\n");
+
+ 
+
+                   SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+         }
+		 return 0;
+}
+
 static int SY6970c_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
@@ -1063,9 +1295,8 @@ static int SY6970c_en_pe_current_partern(struct charger_device *chg_dev, bool is
 	u8 value;
 	struct SY6970c_device *sgm = charger_get_data(chg_dev);
 
-	SY6970c_set_input_curr_lim(chg_dev,800000);
-
-	msleep(180);
+	SY6970c_set_pep20_current_pattern(chg_dev,is_up);
+	return ret;
 
 	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_4,
 			SY6970c_EN_PUMPX, SY6970c_EN_PUMPX);

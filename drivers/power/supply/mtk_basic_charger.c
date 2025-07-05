@@ -88,6 +88,9 @@ EXPORT_SYMBOL(ffc_batt_full);
 int ffc_reduce_count = 0;
 EXPORT_SYMBOL(ffc_reduce_count);
 
+bool is_pe_detecting= false;
+EXPORT_SYMBOL(is_pe_detecting);
+
 extern int g_thermal_charging_current_limit;
 
 #endif /* CONFIG_OEM_TURBO_CHARGER */
@@ -358,7 +361,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_DCP) {
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER)
-		if (!info->is_hvdcp_detecting) {
+		if (!info->is_hvdcp_detecting || is_pe_detecting) {
 			pdata->input_current_limit =
 				info->data.ac_charger_input_current;
 			pdata->charging_current_limit =
@@ -367,7 +370,7 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 			pdata->input_current_limit =
 				500000;
 			pdata->charging_current_limit =
-				500000;
+				800000;
 		}
 #else
 		pdata->input_current_limit =
