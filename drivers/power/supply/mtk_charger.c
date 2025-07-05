@@ -3794,7 +3794,7 @@ static int pe50_refresh_temp_zone(int pres_zone, int vbat, int ibat,
 		if (zones[pres_zone].temp_c == zones[i].temp_c) {
 			target_zone = i;
 
-			if (vbat < zones[i].norm_mv)
+			if (vbat < (zones[i].norm_mv+20) )
 			{
 				if(vbat < (zones[i].norm_mv-10))
 					break;
@@ -4235,7 +4235,7 @@ static void pe50_charger_check_status(struct mtk_charger *info)
 		}
 		else
 		{
-			//max_fv_mv = zone->norm_mv;
+			max_fv_mv = zone->norm_mv;
 			//info->pe50.chrg_iterm =  info->pe50.back_chrg_iterm;
 			pe50_get_iterm(info, batt_temp);
 		}
