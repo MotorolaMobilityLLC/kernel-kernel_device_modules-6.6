@@ -209,20 +209,20 @@ static kal_uint16 read_cmos_sensor(kal_uint32 addr)
     kal_uint16 get_byte=0;
     char pu_send_cmd[2] = {(char)(addr >> 8), (char)(addr & 0xFF) };
     iReadRegI2C(pu_send_cmd, 2, (u8*)&get_byte, 1, imgsensor.i2c_write_id);
-    LOG_INF("mt815 read_cmos_sensor addr is 0x%x, val is 0x%x", addr, get_byte);
+    CAM_DBG(PFX,"mt815 read_cmos_sensor addr is 0x%x, val is 0x%x", addr, get_byte);
     return get_byte;
 }
 
 static void write_cmos_sensor(kal_uint32 addr, kal_uint32 para)
 {
     char pu_send_cmd[3] = {(char)(addr >> 8), (char)(addr & 0xFF), (char)(para & 0xFF)};
-    LOG_INF("mt815 write_cmos_sensor addr is 0x%x, val is 0x%x", addr, para);
+    CAM_DBG(PFX,"mt815 write_cmos_sensor addr is 0x%x, val is 0x%x", addr, para);
     iWriteRegI2C(pu_send_cmd, 3, imgsensor.i2c_write_id);
 }
 
 static void set_dummy(void)
 {
-    LOG_INF("dummyline = %d, dummypixels = %d\n", imgsensor.dummy_line, imgsensor.dummy_pixel);
+    CAM_DBG(PFX,"dummyline = %d, dummypixels = %d\n", imgsensor.dummy_line, imgsensor.dummy_pixel);
     write_cmos_sensor(0x0104, 1);
     write_cmos_sensor(0x0340, imgsensor.frame_length >> 8);
     write_cmos_sensor(0x0341, imgsensor.frame_length & 0xFF);
@@ -234,7 +234,7 @@ static void set_dummy(void)
 static void set_max_framerate(UINT16 framerate, kal_bool min_framelength_en)
 {
     kal_uint32 frame_length = imgsensor.frame_length;
-    LOG_INF("framerate = %d, min framelength should enable = %d\n", framerate,min_framelength_en);
+    CAM_DBG(PFX,"framerate = %d, min framelength should enable = %d\n", framerate,min_framelength_en);
 
     frame_length = imgsensor.pclk / framerate * 10 / imgsensor.line_length;
     spin_lock(&imgsensor_drv_lock);
@@ -268,7 +268,7 @@ static void update_shutter_frame_reg(kal_uint8 exp_mode, kal_uint8 long_exp_time
     write_cmos_sensor(0x0202, (shutter >> 8) & 0xFF);
     write_cmos_sensor(0x0203, shutter  & 0xFF);
     write_cmos_sensor(0x0104, 0x00);
-    LOG_INF("shutter =%d, framelength =%d\n", shutter, frame_length);
+    CAM_DBG(PFX,"shutter =%d, framelength =%d\n", shutter, frame_length);
 }
 
 static void write_shutter(kal_uint32 shutter)
@@ -299,7 +299,7 @@ static void write_shutter(kal_uint32 shutter)
         else if(realtime_fps >= 147 && realtime_fps <= 150)
             set_max_framerate(146, 0);
         else
-            LOG_INF("autoflicker enable do not need change framerate\n");
+            CAM_DBG(PFX,"autoflicker enable do not need change framerate\n");
     }
 
 #ifdef MT815_LONG_EXP
@@ -311,14 +311,14 @@ static void write_shutter(kal_uint32 shutter)
                 break;
         }
         if (l_shift > MAX_CIT_LSHIFT) {
-            LOG_INF("unable to set such a long exposure %d\n", shutter);
+            CAM_DBG(PFX,"unable to set such a long exposure %d\n", shutter);
             l_shift = MAX_CIT_LSHIFT;
         }
         exp_mode = 0x01;
         long_exp_time = 0x08 | l_shift;
         shutter = shutter >> l_shift;
         imgsensor.frame_length = shutter + imgsensor_info.margin;
-        LOG_INF("enter long exposure mode, time is %d", l_shift);
+        CAM_DBG(PFX,"enter long exposure mode, time is %d", l_shift);
 
         // Update frame length and shutter of long exposure mode
         update_shutter_frame_reg(exp_mode, long_exp_time, shutter, imgsensor.frame_length);
@@ -337,7 +337,7 @@ static void write_shutter(kal_uint32 shutter)
     imgsensor.current_ae_effective_frame = 2;
 #endif
 
-    LOG_INF("shutter =%d, framelength =%d, real_fps =%d\n", shutter, imgsensor.frame_length, realtime_fps);
+    CAM_DBG(PFX,"shutter =%d, framelength =%d, real_fps =%d\n", shutter, imgsensor.frame_length, realtime_fps);
 }
 
 /*************************************************************************
@@ -377,7 +377,7 @@ static kal_uint16 gain2reg(const kal_uint16 gain)
     else
         val = (kal_uint16)(gain * (MAX_GAIN - MIN_GAIN) / (imgsensor_info.max_gain - imgsensor_info.min_gain)) - 16;
 
-    LOG_INF("plantform gain=%d, sensor gain= 0x%x\n", gain, val);
+    CAM_DBG(PFX,"plantform gain=%d, sensor gain= 0x%x\n", gain, val);
     return val;
 }
 
@@ -403,12 +403,12 @@ static kal_uint16 set_gain(kal_uint16 gain)
 
     if (gain < BASEGAIN)
     {
-        LOG_INF("error gain setting = %d, base gain = %d", gain, BASEGAIN);
+        CAM_DBG(PFX,"error gain setting = %d, base gain = %d", gain, BASEGAIN);
         gain = BASEGAIN;
     }
     if (gain > 16 * BASEGAIN)
     {
-        LOG_INF("error gain setting = %d, max gain = %d", gain, 16 * BASEGAIN);
+        CAM_DBG(PFX,"error gain setting = %d, max gain = %d", gain, 16 * BASEGAIN);
         gain = 16 * BASEGAIN;
     }
 
@@ -416,7 +416,7 @@ static kal_uint16 set_gain(kal_uint16 gain)
     spin_lock(&imgsensor_drv_lock);
     imgsensor.gain = 4 * reg_gain + 64;
     spin_unlock(&imgsensor_drv_lock);
-    LOG_INF("gain = %d, reg_gain = 0x%x\n", gain, reg_gain);
+    CAM_DBG(PFX,"gain = %d, reg_gain = 0x%x\n", gain, reg_gain);
 
     write_cmos_sensor(0x0104, 1);
     write_cmos_sensor(0x0205, reg_gain);
@@ -460,7 +460,7 @@ static kal_uint16 mt815_table_write_cmos_sensor(
                 data = para[IDX + 1];
                 mdelay(data);
                 IDX += 2;
-                LOG_INF("sleep time = %d, IDX = %d", data, IDX);
+                CAM_DBG(PFX,"sleep time = %d, IDX = %d", data, IDX);
             }
             else
             {
@@ -1966,7 +1966,7 @@ static kal_uint32 get_info(enum MSDK_SCENARIO_ID_ENUM scenario_id,
                               MSDK_SENSOR_INFO_STRUCT *sensor_info,
                               MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data)
 {
-    LOG_INF("scenario_id = %d\n", scenario_id);
+    CAM_DBG(PFX,"scenario_id = %d\n", scenario_id);
 
     sensor_info->SensorClockPolarity = SENSOR_CLOCK_POLARITY_LOW;
     sensor_info->SensorClockFallingPolarity = SENSOR_CLOCK_POLARITY_LOW; /* not use */
@@ -2064,7 +2064,7 @@ static kal_uint32 get_info(enum MSDK_SCENARIO_ID_ENUM scenario_id,
 static kal_uint32 control(enum MSDK_SCENARIO_ID_ENUM scenario_id, MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
                               MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data)
 {
-    LOG_INF("control scenario_id = %d\n", scenario_id);
+    CAM_DBG(PFX,"control scenario_id = %d\n", scenario_id);
     spin_lock(&imgsensor_drv_lock);
     imgsensor.current_scenario_id = scenario_id;
     spin_unlock(&imgsensor_drv_lock);
@@ -2086,7 +2086,7 @@ static kal_uint32 control(enum MSDK_SCENARIO_ID_ENUM scenario_id, MSDK_SENSOR_EX
             slim_video(image_window, sensor_config_data);
             break;
         default:
-            LOG_INF("Error ScenarioId setting");
+            CAM_DBG(PFX,"Error ScenarioId setting");
             preview(image_window, sensor_config_data);
             return ERROR_INVALID_SCENARIO_ID;
     }
@@ -2095,7 +2095,7 @@ static kal_uint32 control(enum MSDK_SCENARIO_ID_ENUM scenario_id, MSDK_SENSOR_EX
 
 static kal_uint32 set_video_mode(UINT16 framerate)
 {
-    LOG_INF("framerate = %d\n ", framerate);
+    CAM_DBG(PFX,"framerate = %d\n ", framerate);
     if (framerate == 0)
         return ERROR_NONE;
     spin_lock(&imgsensor_drv_lock);
@@ -2113,7 +2113,7 @@ static kal_uint32 set_video_mode(UINT16 framerate)
 
 static kal_uint32 set_auto_flicker_mode(kal_bool enable, UINT16 framerate)
 {
-    LOG_INF("enable = %d, framerate = %d\n", enable, framerate);
+    CAM_DBG(PFX,"enable = %d, framerate = %d\n", enable, framerate);
     spin_lock(&imgsensor_drv_lock);
     if (enable)
         imgsensor.autoflicker_en = KAL_TRUE;
@@ -2129,7 +2129,7 @@ static kal_uint32 set_max_framerate_by_scenario(enum MSDK_SCENARIO_ID_ENUM scena
 {
     kal_uint32 frame_length;
 
-    LOG_INF("scenario_id = %d, framerate = %d\n", scenario_id, framerate);
+    CAM_DBG(PFX,"scenario_id = %d, framerate = %d\n", scenario_id, framerate);
 
     switch (scenario_id)
     {
@@ -2176,7 +2176,7 @@ static kal_uint32 set_max_framerate_by_scenario(enum MSDK_SCENARIO_ID_ENUM scena
             {
                 if (imgsensor.current_fps != imgsensor_info.cap.max_framerate)
                 {
-                    LOG_INF("Warning: current_fps %d fps is not support, so use cap's setting: %d fps!\n",
+                    CAM_DBG(PFX,"Warning: current_fps %d fps is not support, so use cap's setting: %d fps!\n",
                         framerate,imgsensor_info.cap.max_framerate/10);
                 }
                 frame_length = imgsensor_info.cap.pclk / framerate * 10 / imgsensor_info.cap.linelength;
@@ -2340,13 +2340,13 @@ static void set_shutter_frame_length(
         else if(realtime_fps >= 147 && realtime_fps <= 150)
             set_max_framerate(146, 0);
         else
-            LOG_INF("autoflicker enable\n");
+            CAM_DBG(PFX,"autoflicker enable\n");
     }
 
      // Update frame length and shutter of normal mode
      update_shutter_frame_reg(0, 0, shutter, imgsensor.frame_length);
 
-    LOG_INF("Exit! shutter =%d, imgsensor.framelength =%d, frame_length=%d, dummy_line=%d\n",
+    CAM_DBG(PFX,"Exit! shutter =%d, imgsensor.framelength =%d, frame_length=%d, dummy_line=%d\n",
             shutter, imgsensor.frame_length, frame_length, dummy_line);
 }
 
@@ -2364,7 +2364,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 #ifdef MT_SENSOR_CUSTOMIZED
     struct IMGSENSOR_LOAD_FROM_FILE *load_val;
 #endif
-    LOG_INF("mt815  feature_control feature_id = %d\n", feature_id);
+    CAM_DBG(PFX,"mt815  feature_control feature_id = %d\n", feature_id);
     switch (feature_id)
     {
         case SENSOR_FEATURE_GET_PERIOD:
