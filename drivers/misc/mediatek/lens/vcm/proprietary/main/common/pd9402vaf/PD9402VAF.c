@@ -69,7 +69,7 @@ static int s4AF_WriteReg(u8 a_uLength, u8 a_uAddr, u16 a_u2Data)
 
 	g_pstAF_I2Cclient->addr = (AF_I2C_SLAVE_ADDR) >> 1;
 
-	 LOG_INF("WRI2C 0x%04x, 0x%x\n", a_uAddr, a_u2Data); 
+	/* LOG_INF("WRI2C 0x%04x, 0x%x\n", a_uAddr, a_u2Data); */
 
 	if (a_uLength == 0) {
 		if (i2c_master_send(g_pstAF_I2Cclient, puSendCmd, 2) < 0) {
@@ -115,7 +115,7 @@ static int setPosition(unsigned short UsPosition)
 
 	TarPos = UsPosition;
 
-	LOG_INF("DAC(%04d) -> %03x\n", UsPosition, TarPos); 
+	/*LOG_INF("DAC(%04d) -> %03x\n", UsPosition, TarPos); */
 
 	UcPosH = (unsigned char)((TarPos >> 8) & 0x03);
 	UcPosL = (unsigned char)(TarPos & 0x00FF);

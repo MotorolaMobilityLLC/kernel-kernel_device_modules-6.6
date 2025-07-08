@@ -49,16 +49,12 @@
 #define PFX "gc50f6_camera_sensor"
 #define LOG_1 LOG_INF("GC50F6, MIPI 4LANE\n")
 /****************************   Modify end    *******************************************/
-#define GC50F6_DEBUG                0
-#if GC50F6_DEBUG
 #define LOG_INF(format, args...)    pr_debug(PFX "[%s] " format, __func__, ##args)
-#else
-#define LOG_INF(format, args...)
-#endif
+
 #define PDAFSUPPORT  1 /* for pdaf switch */
 #define LONG_EXP         1
 #define CT_DEBUG            0
-#define SHUTTER_DEBUG            0
+
 static DEFINE_SPINLOCK(imgsensor_drv_lock);
 
 static struct imgsensor_info_struct imgsensor_info = {
@@ -184,7 +180,7 @@ static struct imgsensor_struct imgsensor = {
 static struct SENSOR_WINSIZE_INFO_STRUCT imgsensor_winsize_info[5] = {
 	{ 4096, 3072, 0, 0, 4096, 3072, 4096, 3072,   0,   0, 4096, 3072, 0, 0, 4096, 3072}, /* Preview */
 	{ 4096, 3072, 0, 0, 4096, 3072, 4096, 3072,   0,   0, 4096, 3072, 0, 0, 4096, 3072}, /* capture */
-	{ 4096, 3072, 0, 384,  4096, 2304, 4096, 2304,  0, 0, 4096, 2304, 0, 0, 4096, 2304}, /* video */
+	{ 4096, 3072, 0, 0, 4096, 3072, 4096, 3072,  0, 384, 4096, 2304, 0, 0, 4096, 2304}, /* video */
 	{ 4096, 3072, 0, 0, 4096, 3072, 2048, 1536, 0, 192, 2048, 1152, 0, 0, 2048, 1152}, /* hs video */
 	{ 4096, 3072, 0, 0, 4096, 3072, 2048, 1536,  64, 228, 1920, 1080, 0, 0, 1920, 1080}  /* slim video */
 };
@@ -334,7 +330,7 @@ static kal_uint32 return_sensor_id(void)
 
 static void set_dummy(void)
 {
-	LOG_INF("frame length = %d\n", imgsensor.frame_length);
+	CAM_DBG(PFX,"frame length = %d\n", imgsensor.frame_length);
 	write_cmos_sensor(0x0340, imgsensor.frame_length & 0xfffe);
 }
 
@@ -362,10 +358,9 @@ static void write_shutter(kal_uint32 shutter)
 {
 	unsigned long flags;
 	kal_uint16 realtime_fps = 0;
-#if SHUTTER_DEBUG
 	kal_uint16 d = 0 ,  e = 0, f = 0 , g = 0 , h = 0;
-	pr_debug(PFX" enter shutter = %d \n", shutter);
-#endif
+
+    CAM_DBG(PFX,"enter  shutter = %d imgsensor.frame_length = %d imgsensor_info.margin = %d\n", shutter, imgsensor.frame_length, imgsensor_info.margin);
 #if (LONG_EXP == 1)
 	/* add for long shutter */
 	static bool bNeedSetNormalMode = KAL_FALSE;
@@ -374,6 +369,9 @@ static void write_shutter(kal_uint32 shutter)
 	kal_uint16 long_exp_m = 0;
 	kal_uint16 long_exp_l = 0;
 #endif
+	kal_uint32 frame_counter;
+	frame_counter = read_cmos_sensor(0x0115);
+	CAM_DBG(PFX,"frame_counter: %d\n", frame_counter);
 	/*kal_uint32 frame_length = 0;*/
 	spin_lock_irqsave(&imgsensor_drv_lock, flags);
 	imgsensor.shutter = shutter;
@@ -408,7 +406,7 @@ if (imgsensor.autoflicker_en) {
 #else
 	if (shutter >= 0xc2ec) {      //500ms
 		bNeedSetNormalMode = KAL_TRUE;
-		pr_debug("gc50f6 enter long shutter\n");
+		CAM_DBG(PFX,"gc50f6 enter long shutter\n");
 		cal_longexp = (shutter - 0xc2ec); //500ms base
 		long_exp_h = (cal_longexp >> 16) & 0x3F;
 		long_exp_m = (cal_longexp >> 8) & 0xFF;
@@ -422,14 +420,13 @@ if (imgsensor.autoflicker_en) {
 		write_cmos_sensor_8(0x022f, long_exp_l);
 		write_cmos_sensor_8(0x022e, long_exp_m);
 		write_cmos_sensor_8(0x022d, long_exp_h);
-	#if SHUTTER_DEBUG		
+
 		d = read_cmos_sensor(0x0202);
 		e = read_cmos_sensor(0x0203);
 		f = read_cmos_sensor(0x022d);
 		g = read_cmos_sensor(0x022e);
 		h = read_cmos_sensor(0x022f);
-		pr_debug(" gc50f6 enter long  shutter 0x202 = 0x%x , 0x203 = 0x%x , 0x22d = 0x%x , 0x22e = 0x%x, 0x22f = 0x%x \n", d, e, f, g , h);
-	#endif
+		CAM_DBG(PFX," gc50f6 enter long  shutter 0x202 = 0x%x , 0x203 = 0x%x , 0x22d = 0x%x , 0x22e = 0x%x, 0x22f = 0x%x \n", d, e, f, g , h);
 	} else {
 		if (bNeedSetNormalMode) {
 		pr_debug(PFX "exit long shutter\n");
@@ -442,14 +439,14 @@ if (imgsensor.autoflicker_en) {
 		write_cmos_sensor_8(0x022e, 0x00);
 		write_cmos_sensor_8(0x022f, 0x00);
 		bNeedSetNormalMode = KAL_FALSE;
-	#if SHUTTER_DEBUG
+
 		d = read_cmos_sensor(0x0202);
 		e = read_cmos_sensor(0x0203);
 		f = read_cmos_sensor(0x022d);
 		g = read_cmos_sensor(0x022e);
 		h = read_cmos_sensor(0x022f);
-		pr_debug(PFX " exit long shutte 0x202 = 0x%x , 0x203 = 0x%x , 0x22d = 0x%x , 0x22e = 0x%x, 0x22f = 0x%x \n", d, e, f, g , h);
-	#endif
+		CAM_DBG(PFX," exit long shutte 0x202 = 0x%x , 0x203 = 0x%x , 0x22d = 0x%x , 0x22e = 0x%x, 0x22f = 0x%x \n", d, e, f, g , h);
+
 	}
 	realtime_fps = imgsensor.pclk / imgsensor.line_length * 10 / imgsensor.frame_length;
 
@@ -466,16 +463,15 @@ if (imgsensor.autoflicker_en) {
 	write_cmos_sensor(0x0202, shutter & 0xffff);
 	}
 #endif
+	CAM_DBG(PFX, "shutter =%d, framelength =%d\n",shutter, imgsensor.frame_length);
 
-	#if SHUTTER_DEBUG
 	d = read_cmos_sensor(0x0202);
 	e = read_cmos_sensor(0x0203);
 	f = read_cmos_sensor(0x0340);
 	g = read_cmos_sensor(0x0341);
 	h = read_cmos_sensor(0x0230);
-	pr_debug(PFX " 0x202 = 0x%x , 0x203 = 0x%x , 0x340 = 0x%x , 0x341 = 0x%x \n , 0x230 = 0x%x \n", d, e, f, g , h);
-	#endif
-	pr_debug(PFX "shutter =%d, framelength =%d\n",shutter, imgsensor.frame_length);
+	CAM_DBG(PFX," 0x202 = 0x%x , 0x203 = 0x%x , 0x340 = 0x%x , 0x341 = 0x%x \n , 0x230 = 0x%x \n", d, e, f, g , h);
+
 }	/*	write_shutter  */
 
 
@@ -556,7 +552,7 @@ static void set_shutter_frame_length(kal_uint32 shutter,
 		write_cmos_sensor(0x0340, imgsensor.frame_length & 0xfffe);
 	/* Update Shutter */
 	write_cmos_sensor(0x0202, shutter & 0xfffe);
-	LOG_INF(
+	CAM_DBG(PFX,
 		"Exit! shutter =%d, framelength =%d/%d, dummy_line=%d,\n",
 		shutter, imgsensor.frame_length, frame_length,
 		dummy_line);
@@ -570,12 +566,13 @@ static kal_uint32 gain2reg(const kal_uint16 gain)
 	reg_gain = gain << 4;
 	return (kal_uint32) reg_gain;
 }
+
 static kal_uint16 set_gain(kal_uint16 gain)
 {
 	kal_uint32 reg_gain, max_gain = imgsensor_info.max_gain;
 
 	if (gain < imgsensor_info.min_gain || gain > max_gain) {
-		LOG_INF("Error max gain setting: %d\n", max_gain);
+		CAM_DBG(PFX,"Error max gain setting: %d\n", max_gain);
 
 		if (gain < imgsensor_info.min_gain)
 			gain = imgsensor_info.min_gain;
@@ -587,7 +584,7 @@ static kal_uint16 set_gain(kal_uint16 gain)
 	spin_lock(&imgsensor_drv_lock);
 	imgsensor.gain = reg_gain;
 	spin_unlock(&imgsensor_drv_lock);
-	LOG_INF("gain = %d, reg_gain = 0x%x, max_gain:0x%x\n ",
+	CAM_DBG(PFX,"gain = %d, reg_gain = 0x%x, max_gain:0x%x\n ",
 		gain, reg_gain, max_gain);
 	write_cmos_sensor(0x0204, reg_gain & 0xffff);
 
@@ -596,7 +593,7 @@ static kal_uint16 set_gain(kal_uint16 gain)
 
 static void ihdr_write_shutter_gain(kal_uint16 le, kal_uint16 se, kal_uint16 gain)
 {
-	LOG_INF("le: 0x%x, se: 0x%x, gain: 0x%x\n", le, se, gain);
+	CAM_DBG(PFX,"le: 0x%x, se: 0x%x, gain: 0x%x\n", le, se, gain);
 }
 
 static void night_mode(kal_bool enable)
@@ -617,7 +614,7 @@ static kal_uint32 streaming_control(kal_bool enable)
 }
 
 kal_uint16 gc50f6_init_addr_data[] = {
-	0x0315, 0x80,
+    0x0315, 0x80,
 	0x0fe2, 0x17,
 	0x0fa2, 0x03,
 	0x0900, 0x10,
@@ -846,7 +843,7 @@ kal_uint16 gc50f6_init_addr_data[] = {
 	0x0b63, 0x00,
 	0x0b64, 0x00,
 	0x0b65, 0xfe,
-	0x0b66, 0xe3,//72
+	0x0b66, 0xe3,
 	0x0b67, 0x00,
 	0x0b68, 0x80,
 	0x0b69, 0x1c,
@@ -900,9 +897,9 @@ kal_uint16 gc50f6_init_addr_data[] = {
 	0x0b99, 0x94,
 	0x0b9a, 0x39,
 	0x0b9b, 0x00,
-	0x0b9c, 0x00,
-	0x0b9d, 0xfe,
-	0x0b9e, 0x33,
+	0x0b9c, 0x02,
+	0x0b9d, 0x90,
+	0x0b9e, 0x31,
 	0x0b9f, 0x00,
 	0x0ba0, 0x00,
 	0x0ba1, 0xfe,
@@ -913,54 +910,58 @@ kal_uint16 gc50f6_init_addr_data[] = {
 	0x0ba6, 0x33,
 	0x0ba7, 0x00,
 	0x0ba8, 0x00,
-	0x0ba9, 0xb4,
-	0x0baa, 0x39,
+	0x0ba9, 0xfe,
+	0x0baa, 0x33,
 	0x0bab, 0x00,
 	0x0bac, 0x00,
-	0x0bad, 0x74,
+	0x0bad, 0xb4,
 	0x0bae, 0x39,
 	0x0baf, 0x00,
 	0x0bb0, 0x00,
-	0x0bb1, 0x14,
+	0x0bb1, 0x74,
 	0x0bb2, 0x39,
 	0x0bb3, 0x00,
 	0x0bb4, 0x00,
-	0x0bb5, 0x94,
+	0x0bb5, 0x14,
 	0x0bb6, 0x39,
 	0x0bb7, 0x00,
 	0x0bb8, 0x00,
-	0x0bb9, 0x84,
-	0x0bba, 0x31,
+	0x0bb9, 0x94,
+	0x0bba, 0x39,
 	0x0bbb, 0x00,
 	0x0bbc, 0x00,
-	0x0bbd, 0x81,
+	0x0bbd, 0x84,
 	0x0bbe, 0x31,
 	0x0bbf, 0x00,
-	0x0bc0, 0x09,
-	0x0bc1, 0x62,
-	0x0bc2, 0x32,
+	0x0bc0, 0x00,
+	0x0bc1, 0x81,
+	0x0bc2, 0x31,
 	0x0bc3, 0x00,
-	0x0bc4, 0x30,
-	0x0bc5, 0xc3,
-	0x0bc6, 0x3f,
+	0x0bc4, 0x09,
+	0x0bc5, 0x62,
+	0x0bc6, 0x32,
 	0x0bc7, 0x00,
-	0x0bc8, 0x06,
-	0x0bc9, 0xd3,
+	0x0bc8, 0x30,
+	0x0bc9, 0xc3,
 	0x0bca, 0x3f,
 	0x0bcb, 0x00,
-	0x0bcc, 0x00,
-	0x0bcd, 0x01,
-	0x0bce, 0x39,
+	0x0bcc, 0x06,
+	0x0bcd, 0xd3,
+	0x0bce, 0x3f,
 	0x0bcf, 0x00,
-	0x0bd0, 0x01,
-	0x0bd1, 0xa2,
-	0x0bd2, 0x3f,
+	0x0bd0, 0x00,
+	0x0bd1, 0x01,
+	0x0bd2, 0x39,
 	0x0bd3, 0x00,
+	0x0bd4, 0x01,
+	0x0bd5, 0xa2,
+	0x0bd6, 0x3f,
+	0x0bd7, 0x00,
 	0x0af5, 0x00,
 	0x0ae3, 0x00,
 	0x0ae4, 0x40,
-	0x0ae9, 0x27,
-	0x0aea, 0x35,
+	0x0ae9, 0x28,
+	0x0aea, 0x36,
 	0x0ae8, 0x24,
 	0x0af5, 0x30,
 	0x0b00, 0x03,
@@ -1119,9 +1120,9 @@ kal_uint16 gc50f6_init_addr_data[] = {
 	0x0b99, 0x94,
 	0x0b9a, 0x39,
 	0x0b9b, 0x00,
-	0x0b9c, 0x00,
-	0x0b9d, 0xfe,
-	0x0b9e, 0x33,
+	0x0b9c, 0x02,
+	0x0b9d, 0x90,
+	0x0b9e, 0x31,
 	0x0b9f, 0x00,
 	0x0ba0, 0x00,
 	0x0ba1, 0xfe,
@@ -1132,54 +1133,58 @@ kal_uint16 gc50f6_init_addr_data[] = {
 	0x0ba6, 0x33,
 	0x0ba7, 0x00,
 	0x0ba8, 0x00,
-	0x0ba9, 0xb4,
-	0x0baa, 0x39,
+	0x0ba9, 0xfe,
+	0x0baa, 0x33,
 	0x0bab, 0x00,
 	0x0bac, 0x00,
-	0x0bad, 0x74,
+	0x0bad, 0xb4,
 	0x0bae, 0x39,
 	0x0baf, 0x00,
 	0x0bb0, 0x00,
-	0x0bb1, 0x14,
+	0x0bb1, 0x74,
 	0x0bb2, 0x39,
 	0x0bb3, 0x00,
 	0x0bb4, 0x00,
-	0x0bb5, 0x94,
+	0x0bb5, 0x14,
 	0x0bb6, 0x39,
 	0x0bb7, 0x00,
 	0x0bb8, 0x00,
-	0x0bb9, 0x84,
-	0x0bba, 0x31,
+	0x0bb9, 0x94,
+	0x0bba, 0x39,
 	0x0bbb, 0x00,
 	0x0bbc, 0x00,
-	0x0bbd, 0x81,
+	0x0bbd, 0x84,
 	0x0bbe, 0x31,
 	0x0bbf, 0x00,
-	0x0bc0, 0x09,
-	0x0bc1, 0x62,
-	0x0bc2, 0x32,
+	0x0bc0, 0x00,
+	0x0bc1, 0x81,
+	0x0bc2, 0x31,
 	0x0bc3, 0x00,
-	0x0bc4, 0x30,
-	0x0bc5, 0xc3,
-	0x0bc6, 0x3f,
+	0x0bc4, 0x09,
+	0x0bc5, 0x62,
+	0x0bc6, 0x32,
 	0x0bc7, 0x00,
-	0x0bc8, 0x06,
-	0x0bc9, 0xd3,
+	0x0bc8, 0x30,
+	0x0bc9, 0xc3,
 	0x0bca, 0x3f,
 	0x0bcb, 0x00,
-	0x0bcc, 0x00,
-	0x0bcd, 0x01,
-	0x0bce, 0x39,
+	0x0bcc, 0x06,
+	0x0bcd, 0xd3,
+	0x0bce, 0x3f,
 	0x0bcf, 0x00,
-	0x0bd0, 0x01,
-	0x0bd1, 0xa2,
-	0x0bd2, 0x3f,
+	0x0bd0, 0x00,
+	0x0bd1, 0x01,
+	0x0bd2, 0x39,
 	0x0bd3, 0x00,
+	0x0bd4, 0x01,
+	0x0bd5, 0xa2,
+	0x0bd6, 0x3f,
+	0x0bd7, 0x00,
 	0x0af5, 0x00,
 	0x0ae5, 0x00,
 	0x0ae6, 0xc0,
-	0x0aeb, 0x27,
-	0x0aec, 0x35,
+	0x0aeb, 0x28,
+	0x0aec, 0x36,
 	0x0070, 0x01,
 	0x0071, 0x81,
 	0x0072, 0x07,
@@ -1450,11 +1455,13 @@ static kal_uint16 gc50f6_4096x3072_addr_data[] = {
 	0x0073, 0x81,
 	0x0080, 0x30,
 	0x0016, 0x24,
+	0x0017, 0xd2,
 	0x0005, 0x03,
 	0x0006, 0x38,
 	0x0007, 0x00,
 	0x0008, 0x03,
 	0x0009, 0x00,
+	0x000b, 0x00,
 	0x000c, 0x00,
 	0x000d, 0xa5,
 	0x000e, 0x3b,
@@ -1474,7 +1481,7 @@ static kal_uint16 gc50f6_4096x3072_addr_data[] = {
 	0x04c4, 0x08,
 	0x04d4, 0x07,
 	0x04d5, 0x03,
-	0x04d6, 0x18,
+	0x04d6, 0x1b,
 	0x04c7, 0x03,
 	0x04d0, 0x05,
 	0x04d1, 0x0c,
@@ -1539,19 +1546,34 @@ static kal_uint16 gc50f6_4096x3072_addr_data[] = {
 	0x00de, 0x10,
 	0x00df, 0x08,
 	0x00c1, 0x00,
+#if PDAFSUPPORT
 	0x00c2, 0x23,
+#else
+    0x00c2, 0x03,
+#endif
 	0x0110, 0x84,
 	0x0117, 0x20,
+#if PDAFSUPPORT
 	0x0120, 0x18,
+#else
+    0x0120, 0x10,
+#endif
 	0x0123, 0x36,
 	0x0124, 0x36,
 	0x0125, 0x33,
 	0x012b, 0x00,
+#if PDAFSUPPORT
 	0x012c, 0xa3,
+#else
+    0x012c, 0xa0,
+#endif
 	0x012d, 0x1a,
 	0x012e, 0x00,
 	0x012f, 0x80,
 	0x0119, 0x08,
+	0x0193, 0x0f, 
+	0x0194, 0xff,
+	0x0197, 0x7f, 
 	0x01a1, 0x09,
 	0x01a2, 0x0d,
 	0x01a3, 0x29,
@@ -1738,6 +1760,7 @@ static kal_uint16 gc50f6_4096x3072_addr_data[] = {
 	0x0b70, 0x00,
 	0x0b74, 0x41,
 	0x0b78, 0x01,
+	0x0b9c, 0x00,
 	0x0af5, 0x00,
 	0x0112, 0x99,
 };
@@ -1992,11 +2015,13 @@ static kal_uint16 gc50f6_4096x2304_addr_data[] = {
 	0x0073, 0x81, 
 	0x0080, 0x30, 
 	0x0016, 0x24, 
+	0x0017, 0xd2,
 	0x0005, 0x03, 
 	0x0006, 0x38, 
 	0x0007, 0x00, 
 	0x0008, 0x03, 
 	0x0009, 0x10,
+	0x000b, 0x00,
 	0x000c, 0x80,
 	0x000d, 0x95, 
 	0x000e, 0x3b, 
@@ -2016,7 +2041,7 @@ static kal_uint16 gc50f6_4096x2304_addr_data[] = {
 	0x04c4, 0x08,
 	0x04d4, 0x07,
 	0x04d5, 0x03,
-	0x04d6, 0x18,
+	0x04d6, 0x1b,
 	0x04c7, 0x03,
 	0x04d0, 0x05,
 	0x04d1, 0x0c,
@@ -2081,19 +2106,34 @@ static kal_uint16 gc50f6_4096x2304_addr_data[] = {
 	0x00de, 0x10, 
 	0x00df, 0x08, 
 	0x00c1, 0x00, 
+#if PDAFSUPPORT
 	0x00c2, 0x23, 
+#else
+    0x00c2, 0x03,
+#endif
 	0x0110, 0x84, 
 	0x0117, 0x20, 
-	0x0120, 0x18, 
+#if PDAFSUPPORT
+	0x0120, 0x18,
+#else
+	0x0120, 0x10,
+#endif 
 	0x0123, 0x36, 
 	0x0124, 0x36, 
 	0x0125, 0x33, 
-	0x012b, 0x08, 
+	0x012b, 0x08,
+#if PDAFSUPPORT 
 	0x012c, 0xa3, 
+#else
+	0x012c, 0xa0,
+#endif
 	0x012d, 0x1a, 
 	0x012e, 0x00, 
 	0x012f, 0x80, 
 	0x0119, 0x48, 
+	0x0193, 0x11, 
+	0x0194, 0x55,
+	0x0197, 0x7f, 
 	0x01a1, 0x10,
 	0x01a2, 0x15,
 	0x01a3, 0x50,
@@ -2280,6 +2320,7 @@ static kal_uint16 gc50f6_4096x2304_addr_data[] = {
 	0x0b70, 0x00,
 	0x0b74, 0x41,
 	0x0b78, 0x01,
+	0x0b9c, 0x02,
 	0x0af5, 0x00,
 	0x0112, 0x99,
 };
@@ -2534,11 +2575,13 @@ static kal_uint16 gc50f6_1920x1080_60fps_addr_data[] = {
 	0x0073, 0x81, 
 	0x0080, 0x30,  
 	0x0016, 0x24,
+	0x0017, 0xd2,
 	0x0005, 0x03, 
 	0x0006, 0x18,
 	0x0007, 0x80,
 	0x0008, 0x03,
 	0x0009, 0x00,
+	0x000b, 0x00,
 	0x000c, 0xe4,
 	0x000d, 0x85,
 	0x000e, 0x3b,
@@ -2558,7 +2601,7 @@ static kal_uint16 gc50f6_1920x1080_60fps_addr_data[] = {
 	0x04c4, 0x08,
 	0x04d4, 0x07,
 	0x04d5, 0x03,
-	0x04d6, 0x18,
+	0x04d6, 0x1b,
 	0x04c7, 0x03,
 	0x04d0, 0x05,
 	0x04d1, 0x0c,
@@ -2629,6 +2672,9 @@ static kal_uint16 gc50f6_1920x1080_60fps_addr_data[] = {
 	0x012b, 0x00, 
 	0x012c, 0x00, 
 	0x0119, 0x10, 
+	0x0193, 0x0f, 
+	0x0194, 0xff,
+	0x0197, 0x7f, 
 	0x01a1, 0x06,
 	0x01a2, 0x0a,
 	0x01a3, 0x20,
@@ -2815,6 +2861,7 @@ static kal_uint16 gc50f6_1920x1080_60fps_addr_data[] = {
 	0x0b70, 0x00,
 	0x0b74, 0x41,
 	0x0b78, 0x01,
+	0x0b9c, 0x00,
 	0x0af5, 0x00,
 	0x0112, 0x99,
 };
@@ -3069,11 +3116,13 @@ static kal_uint16 gc50f6_2048x1152_addr_data[] = {
 	0x0073, 0x81,
 	0x0080, 0x30,
 	0x0016, 0x24,
+	0x0017, 0xd2,  
 	0x0005, 0x03,
 	0x0006, 0x38, 
 	0x0007, 0x00, 
 	0x0008, 0x03, 
 	0x0009, 0x10,
+	0x000b, 0x00,
 	0x000c, 0x80,
 	0x000d, 0x95, 
 	0x000e, 0x3b,
@@ -3164,6 +3213,9 @@ static kal_uint16 gc50f6_2048x1152_addr_data[] = {
 	0x012b, 0x00,
 	0x012c, 0x00,
 	0x0119, 0x48, 
+	0x0193, 0x0f, 
+	0x0194, 0xff, 
+	0x0195, 0x7f,  
 	0x01a1, 0x08,
 	0x01a2, 0x0A,
 	0x01a3, 0x28,
@@ -3350,57 +3402,57 @@ static kal_uint16 gc50f6_2048x1152_addr_data[] = {
 	0x0b70, 0x00,
 	0x0b74, 0x41,
 	0x0b78, 0x01,
+	0x0b9c, 0x00,
 	0x0af5, 0x00,
 	0x0112, 0x99,
 };
 
 static void sensor_init(void)
 {
-	pr_debug("[%s] init_start\n", __func__);
+	CAM_DBG(PFX,"sensor_init start\n");
 	table_write_cmos_sensor(gc50f6_init_addr_data,
 		sizeof(gc50f6_init_addr_data)/sizeof(kal_uint16));
-	pr_debug("[%s] init_End\n", __func__);
+	CAM_DBG(PFX,"sensor_init end\n");
 }	/*	  sensor_init  */
 
 static void preview_setting(void)
 {
-	pr_debug("%s preview_Start\n", __func__);
+	CAM_DBG(PFX,"preview_setting start\n");
 	table_write_cmos_sensor(gc50f6_4096x3072_addr_data,
 	  sizeof(gc50f6_4096x3072_addr_data)/sizeof(kal_uint16));
-	pr_debug("%s preview_End\n", __func__);
+	CAM_DBG(PFX,"preview_setting end\n");
 }
 
 static void capture_setting(void)
 {
-	pr_debug("[%s] capture_Start\n", __func__);
+	CAM_DBG(PFX,"capture_setting start\n");
 	table_write_cmos_sensor(gc50f6_4096x3072_addr_data,
 		sizeof(gc50f6_4096x3072_addr_data)/sizeof(kal_uint16));
-	pr_debug("[%s] capture_End\n", __func__);
+	CAM_DBG(PFX,"capture_setting end\n");
 }
 
 static void normal_video_setting(void)
 {
-	pr_debug("[%s] normal_video_Start\n", __func__);
+	CAM_DBG(PFX,"normal_video_setting start\n");
 	table_write_cmos_sensor(gc50f6_4096x2304_addr_data,
 		sizeof(gc50f6_4096x2304_addr_data)/sizeof(kal_uint16));
-	pr_debug("[%s] normal_video_End\n", __func__);
+	CAM_DBG(PFX,"normal_video_setting end\n");
 }
 
 static void hs_video_setting(void)
 {
-	pr_debug("[%s] hs_video_Start, 2048x1152@120fps\n", __func__);
+	CAM_DBG(PFX,"hs_video_setting 2048x1152 120fps start\n");
 	table_write_cmos_sensor(gc50f6_2048x1152_addr_data,
 		sizeof(gc50f6_2048x1152_addr_data)/sizeof(kal_uint16));
-
-	pr_debug("[%s] hs_video_End\n", __func__);
+	CAM_DBG(PFX,"hs_video_setting 2048x1152 120fps end\n");
 }
 
 static void slim_video_setting(void)
 {
-	pr_debug("[%s] slim_video_Start, 1920x1080_60fpss\n", __func__);
+	CAM_DBG(PFX,"slim_video_Start, 1920x1080_60fps start\n");
 	table_write_cmos_sensor(gc50f6_1920x1080_60fps_addr_data,
 		sizeof(gc50f6_1920x1080_60fps_addr_data)/sizeof(kal_uint16));
-	pr_debug("[%s] slim_video_End\n", __func__);
+	CAM_DBG(PFX,"slim_video_Start, 1920x1080_60fps end\n");
 }
 
 static kal_uint32 set_test_pattern_mode(kal_bool enable)
@@ -3435,7 +3487,7 @@ static void gc50f6_read_crosstalk_data(void)
 {
 	kal_uint16 i = 0;
 	kal_uint32 checksum = 0;
-    	pr_debug("start read crosstalk");
+    LOG_INF("start read crosstalk");
 	memset(&ct_read_data, 0, CROSSTALK_BUF_SIZE * sizeof(kal_uint8));
 
 	for (i = 0; i < CROSSTALK_BUF_SIZE; i++)
@@ -3448,18 +3500,18 @@ static void gc50f6_read_crosstalk_data(void)
 		
 	if ((checksum % 0xFFFF) == mCheckSum)
 	{
-		pr_debug("check success! calc_checksum = %d, read_checksum = %d\n",
+		LOG_INF("check success! calc_checksum = %d, read_checksum = %d\n",
 			(checksum % 0xFFFF), mCheckSum);
 	} 
 	else 
 	{
 		memset(ct_read_data, 0, CROSSTALK_BUF_SIZE);
-		pr_debug("check error! calc_checksum = %d, read_checksum = %d\n",
+		LOG_INF("check error! calc_checksum = %d, read_checksum = %d\n",
 			(checksum % 0xFFFF), mCheckSum);
 	}
 #if CT_DEBUG
 	for (i = 0; i < CROSSTALK_BUF_SIZE; i++)
-		pr_debug("ct_data[%d] = %x\n", i, ct_read_data[i]);
+		LOG_INF("ct_data[%d] = %x\n", i, ct_read_data[i]);
 #endif
 }
 
@@ -3482,8 +3534,8 @@ static void gc50f6_write_crosstalk_data(void)
 			write_cmos_sensor(start_addr+2*i, ((ct_read_data[j] << 8) & 0xFF00)|ct_read_data[j+1]);							
 			j=j+2; 
 			#if CT_DEBUG
-			pr_debug("XTCdata = 0x%x\n",read_cmos_sensor(start_addr+2*i));
-			pr_debug("XTCdata = 0x%x\n",read_cmos_sensor(start_addr+2*i+1));	
+			LOG_INF("XTCdata = 0x%x\n",read_cmos_sensor(start_addr+2*i));
+			LOG_INF("XTCdata = 0x%x\n",read_cmos_sensor(start_addr+2*i+1));	
 			#endif		
 		}	
 	LOG_INF("page = %x\n", read_cmos_sensor(0x0004) );	
@@ -3524,7 +3576,7 @@ static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
 		do {
 			*sensor_id = return_sensor_id();
 			if (*sensor_id == imgsensor_info.sensor_id) {
-				pr_debug("[gc50f6_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x\n",
+				LOG_INF("[gc50f6_camera_sensor]get_imgsensor_id:i2c write id: 0x%x, sensor id: 0x%x\n",
 					imgsensor.i2c_write_id, *sensor_id);
 #if IS_ENABLED(CONFIG_OEM_DEVINFO)
 				FULL_PRODUCT_DEVICE_CB(ID_MAIN1_CAM, main_cam_get_info, NULL);
@@ -3532,7 +3584,7 @@ static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
 				gc50f6_read_crosstalk_data();
 				return ERROR_NONE;
 			}
-			pr_debug("[gc50f6_camera_sensor]get_imgsensor_id:Read sensor id fail, write id: 0x%x, id: 0x%x\n",
+			LOG_INF("[gc50f6_camera_sensor]get_imgsensor_id:Read sensor id fail, write id: 0x%x, id: 0x%x\n",
 				imgsensor.i2c_write_id, *sensor_id);
 			retry--;
 		} while (retry > 0);
@@ -3581,11 +3633,11 @@ static kal_uint32 open(void)
 		do {
 			sensor_id = return_sensor_id();
 			if (sensor_id == imgsensor_info.sensor_id) {
-				pr_debug("[gc50f6_camera_sensor]open:i2c write id: 0x%x, sensor id: 0x%x\n",
+				LOG_INF("[gc50f6_camera_sensor]open:i2c write id: 0x%x, sensor id: 0x%x\n",
 					imgsensor.i2c_write_id, sensor_id);
 				break;
 			}
-			pr_debug("[gc50f6_camera_sensor]open:Read sensor id fail, write id: 0x%x, id: 0x%x\n",
+			LOG_INF("[gc50f6_camera_sensor]open:Read sensor id fail, write id: 0x%x, id: 0x%x\n",
 				imgsensor.i2c_write_id, sensor_id);
 			retry--;
 		} while (retry > 0);
@@ -3622,7 +3674,7 @@ static kal_uint32 open(void)
 
 static kal_uint32 close(void)
 {
-	pr_debug("E\n");
+	LOG_INF("E\n");
 	/* No Need to implement this function */
 	streaming_control(KAL_FALSE);
 	return ERROR_NONE;
@@ -3723,7 +3775,7 @@ static kal_uint32 slim_video(MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
 
 static kal_uint32 get_resolution(MSDK_SENSOR_RESOLUTION_INFO_STRUCT *sensor_resolution)
 {
-	LOG_INF("E\n");
+	CAM_DBG(PFX,"E\n");
 	sensor_resolution->SensorFullWidth = imgsensor_info.cap.grabwindow_width;
 	sensor_resolution->SensorFullHeight = imgsensor_info.cap.grabwindow_height;
 	sensor_resolution->SensorPreviewWidth = imgsensor_info.pre.grabwindow_width;
@@ -3741,7 +3793,7 @@ static kal_uint32 get_info(enum MSDK_SCENARIO_ID_ENUM scenario_id,
 	MSDK_SENSOR_INFO_STRUCT *sensor_info,
 	MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data)
 {
-	LOG_INF("scenario_id = %d\n", scenario_id);
+	CAM_DBG(PFX,"scenario_id = %d\n", scenario_id);
 
 	sensor_info->SensorClockPolarity = SENSOR_CLOCK_POLARITY_LOW;
 	sensor_info->SensorClockFallingPolarity = SENSOR_CLOCK_POLARITY_LOW; /* not use */
@@ -3794,7 +3846,7 @@ static kal_uint32 get_info(enum MSDK_SCENARIO_ID_ENUM scenario_id,
 #else
 	sensor_info->PDAF_Support = 0;
 #endif
-LOG_INF(" PDAF_Support= %d\n", sensor_info->PDAF_Support);
+    CAM_DBG(PFX," PDAF_Support= %d\n", sensor_info->PDAF_Support);
 
 	switch (scenario_id) {
 	case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
@@ -3841,7 +3893,7 @@ LOG_INF(" PDAF_Support= %d\n", sensor_info->PDAF_Support);
 static kal_uint32 control(enum MSDK_SCENARIO_ID_ENUM scenario_id, MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
 	MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data)
 {
-	LOG_INF("scenario_id = %d\n", scenario_id);
+	CAM_DBG(PFX,"scenario_id = %d\n", scenario_id);
 	spin_lock(&imgsensor_drv_lock);
 	imgsensor.current_scenario_id = scenario_id;
 	spin_unlock(&imgsensor_drv_lock);
@@ -3862,7 +3914,7 @@ static kal_uint32 control(enum MSDK_SCENARIO_ID_ENUM scenario_id, MSDK_SENSOR_EX
 		slim_video(image_window, sensor_config_data);
 		break;
 	default:
-		LOG_INF("Error ScenarioId setting");
+		CAM_DBG(PFX,"Error ScenarioId setting");
 		preview(image_window, sensor_config_data);
 		return ERROR_INVALID_SCENARIO_ID;
 	}
@@ -3872,7 +3924,7 @@ static kal_uint32 control(enum MSDK_SCENARIO_ID_ENUM scenario_id, MSDK_SENSOR_EX
 static kal_uint32 set_video_mode(UINT16 framerate)
 {
 	/*This Function not used after ROME*/
-	LOG_INF("framerate = %d\n ", framerate);
+	CAM_DBG(PFX,"framerate = %d\n ", framerate);
 	/* SetVideoMode Function should fix framerate */
 	/***********
 	 *if (framerate == 0)	 //Dynamic frame rate
@@ -3892,7 +3944,7 @@ static kal_uint32 set_video_mode(UINT16 framerate)
 
 static kal_uint32 set_auto_flicker_mode(kal_bool enable, UINT16 framerate)
 {
-	LOG_INF("enable = %d, framerate = %d\n", enable, framerate);
+	CAM_DBG(PFX,"enable = %d, framerate = %d\n", enable, framerate);
 	spin_lock(&imgsensor_drv_lock);
 	if (enable) /* enable auto flicker */
 		imgsensor.autoflicker_en = KAL_TRUE;
@@ -3906,7 +3958,7 @@ static kal_uint32 set_max_framerate_by_scenario(enum MSDK_SCENARIO_ID_ENUM scena
 {
 	kal_uint32 frame_length;
 
-	LOG_INF("scenario_id = %d, framerate = %d\n", scenario_id, framerate);
+	CAM_DBG(PFX,"scenario_id = %d, framerate = %d\n", scenario_id, framerate);
 
 	switch (scenario_id) {
 	case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
@@ -3936,7 +3988,7 @@ static kal_uint32 set_max_framerate_by_scenario(enum MSDK_SCENARIO_ID_ENUM scena
 		break;
 	case MSDK_SCENARIO_ID_CAMERA_CAPTURE_JPEG:
 		if (imgsensor.current_fps != imgsensor_info.cap.max_framerate)
-			LOG_INF("Warning: current_fps %d fps is not support, so use cap's setting: %d fps!\n",
+			CAM_DBG(PFX,"Warning: current_fps %d fps is not support, so use cap's setting: %d fps!\n",
 				framerate, imgsensor_info.cap.max_framerate / 10);
 		frame_length = imgsensor_info.cap.pclk / framerate * 10 / imgsensor_info.cap.linelength;
 		spin_lock(&imgsensor_drv_lock);
@@ -3980,7 +4032,7 @@ static kal_uint32 set_max_framerate_by_scenario(enum MSDK_SCENARIO_ID_ENUM scena
 		spin_unlock(&imgsensor_drv_lock);
 		if (imgsensor.frame_length > imgsensor.shutter)
 			set_dummy();
-		LOG_INF("error scenario_id = %d, we use preview scenario\n", scenario_id);
+		CAM_DBG(PFX,"error scenario_id = %d, we use preview scenario\n", scenario_id);
 		break;
 	}
 	return ERROR_NONE;
@@ -3988,7 +4040,7 @@ static kal_uint32 set_max_framerate_by_scenario(enum MSDK_SCENARIO_ID_ENUM scena
 
 static kal_uint32 get_default_framerate_by_scenario(enum MSDK_SCENARIO_ID_ENUM scenario_id, MUINT32 *framerate)
 {
-	LOG_INF("scenario_id = %d\n", scenario_id);
+	CAM_DBG(PFX,"scenario_id = %d\n", scenario_id);
 
 	switch (scenario_id) {
 	case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
@@ -4031,7 +4083,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 
 	MSDK_SENSOR_REG_INFO_STRUCT *sensor_reg_data = (MSDK_SENSOR_REG_INFO_STRUCT *)feature_para;
 
-	LOG_INF("feature_id = %d\n", feature_id);
+	CAM_DBG(PFX,"feature_id = %d\n", feature_id);
 	switch (feature_id) {
 	case SENSOR_FEATURE_GET_AWB_REQ_BY_SCENARIO:
 		*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) = 0;
@@ -4266,7 +4318,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
     /******************** PDAF START **********************/
 
 	case SENSOR_FEATURE_GET_PDAF_INFO:
-		pr_debug("SENSOR_FEATURE_GET_PDAF_INFO scenarioId:%d\n",
+		LOG_INF("SENSOR_FEATURE_GET_PDAF_INFO scenarioId:%d\n",
 				 (UINT16) *feature_data);
 		PDAFinfo =
 			(struct SET_PD_BLOCK_INFO_T
@@ -4288,7 +4340,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 		}
 		break;
 	case SENSOR_FEATURE_GET_VC_INFO:
-		pr_debug("SENSOR_FEATURE_GET_VC_INFO %d\n",
+		LOG_INF("SENSOR_FEATURE_GET_VC_INFO %d\n",
 				 (UINT16) *feature_data);
 		pvcinfo =
 			(struct SENSOR_VC_INFO_STRUCT
@@ -4323,7 +4375,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 		}
 		break;
 	case SENSOR_FEATURE_GET_SENSOR_PDAF_CAPACITY:
-		pr_debug
+		LOG_INF
 		("SENSOR_FEATURE_GET_SENSOR_PDAF_CAPACITY scenarioId:%d\n",
 		 (UINT16) *feature_data);
 
