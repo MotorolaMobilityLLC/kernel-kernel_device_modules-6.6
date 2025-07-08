@@ -47,6 +47,8 @@
 #define CROSSTALK_BUF_SIZE        492 /*6*8*10+10*+2*/
 #define CROSSTALK_START_ADDR      0x1529
 
+#define PDAFSUPPORT  1 /* for pdaf switch */
+
 enum{
 	IMGSENSOR_MODE_INIT,
 	IMGSENSOR_MODE_PREVIEW,
