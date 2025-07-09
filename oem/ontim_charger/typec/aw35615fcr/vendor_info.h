@@ -84,7 +84,7 @@
 #define Type_C_Sources_VCONN NO
 
 /* Source Tab */
-#define PD_Power_as_Source 5000
+#define PD_Power_as_Source 6000
 #define USB_Suspend_May_Be_Cleared YES
 
 #define Sends_Pings NO                      /* Not Currently Implemented */
