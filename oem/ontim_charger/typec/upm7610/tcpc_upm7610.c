@@ -33,7 +33,7 @@
 
 #define UPM7610_DRV_VERSION	"2.0.8_MTK"
 
-#define UPM7610_WD_EN 1
+#define UPM7610_WD_EN 0
 
 struct upm7610_chip {
 	struct i2c_client *client;
