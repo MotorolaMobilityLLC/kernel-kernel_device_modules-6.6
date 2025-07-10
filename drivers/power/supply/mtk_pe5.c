@@ -3942,6 +3942,9 @@ static int pe50_is_algo_ready(struct chg_alg_device *alg)
 	if (algo_waiver_test)
 		return ALG_WAIVER;
 
+	if(info == NULL)
+		return ALG_NOT_READY;
+
 	if (pe50_is_algo_running(info->alg))
 		return ALG_RUNNING;
 
