@@ -1235,13 +1235,13 @@ static int __init tianma_drv_init(void)
 	int ret = 0;
 
 	pr_notice("%s+\n", __func__);
-	//mtk_panel_lock();
+	mtk_panel_lock();
 	ret = mipi_dsi_driver_register(&tianma_driver);
 	if (ret < 0)
 		pr_notice("%s, Failed to register jdi driver: %d\n",
 			__func__, ret);
 
-	//mtk_panel_unlock();
+	mtk_panel_unlock();
 	pr_notice("%s- ret:%d\n", __func__, ret);
 	return 0;
 }
@@ -1249,9 +1249,9 @@ static int __init tianma_drv_init(void)
 static void __exit tianma_drv_exit(void)
 {
 	pr_notice("%s+\n", __func__);
-	//mtk_panel_lock();
+	mtk_panel_lock();
 	mipi_dsi_driver_unregister(&tianma_driver);
-	//mtk_panel_unlock();
+	mtk_panel_unlock();
 	pr_notice("%s-\n", __func__);
 }
 module_init(tianma_drv_init);
