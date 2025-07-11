@@ -3935,6 +3935,10 @@ static int pe50_is_algo_ready(struct chg_alg_device *alg)
 	int ret = 0;
 	int soc = 0;
 	struct pe50_algo_info *info = chg_alg_dev_get_drvdata(alg);
+
+	if(info == NULL)
+		return ALG_NOT_READY;
+
 	struct pe50_algo_data *data = info->data;
 	struct pe50_algo_desc *desc = info->desc;
 	struct pe50_ta_auth_data *auth_data = &data->ta_auth_data;
@@ -3942,8 +3946,6 @@ static int pe50_is_algo_ready(struct chg_alg_device *alg)
 	if (algo_waiver_test)
 		return ALG_WAIVER;
 
-	if(info == NULL)
-		return ALG_NOT_READY;
 
 	if (pe50_is_algo_running(info->alg))
 		return ALG_RUNNING;
