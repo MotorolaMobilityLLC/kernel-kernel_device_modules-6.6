@@ -1326,6 +1326,7 @@ int sensor_enable_to_hub(uint8_t handle, int enabledisable)
 	struct ConfigCmd cmd;
 	int ret = 0;
 
+	pr_err("mtkdebug sensor_enable_to_hub handle=%d\n", handle);
 #if IS_ENABLED(CONFIG_USE_PSENSOR_STK33652)
 	if (handle == ID_PROXIMITY) {
 		if (enabledisable == 1) {
