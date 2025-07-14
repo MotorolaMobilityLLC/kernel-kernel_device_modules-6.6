@@ -1795,9 +1795,9 @@ static void charger_detect_work_func(struct work_struct *work)
 
 	case SY6970c_UNKNOWN:
 		pr_info("SY6970c charger type: UNKNOWN\n");
-		sgm->chg_type = POWER_SUPPLY_TYPE_USB_DCP;
+		sgm->chg_type = POWER_SUPPLY_TYPE_UNKNOWN;
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
-		sgm->psy_usb_type = POWER_SUPPLY_TYPE_USB_DCP;
+		sgm->psy_usb_type = POWER_SUPPLY_USB_TYPE_UNKNOWN;
 #endif
 		/*
 		 * if usb cable being plug out between driver probe done and healthd service init done.
@@ -1805,7 +1805,7 @@ static void charger_detect_work_func(struct work_struct *work)
 		 * so we can't set the default desc type of switch charger to unknown.
 		 */
 		SY6970c_power_supply_desc.type = POWER_SUPPLY_TYPE_USB_TYPE_C;
-		if (sgm->force_detect_count < 10 && sgm->chg_type == POWER_SUPPLY_USB_TYPE_UNKNOWN) {
+		if (sgm->force_detect_count < 10 ) {
 			pr_info("SY6970c charger type: UNKNOWN, retry bc1.2 count:%d\n", sgm->force_detect_count);
 			schedule_delayed_work(&sgm->retry_charger_detect_work, msecs_to_jiffies(100));
 		}
