@@ -385,6 +385,8 @@ static int SY6970c_set_ichrg_curr(struct charger_device *chg_dev, unsigned int u
 		uA = sgm->init_data.max_ichg;
 
 	reg_val = uA / SY6970c_ICHRG_I_STEP_uA;
+	if(reg_val)
+	reg_val --;  //adjust -1
 
 	ret = SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_4,
 			SY6970c_ICHRG_I_MASK, reg_val);
