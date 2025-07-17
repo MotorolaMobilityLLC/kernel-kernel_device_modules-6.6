@@ -2254,7 +2254,7 @@ static kal_uint32 set_test_pattern_mode(kal_bool enable)
 
     if (enable)
     {
-        //color bar enable
+        //Solid balck bar 30fps enable
         write_cmos_sensor(0x0100,0x00);
         write_cmos_sensor(0x0403,0x02);
         write_cmos_sensor(0x05ed,0xc0);
@@ -2267,10 +2267,22 @@ static kal_uint32 set_test_pattern_mode(kal_bool enable)
         write_cmos_sensor(0x05f4,0x2c);
         write_cmos_sensor(0x05f5,0x02);
         write_cmos_sensor(0x05f6,0x02);
-        write_cmos_sensor(0x0601,0x00);
+        write_cmos_sensor(0x05f7,0x00);
+        write_cmos_sensor(0x05f8,0x00);
+        write_cmos_sensor(0x05f9,0x00);
+        write_cmos_sensor(0x05fa,0x00);
+        write_cmos_sensor(0x05fb,0x00);
+        write_cmos_sensor(0x05fc,0x00);
+        write_cmos_sensor(0x05fd,0x00);
+        write_cmos_sensor(0x05fe,0x00);
+        write_cmos_sensor(0x0601,0x01);
         write_cmos_sensor(0x0602,0x98);
         write_cmos_sensor(0x0603,0x01);
         write_cmos_sensor(0x0a06,0x00);
+        write_cmos_sensor(0x0a0c,0xc0);
+        write_cmos_sensor(0x0a0d,0x0c);
+        write_cmos_sensor(0x0a0e,0x90);
+        write_cmos_sensor(0x0a0f,0x09);
         write_cmos_sensor(0x0100,0x01);
         mdelay(3);
         write_cmos_sensor(0x05ec,0x01);

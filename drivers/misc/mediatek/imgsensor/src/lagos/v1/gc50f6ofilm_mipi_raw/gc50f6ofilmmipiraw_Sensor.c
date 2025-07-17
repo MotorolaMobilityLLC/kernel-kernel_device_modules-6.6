@@ -217,7 +217,7 @@ static struct SET_PD_BLOCK_INFO_T imgsensor_pd_info_4096x2304 = {
 	.i4BlockNumY = 288,
 	.iMirrorFlip = 0,
 
-	.i4Crop = { {0, 0}, {0, 0}, {0, 384}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+	.i4Crop = { {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
 			{0, 0}, {0, 0}, {0, 0} },
 };
 
