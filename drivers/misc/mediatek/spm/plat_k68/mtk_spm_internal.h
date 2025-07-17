@@ -10,9 +10,7 @@
 #include <linux/spinlock.h>
 #include <linux/io.h>
 #include <linux/timekeeping.h>
-#if IS_ENABLED(CONFIG_MTK_IDLE_BOOST)
-#include <linux/platform_device.h>
-#endif
+
 
 #include "mt-plat/sync_write.h"
 #include "mt-plat/aee.h"
@@ -341,7 +339,4 @@ extern struct spm_lp_scen __spm_suspend;
 
 int mtk_idle_cond_check_init(void);
 void mtk_idle_cond_check_exit(void);
-#if IS_ENABLED(CONFIG_MTK_IDLE_BOOST)
-extern int mtk_spm_regulator_map(struct platform_device *pdev);
-#endif
 #endif /* __MTK_SPM_INTERNAL_H__ */
