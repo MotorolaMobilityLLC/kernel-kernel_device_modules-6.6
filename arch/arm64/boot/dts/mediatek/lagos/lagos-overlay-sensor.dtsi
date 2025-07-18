@@ -35,6 +35,7 @@
     ant_det: ant_det {
 		status = "okay";
 		compatible = "ontim,ant_det";
+                ontim,lna-en-gpio = <&pio 3 0>;
 		ontim,ant-det-gpio = <&pio 4 0>;
 	};
 };
