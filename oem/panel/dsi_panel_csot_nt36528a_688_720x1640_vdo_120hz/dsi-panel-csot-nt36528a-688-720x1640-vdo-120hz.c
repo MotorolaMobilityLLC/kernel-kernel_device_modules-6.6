@@ -664,7 +664,7 @@ static int panel_ata_check(struct drm_panel *panel)
 }
 
 #define NORMAL_MAX_LEVEL 233
-#define HBM_MAX_LEVEL 247
+#define HBM_MAX_LEVEL 255
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 static int csot_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
