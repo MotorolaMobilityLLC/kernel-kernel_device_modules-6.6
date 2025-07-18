@@ -916,6 +916,20 @@ static int ilitek_plat_remove(void)
 #endif
 #endif
 
+#if CHARGER_NOTIFIER_CALLBACK
+#if KERNEL_VERSION(4, 1, 0) <= LINUX_VERSION_CODE
+	if (ilits->notifier_charger.notifier_call) {
+		ILI_INFO("remove power_supply_unreg_notifier\n");
+		power_supply_unreg_notifier(&ilits->notifier_charger);
+	}
+#endif
+	if (ilits->charger_notify_wq != NULL) {
+		ILI_INFO("remove charger_notify_wq\n");
+		flush_workqueue(ilits->charger_notify_wq);
+		destroy_workqueue(ilits->charger_notify_wq);
+	}
+#endif
+
 	if (resume_wq) {
 		flush_workqueue(resume_wq);
 		destroy_workqueue(resume_wq);
