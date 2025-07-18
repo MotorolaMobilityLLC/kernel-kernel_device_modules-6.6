@@ -2932,6 +2932,13 @@ static int32_t nvt_ts_remove(struct spi_device *client)
 {
 	NVT_LOG("Removing driver...\n");
 
+#if NVT_CHARGER_NOTIFIER_CALLBACK
+#if KERNEL_VERSION(4, 1, 0) <= LINUX_VERSION_CODE
+	if (ts->notifier_charger.notifier_call)
+		power_supply_unreg_notifier(&ts->notifier_charger);
+#endif
+#endif
+
 #if IS_ENABLED(NVT_DRM_PANEL_NOTIFY)
 	if (active_panel) {
 		if (drm_panel_notifier_unregister(active_panel, &ts->drm_panel_notif))
@@ -3028,6 +3035,13 @@ static void nvt_ts_shutdown(struct spi_device *client)
 	NVT_LOG("Shutdown driver...\n");
 
 	nvt_irq_enable(false);
+
+#if NVT_CHARGER_NOTIFIER_CALLBACK
+#if KERNEL_VERSION(4, 1, 0) <= LINUX_VERSION_CODE
+	if (ts->notifier_charger.notifier_call)
+		power_supply_unreg_notifier(&ts->notifier_charger);
+#endif
+#endif
 
 #if IS_ENABLED(NVT_DRM_PANEL_NOTIFY)
 	if (active_panel) {
