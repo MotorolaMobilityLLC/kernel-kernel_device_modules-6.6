@@ -113,6 +113,10 @@ static int swtp_switch_state(int irq, struct swtp_t *swtp)
 		}
 	}
 
+	if (swtp->gpio_state[1] == SWTP_EINT_PIN_PLUG_IN) {
+                swtp->tx_power_mode = SWTP_NO_TX_POWER;
+        }
+
 	inject_pin_status_event(swtp->curr_mode, rf_name);
 	spin_unlock_irqrestore(&swtp->spinlock, flags);
 
