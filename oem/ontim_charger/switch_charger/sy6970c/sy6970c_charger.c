@@ -2748,7 +2748,9 @@ static void SY6970c_charger_shutdown(struct i2c_client *client)
 	if (ret) {
 		pr_err("Failed to disable charger, ret(%d)\n", ret);
 	}
-
+	//close otg
+	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_3,
+			SY6970c_OTG_EN, 0);
 //	ret = SY6970c_reset_registers(sgm);
 	if (ret) {
 		pr_err("Failed to reset registers, ret(%d)\n", ret);

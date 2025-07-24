@@ -3042,7 +3042,9 @@ static void sgm4154x_charger_shutdown(struct i2c_client *client)
 	if (ret) {
 		pr_err("Failed to disable charger, ret(%d)\n", ret);
 	}
-
+	//close otg
+	sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_1,
+			SGM4154x_OTG_EN, 0);
 //	ret = sgm4154x_reset_registers(sgm);
 	if (ret) {
 		pr_err("Failed to reset registers, ret(%d)\n", ret);
