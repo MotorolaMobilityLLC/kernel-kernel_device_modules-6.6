@@ -30,6 +30,7 @@
 #include <linux/hrtimer.h>
 #include <linux/init.h>
 #include <linux/ktime.h>
+#include <linux/pm_wakeup.h>
 /* ------------------------- */
 
 #include "lens_info.h"
@@ -115,12 +116,14 @@ static void camaf_power_off(void);
 static int s4AF_WriteReg(u16 a_u2Data);
 #define GT9764AF_SLAVE_ADDR 0x18
 #define AF_NOISE_ELIMINATION_POS        0
+#define WAKELOCK_HOLD_TIME 2000 /* in ms */
 
 static spinlock_t vibrate_lock;
 static struct work_struct vibrate_work;
 static void af_noise_vibrate_work(struct work_struct *work);
 static struct work_struct vibrate_stop_work;
 static void af_stop_vibrate_work(struct work_struct *work);
+static struct wakeup_source *vibrator_wake_lock;
 
 volatile static int g_VibeInfoCnt = 11;
 volatile static int af_noise_start = 0, af_noise_stop = 0, af_noise_pownon_flag = 0;
@@ -186,6 +189,8 @@ static void af_noise_vibrate_work(struct work_struct *work)
 
 	printk("Lagos af Resonance scheme value : %d\n", AF_NOISE_ELIMINATION_POS);
 	s4AF_WriteReg(AF_NOISE_ELIMINATION_POS);
+
+	__pm_wakeup_event(vibrator_wake_lock, WAKELOCK_HOLD_TIME);
 
 	spin_lock(&vibrate_lock);
 	//af_noise_start = 0x00;
@@ -803,6 +808,7 @@ static inline void Unregister_AF_CharDrv(void)
 	cancel_work_sync(&vibrate_work);
 	cancel_work_sync(&vibrate_stop_work);
 	hrtimer_cancel(&my_timer);
+	wakeup_source_unregister(vibrator_wake_lock);
 #endif
 	LOG_INF("End\n");
 }
@@ -860,6 +866,12 @@ static int AF_i2c_probe(struct i2c_client *client)
 	INIT_WORK(&vibrate_stop_work, af_stop_vibrate_work);
 	my_timer_init();
 	spin_lock_init(&vibrate_lock);
+
+	vibrator_wake_lock = wakeup_source_register(
+			NULL, "vibrator_wake_lock");
+	if (!vibrator_wake_lock) {
+		LOG_INF("[%s] failed to get vibrator_wake_lock\n", __func__);
+	}
 #endif
 	spin_lock_init(&g_AF_SpinLock);
 
