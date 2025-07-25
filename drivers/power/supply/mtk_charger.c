@@ -5358,6 +5358,8 @@ static bool mtk_is_charger_on(struct mtk_charger *info)
 	int chr_type;
 
 	chr_type = get_charger_type(info);
+	chr_info("mtk_is_charger_on  type:%d;%d;%d;\n", info->chr_type,chr_type,info->retry);
+	info->retry = false;
 	if (chr_type == POWER_SUPPLY_TYPE_UNKNOWN) {
 		if (info->chr_type != POWER_SUPPLY_TYPE_UNKNOWN) {
 			mtk_charger_plug_out(info);
@@ -5778,7 +5780,7 @@ static int charger_routine_thread(void *arg)
 				}
 			}
 		}
-
+retry:
 		mutex_lock(&info->charger_lock);
 		spin_lock_irqsave(&info->slock, flags);
 		if (!info->charger_wakelock->active)
@@ -5872,10 +5874,12 @@ static int charger_routine_thread(void *arg)
 		spin_lock_irqsave(&info->slock, flags);
 		__pm_relax(info->charger_wakelock);
 		spin_unlock_irqrestore(&info->slock, flags);
-		chr_debug("%s end , %d\n",
-			__func__, info->charger_thread_timeout);
+		chr_debug("%s end , %d;%d;\n",
+			__func__, info->charger_thread_timeout,info->retry);
 		mutex_unlock(&info->charger_lock);
 
+		if(info->retry)
+			goto retry;
 		if (info->enable_boot_volt &&
 			ktime_get_seconds() > RESET_BOOT_VOLT_TIME &&
 			!info->reset_boot_volt_times) {
@@ -6548,7 +6552,7 @@ static void mtk_charger_external_power_changed(struct power_supply *psy)
 	pr_notice("%s event, name:%s online:%d type:%d vbus:%d\n", __func__,
 		psy->desc->name, prop.intval, prop2.intval,
 		get_vbus(info));
-
+	info->retry = true;
 	_wake_up_charger(info);
 }
 

@@ -800,6 +800,7 @@ struct mtk_charger {
 #if IS_ENABLED(CONFIG_OEM_ONTIM_CHARGER) && IS_ENABLED(CONFIG_FACTORY_BUILD)
 	bool start_factory_discharging;
 #endif
+	bool retry;
 /* TN End modified by xinjun.lu/860715 20240821 CR/EKLAMU-202 */
 };
 
