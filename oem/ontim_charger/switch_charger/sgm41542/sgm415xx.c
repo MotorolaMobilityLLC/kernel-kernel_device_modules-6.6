@@ -1337,6 +1337,20 @@ static int sgm4154x_reset_ta(struct charger_device *chg_dev)
 #define I_100MA 100000
 #define I_500MA 500000
 #define I_100MA 100000
+
+static int sgm4154x_vbus(struct charger_device *chg_dev)
+{
+	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
+	int vol;
+
+	if(!sgm->state.online)
+		vol=0;
+	else
+		sgm4154x_get_vbus_voltage(sgm,&vol);
+
+	return vol;
+}
+
 static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,bool is_up)
 {
 
@@ -1352,6 +1366,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 1");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1368,6 +1383,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 2");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1384,6 +1400,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 3");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1400,6 +1417,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 4");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1416,6 +1434,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 5");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1432,6 +1451,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 6");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(485);
 
  
@@ -1450,6 +1470,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(200);
 
          } else {
@@ -1464,6 +1485,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 1");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1480,6 +1502,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 2");
 
+                    if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1496,6 +1519,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 3");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1512,6 +1536,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 4");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1528,6 +1553,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 5");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1544,6 +1570,7 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 6");
 
+                   if(sgm4154x_vbus(chg_dev) <4000) return 0;
                    msleep(485);
 
  
@@ -1562,17 +1589,17 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
-         }	
+         }
 		 return 0;
 }
 static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
-	int done_c=6;
+	int done_c=12;
 	u8 value;
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
-	if(g_vendor_type == VENDOR_ID_SC89602D)
+	//if(g_vendor_type == VENDOR_ID_SC89602D)
 		return sc89602d_set_pep20_current_pattern(chg_dev,is_up);
 
 	ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
@@ -1589,7 +1616,7 @@ static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool i
 		ret = sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_d,
 				SGM4154x_PUMPX_DN, SGM4154x_PUMPX_DN);
 	do{
-			msleep(500);
+			msleep(250);
 			done_c--;
 			sgm4154x_read_reg(sgm,SGM4154x_CHRG_CTRL_d,&value);
 			if(is_up){
@@ -1600,6 +1627,8 @@ static int sgm4154x_en_pe_current_partern(struct charger_device *chg_dev, bool i
 				if((value & SGM4154x_PUMPX_DN) == 0)
 					break;
 			}
+                   if(sgm4154x_vbus(chg_dev) <4000)
+						break;
 	}while(done_c>0);
 
 	pr_info("%s;%d;%x;\n",__func__,done_c,value);

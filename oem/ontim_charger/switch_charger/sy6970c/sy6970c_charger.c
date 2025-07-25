@@ -582,9 +582,6 @@ static int SY6970c_get_state(struct SY6970c_device *sgm, struct SY6970c_state *s
 	state->therm_stat = !!(chrg_stat & SY6970c_THERM_STAT);
 	state->vsys_stat = !!(chrg_stat & SY6970c_VSYS_STAT);
 
-	pr_info("chrg_type:0x%x, chrg_stat:0x%x, online:%d\n",
-		state->chrg_type, state->chrg_stat, state->online);
-
 	ret = SY6970c_read_reg(sgm, SY6970c_CHRG_FAULT, &fault);
 	if (ret) {
 		pr_err("read SY6970c_CHRG_FAULT fail\n");
@@ -614,6 +611,9 @@ static int SY6970c_get_state(struct SY6970c_device *sgm, struct SY6970c_state *s
 		return ret;
 	}
 	state->vbus_gd = !!(chrg_param_2 & SY6970c_VBUS_GOOD);
+
+	pr_info("chrg_type:0x%x, chrg_stat:0x%x, online:%d;vbus:%d; \n",
+		state->chrg_type, state->chrg_stat, state->online,state->vbus_gd);
 
 	// ret = SY6970c_read_reg(sgm, SY6970c_INPUT_DET, &det_done);
 	// if (ret) {
@@ -1061,9 +1061,20 @@ static int SY6970c_reset_pe_ta(struct charger_device *chg_dev)
 #define I_100MA 100000
 #define I_500MA 500000
 #define I_100MA 100000
+static int sy6970_vbus(struct charger_device *chg_dev)
+{
+	struct SY6970c_device *sgm = charger_get_data(chg_dev);
+	int vol;
+
+	if(!sgm->state.online)
+		vol=0;
+	else
+		SY6970c_get_vbus_voltage(sgm,&vol);
+
+	return vol;
+}
 static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool is_up)
 {
-
      if( is_up) {
 
                    SY6970c_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
@@ -1076,6 +1087,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 1");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1092,6 +1104,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 2");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1108,6 +1121,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 3");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1124,6 +1138,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 4");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1140,6 +1155,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 5");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1156,6 +1172,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 6");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(485);
 
  
@@ -1174,6 +1191,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    SY6970c_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(200);
 
          } else {
@@ -1188,6 +1206,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 1");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1204,7 +1223,8 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 2");
 
-                   msleep(281);
+                    if(sy6970_vbus(chg_dev) <4000) return 0;
+                  msleep(281);
 
  
 
@@ -1220,6 +1240,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 3");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(281);
 
  
@@ -1236,6 +1257,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 4");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1252,6 +1274,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 5");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(85);
 
  
@@ -1268,6 +1291,7 @@ static int SY6970c_set_pep20_current_pattern(struct charger_device *chg_dev,bool
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 6");
 
+                   if(sy6970_vbus(chg_dev) <4000) return 0;
                    msleep(485);
 
  
@@ -1325,6 +1349,8 @@ static int SY6970c_en_pe_current_partern(struct charger_device *chg_dev, bool is
 				if((value & SY6970c_PUMPX_DN) == 0)
 					break;
 			}
+                   if(sy6970_vbus(chg_dev) <4000)
+				   	break;
 	}while(done_c>0);
 
 	pr_info("%s;%d;%x;\n",__func__,done_c,value);
@@ -1399,7 +1425,7 @@ static int SY6970c_charger_set_property(struct power_supply *psy,
 			 */
 			SY6970c_power_supply_desc.type = POWER_SUPPLY_TYPE_USB_TYPE_C;
 			cancel_delayed_work(&sgm->charge_detect_delayed_work);
-			power_supply_changed(sgm->charger);
+			//power_supply_changed(sgm->charger);
 		} else if (val->intval == 5) {
 			pr_info("attach is %d, PD type is ATTACH_TYPE_PD_DCP\n", val->intval);
 			sgm->pd_type_detected = true;
@@ -1475,7 +1501,7 @@ static int SY6970c_charger_get_property(struct power_supply *psy,
 		break;
 
 	case POWER_SUPPLY_PROP_PRESENT:
-		val->intval = state.vbus_gd;
+		val->intval = state.online;//state.vbus_gd;
 		break;
 
 	case POWER_SUPPLY_PROP_TYPE:
@@ -1864,6 +1890,7 @@ static irqreturn_t SY6970c_irq_handler_thread(int irq, void *private)
 	struct SY6970c_state state;
 	bool prev_vbus_gd;
 	bool prev_online;
+	u8   pre_chrg_type;
 	int ret = 0;
 
 	//lock wakelock
@@ -1878,17 +1905,18 @@ static irqreturn_t SY6970c_irq_handler_thread(int irq, void *private)
 	mutex_lock(&sgm->lock);
 	prev_vbus_gd = sgm->state.vbus_gd;
 	prev_online = sgm->state.online;
+	pre_chrg_type = sgm->state.chrg_type;
 	sgm->state = state;
 	mutex_unlock(&sgm->lock);
 
 	if (!prev_online && sgm->state.online) {
 		pr_info("adapter/usb power good, limit input and charger current\n");
+		pr_info("adapter/usb inserted\n");
+		Charger_Detect_Init();
+
 		//SY6970c_set_input_curr_lim(sgm->chg_dev, 100000);
 		//SY6970c_set_ichrg_curr(sgm->chg_dev, 100000);
 		SY6970c_enable_charger(sgm);
-		if (sgm->state.input_det_done) {
-			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(50));
-		}
 
 		/*
 		 * sgm415xx can't generate interrupts when booting with cable connected.
@@ -1897,9 +1925,23 @@ static irqreturn_t SY6970c_irq_handler_thread(int irq, void *private)
 		 */
 		sgm->force_detect_count = 0;
 		allow_set_dp_dm_vol = true;
-		return IRQ_HANDLED;
+	}
+	else if(prev_online && !sgm->state.online)
+	{
+		pr_info("adapter/usb removed\n");
+		Charger_Detect_Release();
+		// SY6970c_set_dpdm_hiz(sgm);
+		allow_set_dp_dm_vol = false;
+		SY6970c_power_supply_desc.type = POWER_SUPPLY_TYPE_UNKNOWN;
+		power_supply_changed(sgm->charger);
+	}
+	else if(pre_chrg_type != sgm->state.chrg_type)
+	{
+		pr_info("adapter/usb charger type %x;%x;\n",pre_chrg_type,sgm->state.chrg_type);
+		schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(1));
 	}
 
+#if 0
 	if (!prev_vbus_gd && sgm->state.vbus_gd) {
 		pr_info("adapter/usb inserted\n");
 		Charger_Detect_Init();
@@ -1913,6 +1955,7 @@ static irqreturn_t SY6970c_irq_handler_thread(int irq, void *private)
 		power_supply_changed(sgm->charger);
 /*TN End modified by maocai.cao/808964 20231120 CR/EKFOGO4G-3815*/
 	}
+#endif
 #else
 	schedule_delayed_work(&sgm->charge_detect_delayed_work, 100);
 #endif

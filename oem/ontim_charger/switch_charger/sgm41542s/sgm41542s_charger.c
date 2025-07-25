@@ -1126,13 +1126,272 @@ static int sgm41542s_reset_pe_ta(struct charger_device *chg_dev)
 
 	return 0;
 }
+#define I_100MA 100000
+#define I_500MA 500000
+#define I_100MA 100000
 
-static int SGM41542s_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
+static int SGM41542s_vbus(struct charger_device *chg_dev)
+{
+	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
+	int vol;
+
+	if(!sgm->state.online)
+		vol=0;
+	else
+		SGM41542s_get_vbus_voltage(sgm,&vol);
+
+	return vol;
+}
+
+static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,bool is_up)
+{
+
+     if( is_up) {
+
+                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 1");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(85);
+
+ 
+
+                  SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 1");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 2");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 2");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 3");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(281);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 3");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 4");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(281);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 4");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 5");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(281);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 5");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() on 6");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(485);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_increase() off 6");
+
+                   msleep(50);
+
+ 
+
+                   pr_err("[hl7019d] mtk_ta_increase() end\n");
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(200);
+
+         } else {
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 1");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(281);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 1");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 2");
+
+                    if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                  msleep(281);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 2");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 3");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(281);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 3");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 4");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 4");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 5");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 5");
+
+                   msleep(85);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() on 6");
+
+                   if(SGM41542s_vbus(chg_dev) <4000) return 0;
+                   msleep(485);
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+
+                   //pr_err("[hl7019d] mtk_ta_decrease() off 6");
+
+                   msleep(50);
+
+ 
+
+                   pr_err("[hl7019d] mtk_ta_decrease() end\n");
+
+ 
+
+                   SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
+
+         }
+		 return 0;
+}
+static int  SGM41542s_en_pe_current_partern(struct charger_device *chg_dev, bool is_up)
 {
 	int ret = 0;
-	int done_c=6;
+	int done_c=12;
 	u8 value;
 	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
+
+	return SGM41542s_set_pep20_current_pattern(chg_dev, is_up);
 
 	ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_d,
 			SGM41542s_EN_PUMPX, SGM41542s_EN_PUMPX);
@@ -1148,7 +1407,7 @@ static int SGM41542s_en_pe_current_partern(struct charger_device *chg_dev, bool 
 		ret = SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_d,
 				SGM41542s_PUMPX_DN, SGM41542s_PUMPX_DN);
 	do{
-			msleep(500);
+			msleep(250);
 			done_c--;
 			SGM41542s_read_reg(sgm,SGM41542s_CHRG_CTRL_d,&value);
 			if(is_up){
@@ -1159,6 +1418,8 @@ static int SGM41542s_en_pe_current_partern(struct charger_device *chg_dev, bool 
 				if((value & SGM41542s_PUMPX_DN) == 0)
 					break;
 			}
+                   if(SGM41542s_vbus(chg_dev) <4000)
+					break;
 	}while(done_c>0);
 
 	pr_info("%s;%d;%x;\n",__func__,done_c,value);
