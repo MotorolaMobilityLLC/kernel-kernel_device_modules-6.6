@@ -335,7 +335,7 @@ static void csot_panel_init(struct csot *ctx)
 	csot_dcs_write_seq_static(ctx, 0x11);
 	msleep(100);
 	csot_dcs_write_seq_static(ctx, 0x29);
-	msleep(10);
+	msleep(40);
 }
 
 static int csot_disable(struct drm_panel *panel)
