@@ -1703,6 +1703,7 @@ extern void get_mp_info_log(char *input, int len, int err_code);
 extern int txd_ili_gesture_mode;
 extern bool txd_ili_probe_flag;
 extern void touch_info_node_init(void);
+int ili_write_reg(void);
 
 static inline void ipio_kfree(void **mem)
 {

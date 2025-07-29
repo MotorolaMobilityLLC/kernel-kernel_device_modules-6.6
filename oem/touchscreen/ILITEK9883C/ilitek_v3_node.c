@@ -2027,6 +2027,33 @@ static ssize_t ilitek_proc_sram_test_info(struct file *filp, char __user *buff, 
 	return len;
 }
 
+int ili_write_reg(void)
+{
+	int ret = 0;
+	u8 cmd1[7] = {0x01,0x0a,0x08,0x00,0x00,0x08};
+	u8 cmd2[7] = {0x01,0x0a,0x08,0x01,0x00,0x00};
+	u8 cmd3[7] = {0x01,0x0a,0x08,0x01,0x00,0x08};
+
+	ILI_INFO("Write gesture %d cmd to reg !\n", ilits->gesture_tpye);
+
+	if (ilits->gesture_tpye == GESTURE_SINGLE){
+		ILI_INFO("Write gesture GESTURE_SINGLE cmd to reg !\n");
+		ret = ilits->wrapper(cmd1, 6, NULL, 0, ON, OFF);
+	}else if (ilits->gesture_tpye == GESTURE_DOUBLE){
+		ILI_INFO("Write gesture GESTURE_DOUBLE cmd to reg !\n");
+		ret = ilits->wrapper(cmd2, 6, NULL, 0, ON, OFF);
+	}else if (ilits->gesture_tpye == GESTURE_SINGLE_DOUBLE){
+		ILI_INFO("Write gesture GESTURE_SINGLE_DOUBLE cmd to reg !\n");
+		ret = ilits->wrapper(cmd3, 6, NULL, 0, ON, OFF);
+	}else{
+		ILI_ERR("Unrecognized gestures !\n");
+	}
+	if(ret < 0)
+		ILI_ERR("ili_write_reg error ! ilits->wrapper ret = %d\n", ret);
+
+	return ret;
+}
+
 static ssize_t tp_selftest_result_read(struct file *filp, char __user *buff, size_t size, loff_t *pos)
 {
 	int ret = 0, len = 2;

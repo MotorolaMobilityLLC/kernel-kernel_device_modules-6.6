@@ -1193,6 +1193,7 @@ int ili_touch_esd_gesture_iram(void)
 	} else {
 		/* Resume gesture loader */
 		ret = ili_ic_func_ctrl("lpwg", 0x6);
+		ret = ili_write_reg();
 	}
 
 	if (ret < 0) {
