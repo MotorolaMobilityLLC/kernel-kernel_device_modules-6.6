@@ -1644,6 +1644,7 @@ static struct of_device_id sgm41600_charger_match_table[] = {
 		.data = &sgm41600_mode_data[SGM41600S_MASTER], },
 	{   .compatible = "sgm,sgm41600-slave",
 		.data = &sgm41600_mode_data[SGM41600S_SLAVE], },
+	{ },
 };
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0))
