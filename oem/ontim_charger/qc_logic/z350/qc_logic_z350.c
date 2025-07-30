@@ -1365,6 +1365,7 @@ static const struct i2c_device_id z350_id_table[] = {
 	{
 		.name = "z350",
 	},
+	{ },
 };
 
 static SIMPLE_DEV_PM_OPS(z350_dev_pm, z350_suspend, z350_resume);
