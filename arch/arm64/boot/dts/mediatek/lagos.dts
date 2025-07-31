@@ -418,7 +418,7 @@
 	mtee: MTEE {
 		compatible = "mediatek,mtk_svp_on_mtee_support";
 	};
-	svp: SecureVideoPath {
+	svp: SecureHDCPPath {
 		compatible = "mediatek,mtk_sec_video_path_support";
 	};
 };
