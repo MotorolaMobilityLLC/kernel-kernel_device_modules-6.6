@@ -39,6 +39,8 @@
 #define SGM4154x_INPUT_DET   	0x0e
 #define SGM4154x_CHRG_CTRL_f	0x0f
 
+#define SGM4154x_AUTO_DPDM		BIT(5)
+
 /* charge status flags  */
 #define SGM4154x_CHRG_EN	BIT(4)
 #define SGM4154x_HIZ_EN		BIT(7)
@@ -257,6 +259,9 @@ struct sgm4154x_device {
 	bool battery_full;
 	bool pd_type_detected;
 	bool set_hiz_disable;
+	bool force_dpdm;
+	bool first_plugin;
+	int irq_cnt;
 };
 
 #endif /* _SGM4154x_CHARGER_H__ */

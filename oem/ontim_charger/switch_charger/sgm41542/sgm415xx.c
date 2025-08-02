@@ -1688,7 +1688,8 @@ static int sgm4154x_charger_set_property(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_ONLINE:
 		if (val->intval == 2) {
 			pr_info("attach is %d, start charger detection\n", val->intval);
-			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(600));
+			if (g_vendor_type != VENDOR_ID_SC89602D)
+				schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(600));
 		} else if (val->intval == 0) {
 			pr_info("attach is %d, vbus not online \n", val->intval);
 			sgm->pd_type_detected = false;
@@ -1988,14 +1989,83 @@ out:
 }
 #endif
 
+static int sc8960x_enter_test_mode(struct sgm4154x_device *sgm, bool en)
+{
+	int ret = 0;
+	int i = 0;
+	u8 val = 0;
+	for (i = 0; i < 10; i++) {
+		ret = sgm4154x_read_reg(sgm, 0x7f, &val);
+		if (ret < 0) {
+			pr_err("i2c read failed\n");
+			break;
+		}
+		pr_info( "%s %d\n", __func__, val);
+		if (val == 0x00 && !en) {
+			pr_err( "not in test mode\n");
+			break;
+		}
+
+		if (val == 0x01 && en) {
+			pr_err("in test mode\n");
+			break;
+		}
+
+		ret = sgm4154x_write_reg(sgm, 0x7F, 0X5A);
+		ret |= sgm4154x_write_reg(sgm, 0x7F, 0X68);
+		ret |= sgm4154x_write_reg(sgm, 0x7F, 0X65);
+		ret |= sgm4154x_write_reg(sgm, 0x7F, 0X6E);
+		ret = sgm4154x_write_reg(sgm, 0x7F, 0X67);
+		ret |= sgm4154x_write_reg(sgm, 0x7F, 0X4C);
+		ret |= sgm4154x_write_reg(sgm, 0x7F, 0X69);
+		ret |= sgm4154x_write_reg(sgm, 0x7F, 0X6E);
+		if (ret < 0) {
+			pr_err("i2c write failed\n");
+			break;
+		}
+	}
+	return 0;
+}
+#define DEFAULT_BC12_TIME_EXPIRE   300
 /*TN Begin modified by maocai.cao/808964 20231120 CR/EKFOGO4G-3815*/
 static int sgm4154x_force_dpdm(struct sgm4154x_device *sgm)
 {
-
+	int ret = 0;
+	u8 reg_val;
 	pr_info("enter\n");
-	if (g_vendor_type == VENDOR_ID_SC89602D)
+	if (g_vendor_type == VENDOR_ID_SC89602D) {
+		cancel_delayed_work_sync(&sgm->charge_detect_delayed_work);
+		if (sgm->first_plugin) {
+			sgm->first_plugin = false;
+			sgm->force_dpdm = true;
+			sc8960x_enter_test_mode(sgm, true);
+			sgm->irq_cnt = 0;
+			sgm4154x_write_reg(sgm, 0xD3, 0X85);
+			sgm4154x_write_reg(sgm, 0xD4, 0X6A);
+			sgm4154x_write_reg(sgm, 0xD3, 0X95);
+			mdelay(10);
+			if (sgm->irq_cnt < 8) {
+				sgm4154x_write_reg(sgm, 0xD3, 0x05);
+				sgm4154x_write_reg(sgm, 0xD3, 0x2D);
+				pr_err("adapter is not unknown\n");
+			} else {
+				sgm4154x_write_reg(sgm, 0xD3, 0x1D);
+				pr_err("adapter is unknown\n");
+			}
+			sgm4154x_write_reg(sgm, 0xD3, 0X00);
+			sc8960x_enter_test_mode(sgm, false);
+			sgm->force_dpdm = false;
+			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(300));
+		} else {
+			schedule_delayed_work(&sgm->charge_detect_delayed_work,
+			msecs_to_jiffies(DEFAULT_BC12_TIME_EXPIRE));
+			sgm4154x_read_reg(sgm, 0x7, &reg_val);
+			ret = sgm4154x_write_reg(sgm, 0x07, reg_val | 0x80);
+		}
+	} else {
 		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_7,
-	        SGM4154x_FORCE_DPDM, SGM4154x_FORCE_DPDM);
+		        SGM4154x_FORCE_DPDM, SGM4154x_FORCE_DPDM);
+	}
 	return 0;
 }
 
@@ -2018,7 +2088,8 @@ static void retry_charger_detect_work_func(struct work_struct *work)
 	}
 
 	sgm->force_detect_count++;
-	schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(1000));
+	if (g_vendor_type != VENDOR_ID_SC89602D)
+		schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(1000));
 
 	return;
 }
@@ -2036,7 +2107,8 @@ static void charger_detect_work_func(struct work_struct *work)
 		pr_err("Cann't get sgm4154x_device\n");
 		return;
 	}
-	sgm4154x_dump_register(sgm->chg_dev);
+	if (g_vendor_type != VENDOR_ID_SC89602D)
+		sgm4154x_dump_register(sgm->chg_dev);
 
 	if (!sgm->charger_wakelock->active)
 		__pm_stay_awake(sgm->charger_wakelock);
@@ -2148,7 +2220,10 @@ static void charger_detect_work_func(struct work_struct *work)
 		sgm4154x_power_supply_desc.type = POWER_SUPPLY_TYPE_USB_DCP;
 		if (sgm->force_detect_count < 10) {
 			pr_info("SGM4154x charger type: Default, retry bc1.2 count:%d\n", sgm->force_detect_count);
-			schedule_delayed_work(&sgm->retry_charger_detect_work, msecs_to_jiffies(100));
+			if (g_vendor_type == VENDOR_ID_SC89602D)
+				schedule_delayed_work(&sgm->retry_charger_detect_work, msecs_to_jiffies(50));
+			else
+				schedule_delayed_work(&sgm->retry_charger_detect_work, msecs_to_jiffies(100));
 		}
 		break;
 	}
@@ -2166,8 +2241,20 @@ static void charger_detect_work_func(struct work_struct *work)
 	power_supply_changed(sgm->charger);
 	pr_info("Relax wakelock\n");
 	__pm_relax(sgm->charger_wakelock);
-
+	if (g_vendor_type == VENDOR_ID_SC89602D)
+		sgm4154x_dump_register(sgm->chg_dev);
 	return;
+}
+
+static irqreturn_t sc8960x_irq_pre_handler(int irq, void *data)
+{
+	struct sgm4154x_device *sgm = data;
+	if (!sgm->force_dpdm) {
+		pr_info("%s normal irq\n", __func__);
+		return IRQ_WAKE_THREAD;
+	}
+	sgm->irq_cnt++;
+	return IRQ_HANDLED;
 }
 
 static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
@@ -2205,8 +2292,14 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 //		sgm4154x_set_input_curr_lim(sgm->chg_dev, 100000);
 //		sgm4154x_set_ichrg_curr(sgm->chg_dev, 100000);
 		sgm4154x_enable_charger(sgm);
-		if (sgm->state.input_det_done) {
-			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(50));
+		if (g_vendor_type == VENDOR_ID_SC89602D) {
+			if (sgm->state.input_det_done || sgm->first_plugin) {
+				schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(10));
+			}
+		} else {
+			if (sgm->state.input_det_done) {
+				schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(50));
+			}
 		}
 
 		/*
@@ -2220,11 +2313,17 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 	}
 
 	if (!prev_vbus_gd && sgm->state.vbus_gd) {
+		if (g_vendor_type == VENDOR_ID_SC89602D) {
+			sgm->first_plugin = true;
+		}
 		pr_info("adapter/usb inserted\n");
 		Charger_Detect_Init();
 		sgm->force_detect_count = 0;
 		allow_set_dp_dm_vol = true;
 	} else if (prev_vbus_gd && !sgm->state.vbus_gd) {
+		if (g_vendor_type == VENDOR_ID_SC89602D) {
+			sgm->first_plugin = true;
+		}
 		pr_info("adapter/usb removed;\n");
 		Charger_Detect_Release();
 		sgm4154x_set_dpdm_hiz(sgm);
@@ -2286,6 +2385,8 @@ static int sgm4154x_power_supply_init(struct sgm4154x_device *sgm, struct device
 static int sgm4154x_hw_init(struct sgm4154x_device *sgm)
 {
 	int ret = 0;
+	int  ret2 = 0;
+
 	struct power_supply_battery_info bat_info = { };
 
 	bat_info.constant_charge_current_max_ua =
@@ -2347,6 +2448,22 @@ static int sgm4154x_hw_init(struct sgm4154x_device *sgm)
 	sgm4154x_set_ovp(sgm,0x03);
 
 	sgm4154x_set_disable_timer(sgm); //default close safety timer
+
+	if (g_vendor_type == VENDOR_ID_SC89602D) {
+		sgm4154x_update_bits(sgm, SGM4154x_INPUT_DET,
+			SGM4154x_AUTO_DPDM, 0);
+		if (ret) {
+			pr_err("disale auto bc12 fail, ret = %d\n", ret);
+		}
+		sc8960x_enter_test_mode(sgm, true);
+		ret2 = sgm4154x_write_reg(sgm, 0xD3, 0X00);
+		ret2 |= sgm4154x_write_reg(sgm, 0xD4, 0X00);
+		if (ret2 < 0) {
+			pr_info( "i2c write 0xD3 failed %d\n", ret2);
+		}
+		sc8960x_enter_test_mode(sgm, false);
+		sgm->first_plugin = true;
+	}
 
 	pr_info("ichrg_curr:%d prechrg_curr:%d chrg_vol:%d term_curr:%d input_curr_lim:%d",
 		bat_info.constant_charge_current_max_ua,
@@ -2991,10 +3108,17 @@ static int sgm4154x_driver_probe(struct i2c_client *client,
 	INIT_DELAYED_WORK(&sgm->retry_charger_detect_work, retry_charger_detect_work_func);
 
 	if (client->irq) {
-		ret = devm_request_threaded_irq(dev, client->irq, NULL,
+		if (g_vendor_type == VENDOR_ID_SC89602D) {
+			ret = devm_request_threaded_irq(dev, client->irq, sc8960x_irq_pre_handler,
 				sgm4154x_irq_handler_thread,
 				IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
 				dev_name(&client->dev), sgm);
+		} else {
+			ret = devm_request_threaded_irq(dev, client->irq, NULL,
+				sgm4154x_irq_handler_thread,
+				IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
+				dev_name(&client->dev), sgm);
+		}
 		if (ret) {
 			pr_err("request irq failed\n");
 			return ret;
@@ -3078,7 +3202,12 @@ static void sgm4154x_charger_shutdown(struct i2c_client *client)
 	if (ret) {
 		pr_err("Failed to reset registers, ret(%d)\n", ret);
 	}
-
+	if (g_vendor_type == VENDOR_ID_SC89602D) {
+		sc8960x_enter_test_mode(sgm, true);
+		sgm4154x_write_reg(sgm, 0xD3, 0X00);
+		sgm4154x_write_reg(sgm, 0xD4, 0X00);
+		sc8960x_enter_test_mode(sgm, false);
+	}
 	pr_info("sgm4154x_charger_shutdown\n");
 }
 
