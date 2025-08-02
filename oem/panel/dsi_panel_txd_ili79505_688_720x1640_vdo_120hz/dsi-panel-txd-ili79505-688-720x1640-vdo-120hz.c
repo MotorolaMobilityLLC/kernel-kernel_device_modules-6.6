@@ -1332,21 +1332,40 @@ static void txd_shutdown(struct mipi_dsi_device *dsi)
 	txd_panel_bias_disable();
 #else
 #if 1
-	if (gpio_is_valid(ctx->tp_rst_gpio)) {
-		pr_info("%s tp rst gpio pull down\n", __func__);
-		gpio_set_value(ctx->tp_rst_gpio, 0);
-		udelay(3000);
-	}
-	ctx->reset_gpio =
-		devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_HIGH);
-	if (IS_ERR(ctx->reset_gpio)) {
-		dev_info(ctx->dev, "%s: cannot get reset_gpio %ld\n",
-			__func__, PTR_ERR(ctx->reset_gpio));
-	}
-	gpiod_set_value(ctx->reset_gpio, 0);
-	devm_gpiod_put(ctx->dev, ctx->reset_gpio);
+	if (txd_ili_gesture_mode) {
+		if (gpio_is_valid(ctx->tp_rst_gpio)) {
+			pr_info("%s tp rst gpio pull down\n", __func__);
+			gpio_set_value(ctx->tp_rst_gpio, 0);
+			udelay(3000);
+		}
+		ctx->reset_gpio =
+			devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_HIGH);
+		if (IS_ERR(ctx->reset_gpio)) {
+			dev_info(ctx->dev, "%s: cannot get reset_gpio %ld\n",
+				__func__, PTR_ERR(ctx->reset_gpio));
+		}
+		gpiod_set_value(ctx->reset_gpio, 0);
+		devm_gpiod_put(ctx->dev, ctx->reset_gpio);
 
-	udelay(5000);
+		udelay(5000);
+	} else {
+		mdelay(20);
+		ctx->reset_gpio =
+			devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_HIGH);
+		if (IS_ERR(ctx->reset_gpio)) {
+			dev_info(ctx->dev, "%s: cannot get reset_gpio %ld\n",
+				__func__, PTR_ERR(ctx->reset_gpio));
+		}
+		gpiod_set_value(ctx->reset_gpio, 0);
+		devm_gpiod_put(ctx->dev, ctx->reset_gpio);
+
+		udelay(8000);
+		if (gpio_is_valid(ctx->tp_rst_gpio)) {
+			pr_info("%s tp rst gpio pull down\n", __func__);
+			gpio_set_value(ctx->tp_rst_gpio, 0);
+			udelay(6000);
+		}
+	}
 #endif
 
 	ctx->bias_neg = devm_gpiod_get_index(ctx->dev,
