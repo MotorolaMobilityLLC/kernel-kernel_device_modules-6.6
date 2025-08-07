@@ -95,7 +95,7 @@ static inline bool pd_process_ctrl_msg_pr_swap(
 static inline bool pd_process_ctrl_msg_vconn_swap(
 	struct pd_port *pd_port, struct pd_event *pd_event)
 {
-#if CONFIG_USB_PD_VCONN_SWAP
+#if 0 //CONFIG_USB_PD_VCONN_SWAP
 	if (!pd_check_pe_state_ready(pd_port))
 		return false;
 

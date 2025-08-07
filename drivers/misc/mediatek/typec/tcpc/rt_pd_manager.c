@@ -14,8 +14,10 @@
 #include <linux/usb/typec_dp.h>
 
 #include "inc/tcpci_typec.h"
+#include "../../../../power/supply/mtk_charger.h"
 
 #define RT_PD_MANAGER_VERSION	"1.0.11"
+#define SY6970c_NAME		"SY6970c"
 
 static bool dbg_log_en = true;
 module_param(dbg_log_en, bool, 0644);
@@ -59,9 +61,16 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 	uint32_t partner_vdos[VDO_MAX_NR];
 	struct typec_displayport_data dp_data = {.status = 0, .conf = 0};
 	struct typec_mux_state state = {.mode = 0, .data = &dp_data};
-
+	struct power_supply *chg_psy;
+	union power_supply_propval val;
+	struct charger_device *chg_dev = NULL;
 
 	mt_dbg(rpmd->dev, "event = %lu, idx = %d\n", event, idx);
+
+	chg_psy = power_supply_get_by_name("primary_chg");
+	chg_dev = get_charger_by_name("primary_chg");
+	ret = power_supply_get_property(chg_psy,
+		POWER_SUPPLY_PROP_MODEL_NAME, &val);
 
 	switch (event) {
 	case TCP_NOTIFY_VBUS_SHORT_CC:
@@ -77,6 +86,14 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 		dev_info(rpmd->dev, "%s sink vbus %dmV %dmA type(0x%02X)\n",
 				    __func__, noti->vbus_state.mv,
 				    noti->vbus_state.ma, noti->vbus_state.type);
+
+		if(!strcmp(val.strval, SY6970c_NAME)) {
+			if(noti->vbus_state.mv && !noti->vbus_state.ma) {
+				charger_dev_enable_hz(chg_dev, true);
+			} else {
+				charger_dev_enable_hz(chg_dev, false);
+			}
+		}
 		break;
 	case TCP_NOTIFY_SOURCE_VBUS:
 		dev_info(rpmd->dev, "%s source vbus %dmV %dmA type(0x%02X)\n",
@@ -118,6 +135,9 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 			    old_state == TYPEC_ATTACHED_DBGACC_SNK) &&
 			    new_state == TYPEC_UNATTACHED) {
 			dev_info(rpmd->dev, "%s Charger plug out\n", __func__);
+			if(!strcmp(val.strval, SY6970c_NAME)) {
+				charger_dev_enable_hz(chg_dev, false);
+			}
 			/*
 			 * report charger plug-out,
 			 * and disable device connection

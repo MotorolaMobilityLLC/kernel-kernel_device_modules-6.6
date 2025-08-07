@@ -1098,8 +1098,8 @@ static int upm7610_get_message(struct tcpc_device *tcpc, uint32_t *payload,
 	struct upm7610_chip *chip = tcpc_get_dev_data(tcpc);
 	int rv = 0;
 	uint8_t cnt = 0, buf[32];
-    const uint16_t alert_rx =
-		TCPC_V10_REG_ALERT_RX_STATUS|TCPC_V10_REG_RX_OVERFLOW;
+	//const uint16_t alert_rx =
+		//TCPC_V10_REG_ALERT_RX_STATUS|TCPC_V10_REG_RX_OVERFLOW;
 
 	rv = upm7610_block_read(chip->client, TCPC_V10_REG_RX_BYTE_CNT,
 			       sizeof(buf), buf);
@@ -1122,8 +1122,8 @@ static int upm7610_get_message(struct tcpc_device *tcpc, uint32_t *payload,
 	}
 
     /* Read complete, clear RX status alert bit */
-	if (*msg_head != 0x77a3)
-		upm7610_alert_status_clear(tcpc, alert_rx);
+	//if (*msg_head != 0x77a3)
+		//upm7610_alert_status_clear(tcpc, alert_rx);
 
 	return rv;
 }
