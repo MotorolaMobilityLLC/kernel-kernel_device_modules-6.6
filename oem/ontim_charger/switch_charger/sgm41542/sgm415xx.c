@@ -904,8 +904,7 @@ static int sgm4154x_get_charge_stat(struct sgm4154x_device *sgm)
 		sgm->state.chrg_type, sgm->state.chrg_stat);
 #endif
 
-	if ((!sgm->state.chrg_type || sgm->state.chrg_type == SGM4154x_OTG_MODE) &&
-		 (g_vendor_type != VENDOR_ID_SC89602D) ) {
+	if (!sgm->state.chrg_type || sgm->state.chrg_type == SGM4154x_OTG_MODE) {
 		status = POWER_SUPPLY_STATUS_DISCHARGING;
 	} else {
 		switch (sgm->state.chrg_stat) {
@@ -1713,7 +1712,7 @@ static int sgm4154x_charger_set_property(struct power_supply *psy,
 			sgm->psy_usb_type = POWER_SUPPLY_TYPE_USB_PD_DCP;
 #endif
 			sgm4154x_power_supply_desc.type = POWER_SUPPLY_TYPE_USB_DCP;
-			//power_supply_changed(sgm->charger);
+			power_supply_changed(sgm->charger);
 		}
 		break;
 	case POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT:
@@ -2300,11 +2299,6 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 			if (sgm->state.input_det_done) {
 				schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(50));
 			}
-		}
-		if(sgm->pd_type_detected)
-		{
-			cancel_delayed_work_sync(&sgm->charge_detect_delayed_work);
-			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(200));
 		}
 
 		/*
