@@ -873,6 +873,9 @@ static int sgm4154x_get_state(struct sgm4154x_device *sgm, struct sgm4154x_state
 	pr_info("chrg_type:0x%x, chrg_stat:0x%x, online:%d,vbus:%d;\n",
 		state->chrg_type, state->chrg_stat, state->online,state->vbus_gd);
 
+	if(g_vendor_type == VENDOR_ID_SC89602D)
+		state->online = !!(chrg_param_2 & SGM4154x_VBUS_GOOD);
+		
 	return 0;
 }
 
@@ -904,7 +907,8 @@ static int sgm4154x_get_charge_stat(struct sgm4154x_device *sgm)
 		sgm->state.chrg_type, sgm->state.chrg_stat);
 #endif
 
-	if (!sgm->state.chrg_type || sgm->state.chrg_type == SGM4154x_OTG_MODE) {
+	if ((!sgm->state.chrg_type || sgm->state.chrg_type == SGM4154x_OTG_MODE) &&
+		 (g_vendor_type != VENDOR_ID_SC89602D) ) {
 		status = POWER_SUPPLY_STATUS_DISCHARGING;
 	} else {
 		switch (sgm->state.chrg_stat) {
@@ -1712,7 +1716,8 @@ static int sgm4154x_charger_set_property(struct power_supply *psy,
 			sgm->psy_usb_type = POWER_SUPPLY_TYPE_USB_PD_DCP;
 #endif
 			sgm4154x_power_supply_desc.type = POWER_SUPPLY_TYPE_USB_DCP;
-			power_supply_changed(sgm->charger);
+			if(g_vendor_type != VENDOR_ID_SC89602D)
+				power_supply_changed(sgm->charger);
 		}
 		break;
 	case POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT:
@@ -2300,6 +2305,11 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 				schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(50));
 			}
 		}
+		if((g_vendor_type == VENDOR_ID_SC89602D)  && sgm->pd_type_detected)
+		{
+			cancel_delayed_work_sync(&sgm->charge_detect_delayed_work);
+			schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(200));
+		}
 
 		/*
 		 * sgm415xx can't generate interrupts when booting with cable connected.
@@ -2308,6 +2318,7 @@ static irqreturn_t sgm4154x_irq_handler_thread(int irq, void *private)
 		 */
 		sgm->force_detect_count = 0;
 		allow_set_dp_dm_vol = true;
+		if(g_vendor_type != VENDOR_ID_SC89602D)
 		return IRQ_HANDLED;
 	}
 
@@ -3206,6 +3217,8 @@ static void sgm4154x_charger_shutdown(struct i2c_client *client)
 		sgm4154x_write_reg(sgm, 0xD3, 0X00);
 		sgm4154x_write_reg(sgm, 0xD4, 0X00);
 		sc8960x_enter_test_mode(sgm, false);
+		sgm4154x_update_bits(sgm, SGM4154x_INPUT_DET,
+			SGM4154x_AUTO_DPDM, SGM4154x_AUTO_DPDM);
 	}
 	pr_info("sgm4154x_charger_shutdown\n");
 }
