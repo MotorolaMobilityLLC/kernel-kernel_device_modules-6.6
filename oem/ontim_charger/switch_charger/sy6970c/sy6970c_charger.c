@@ -1434,7 +1434,7 @@ static int SY6970c_charger_set_property(struct power_supply *psy,
 			sgm->psy_usb_type = POWER_SUPPLY_TYPE_USB_PD_DCP;
 #endif
 			SY6970c_power_supply_desc.type = POWER_SUPPLY_TYPE_USB_DCP;
-			power_supply_changed(sgm->charger);
+			//power_supply_changed(sgm->charger);
 		}
 		break;
 	case POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT:
@@ -1938,7 +1938,8 @@ static irqreturn_t SY6970c_irq_handler_thread(int irq, void *private)
 	else if(pre_chrg_type != sgm->state.chrg_type)
 	{
 		pr_info("adapter/usb charger type %x;%x;\n",pre_chrg_type,sgm->state.chrg_type);
-		schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(1));
+		cancel_delayed_work_sync(&sgm->charge_detect_delayed_work);
+		schedule_delayed_work(&sgm->charge_detect_delayed_work, msecs_to_jiffies(50));
 	}
 
 #if 0
