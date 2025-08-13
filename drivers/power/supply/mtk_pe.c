@@ -127,7 +127,7 @@ int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
 		retry_cnt++;
 	} while (retry_cnt < 3);
 
-	mtk_pe_set_charging_current(alg);
+//	mtk_pe_set_charging_current(alg);
 	if (retry_cnt >= 3) {
 		pe_err("%s: failed, ret = %d\n", __func__, ret);
 		mivr = chr_volt - 1000000;
