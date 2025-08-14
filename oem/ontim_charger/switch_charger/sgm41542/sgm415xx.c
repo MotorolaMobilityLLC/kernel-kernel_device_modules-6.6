@@ -1342,6 +1342,7 @@ static int sgm4154x_reset_ta(struct charger_device *chg_dev)
 #define I_500MA 500000
 #define I_100MA 100000
 
+
 static int sgm4154x_vbus(struct charger_device *chg_dev)
 {
 	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
@@ -1357,15 +1358,22 @@ static int sgm4154x_vbus(struct charger_device *chg_dev)
 
 static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,bool is_up)
 {
+	struct sgm4154x_device *sgm = charger_get_data(chg_dev);
 
      if( is_up) {
 
-                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), GENMASK(1, 0));
+                 sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    msleep(85);
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 1");
@@ -1375,6 +1383,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), GENMASK(1, 0));
                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 1");
@@ -1383,6 +1394,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 2");
@@ -1392,6 +1406,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 2");
@@ -1400,6 +1417,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 3");
@@ -1409,6 +1429,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 3");
@@ -1417,6 +1440,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 4");
@@ -1426,6 +1452,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 4");
@@ -1434,6 +1463,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 5");
@@ -1443,6 +1475,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 5");
@@ -1451,6 +1486,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 6");
@@ -1460,6 +1498,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 6");
@@ -1472,6 +1513,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+			GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    if(sgm4154x_vbus(chg_dev) <4000) return 0;
@@ -1479,12 +1523,18 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
          } else {
 
-                   sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+   		    sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), GENMASK(1, 0));
+                  sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    msleep(85);
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		     sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 1");
@@ -1494,6 +1544,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+   		    sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 1");
@@ -1502,6 +1555,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		     sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 2");
@@ -1511,6 +1567,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+   		    sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 2");
@@ -1519,6 +1578,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		     sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 3");
@@ -1528,6 +1590,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+   		    sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 3");
@@ -1536,6 +1601,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		     sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 4");
@@ -1545,6 +1613,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+   		    sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 4");
@@ -1553,6 +1624,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		     sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 5");
@@ -1562,6 +1636,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+   		    sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 5");
@@ -1570,6 +1647,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		     sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 6");
@@ -1579,6 +1659,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+   		    sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), GENMASK(1, 0));
                    sgm4154x_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 6");
@@ -1591,6 +1674,9 @@ static int sc89602d_set_pep20_current_pattern(struct charger_device *chg_dev,boo
 
  
 
+	if (g_vendor_type == VENDOR_ID_SGM41512SD)
+  		     sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_f,
+				GENMASK(1, 0), 0);
                    sgm4154x_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
          }

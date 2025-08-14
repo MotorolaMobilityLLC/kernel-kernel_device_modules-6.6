@@ -1145,15 +1145,20 @@ static int SGM41542s_vbus(struct charger_device *chg_dev)
 
 static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,bool is_up)
 {
+	struct SGM41542s_device *sgm = charger_get_data(chg_dev);
 
      if( is_up) {
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                     SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    msleep(85);
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 1");
@@ -1163,6 +1168,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 1");
@@ -1171,6 +1178,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 2");
@@ -1179,7 +1188,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
                    msleep(85);
 
  
-
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 2");
@@ -1188,6 +1198,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 3");
@@ -1197,7 +1209,9 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
-                   SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
+ 			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
+                  SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 3");
 
@@ -1205,6 +1219,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 4");
@@ -1214,6 +1230,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 4");
@@ -1222,6 +1240,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 5");
@@ -1231,6 +1251,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 5");
@@ -1239,6 +1261,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() on 6");
@@ -1248,6 +1272,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_increase() off 6");
@@ -1260,6 +1286,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    if(SGM41542s_vbus(chg_dev) <4000) return 0;
@@ -1267,12 +1295,16 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
          } else {
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    msleep(85);
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 1");
@@ -1282,6 +1314,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 1");
@@ -1290,6 +1324,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 2");
@@ -1299,6 +1335,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 2");
@@ -1307,6 +1345,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 3");
@@ -1316,6 +1356,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 3");
@@ -1324,6 +1366,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 4");
@@ -1333,6 +1377,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 4");
@@ -1341,6 +1387,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 5");
@@ -1350,6 +1398,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 5");
@@ -1358,6 +1408,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() on 6");
@@ -1367,6 +1419,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), GENMASK(1, 0));
                    SGM41542s_set_input_curr_lim(chg_dev,I_100MA); /* 100mA */
 
                    //pr_err("[hl7019d] mtk_ta_decrease() off 6");
@@ -1379,6 +1433,8 @@ static int  SGM41542s_set_pep20_current_pattern(struct charger_device *chg_dev,b
 
  
 
+			SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_f,
+					GENMASK(1, 0), 0);
                    SGM41542s_set_input_curr_lim(chg_dev,I_500MA);; /* 500mA */
 
          }
