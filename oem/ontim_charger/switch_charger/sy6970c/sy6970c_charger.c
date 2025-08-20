@@ -2795,10 +2795,16 @@ static void SY6970c_charger_shutdown(struct i2c_client *client)
 	//close otg
 	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_3,
 			SY6970c_OTG_EN, 0);
-//	ret = SY6970c_reset_registers(sgm);
+	ret = SY6970c_reset_registers(sgm);
 	if (ret) {
 		pr_err("Failed to reset registers, ret(%d)\n", ret);
 	}
+	msleep(100);
+	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_2,
+	        0x08, 0);         //disable hvdcp
+	SY6970c_update_bits(sgm, SY6970c_CHRG_CTRL_2,
+	        0x04, 0);         //hvdcp 9v
+
 
 	pr_info("SY6970c_charger_shutdown\n");
 }

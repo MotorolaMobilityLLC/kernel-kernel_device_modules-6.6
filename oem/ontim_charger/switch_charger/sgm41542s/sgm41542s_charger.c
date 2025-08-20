@@ -2894,7 +2894,7 @@ static void SGM41542s_charger_shutdown(struct i2c_client *client)
 	//close otg
 	SGM41542s_update_bits(sgm, SGM41542s_CHRG_CTRL_1,
 			SGM41542s_OTG_EN, 0);
-//	ret = SGM41542s_reset_registers(sgm);
+	ret = SGM41542s_reset_registers(sgm);
 	if (ret) {
 		pr_err("Failed to reset registers, ret(%d)\n", ret);
 	}

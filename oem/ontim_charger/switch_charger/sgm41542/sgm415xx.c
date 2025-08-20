@@ -3294,10 +3294,6 @@ static void sgm4154x_charger_shutdown(struct i2c_client *client)
 	//close otg
 	sgm4154x_update_bits(sgm, SGM4154x_CHRG_CTRL_1,
 			SGM4154x_OTG_EN, 0);
-//	ret = sgm4154x_reset_registers(sgm);
-	if (ret) {
-		pr_err("Failed to reset registers, ret(%d)\n", ret);
-	}
 	if (g_vendor_type == VENDOR_ID_SC89602D) {
 		sc8960x_enter_test_mode(sgm, true);
 		sgm4154x_write_reg(sgm, 0xD3, 0X00);
@@ -3305,6 +3301,10 @@ static void sgm4154x_charger_shutdown(struct i2c_client *client)
 		sc8960x_enter_test_mode(sgm, false);
 		sgm4154x_update_bits(sgm, SGM4154x_INPUT_DET,
 			SGM4154x_AUTO_DPDM, SGM4154x_AUTO_DPDM);
+	}
+	ret = sgm4154x_reset_registers(sgm);
+	if (ret) {
+		pr_err("Failed to reset registers, ret(%d)\n", ret);
 	}
 	pr_info("sgm4154x_charger_shutdown\n");
 }
