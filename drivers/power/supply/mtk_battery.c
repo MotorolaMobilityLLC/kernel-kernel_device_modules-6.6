@@ -171,11 +171,11 @@ int find_battery_sn(const char *target)
 
 int find_battery_id(const char *target)
 {
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
+	FULL_PRODUCT_DEVICE_INFO(ID_BATTERY, target);
+#endif
 	for (int i = 0; i < BATTERY_ID_NUMBER; i++) {
 		if (strcmp(BatteryId[i], target) == 0) {
-#if IS_ENABLED(CONFIG_OEM_DEVINFO)
-			FULL_PRODUCT_DEVICE_INFO(ID_BATTERY, BatteryId[i]);
-#endif
 			return i;
 		}
 	}
