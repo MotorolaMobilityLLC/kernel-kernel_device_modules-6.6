@@ -19,9 +19,10 @@
 #include "ccci_modem.h"
 #include "ccci_swtp.h"
 #include "ccci_fsm.h"
-#if defined(CONFIG_MOTO_LYRIQ_DRDI_RF_SET_INDEX)
-extern int moto_drdi_rf_set_index;
+#ifdef CONFIG_MOTO_SWTP_CUST
+#include "ccci_core.h"
 #endif
+
 /* must keep ARRAY_SIZE(swtp_of_match) = ARRAY_SIZE(irq_name) */
 const struct of_device_id swtp_of_match[] = {
 	{ .compatible = SWTP_COMPATIBLE_DEVICE_ID, },
@@ -45,10 +46,10 @@ struct swtp_t swtp_data;
 static const char rf_name[] = "RF_cable";
 #define MAX_RETRY_CNT 30
 
-#if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
+#if defined(CONFIG_MOTO_SWTP_CUST)
 static int swtp_tx_power_mode = SWTP_DO_TX_POWER;
-static ssize_t swtp_gpio_state_show(const struct class *class,
-		const struct class_attribute *attr,
+static ssize_t swtp_gpio_state_show(struct class *class,
+		struct class_attribute *attr,
 		char *buf)
 {
 	int ret = 0;
@@ -64,9 +65,121 @@ static CLASS_ATTR_RO(swtp_gpio_state);
 
 static struct class swtp_class = {
 	.name			= "swtp",
+	.owner			= THIS_MODULE,
 };
+
+struct rfcable_state_t {
+	int	last_swtp_tx_power_mode;
+	bool	is_needed_to_reset_md;
+	struct	delayed_work	rfcable_delayed_work;
+};
+
+static struct rfcable_state_t rfcable_state;
+
+static void reboot_md_delayed_work(struct work_struct *work)
+{
+	if(rfcable_state.is_needed_to_reset_md && rfcable_state.last_swtp_tx_power_mode != swtp_tx_power_mode){
+		ccci_fsm_ioctl(CCCI_IOC_MD_RESET, 0);
+		rfcable_state.is_needed_to_reset_md = false;
+		rfcable_state.last_swtp_tx_power_mode = swtp_tx_power_mode;
+		CCCI_NORMAL_LOG(0, SYS, "%s reset MD\n", __func__);
+	}
+}
+
+static void rfcable_state_update(void)
+{
+	if(rfcable_state.is_needed_to_reset_md && rfcable_state.last_swtp_tx_power_mode != swtp_tx_power_mode){
+		schedule_delayed_work(&rfcable_state.rfcable_delayed_work, 2 * HZ);
+		CCCI_NORMAL_LOG(0, SYS, "%s schedule reset MD\n", __func__);
+	}
+}
+
+void set_rfcable_monitor_state(bool state)
+{
+	rfcable_state.is_needed_to_reset_md = state;
+	if(rfcable_state.is_needed_to_reset_md == true && rfcable_state.last_swtp_tx_power_mode == -1)
+		rfcable_state.last_swtp_tx_power_mode = swtp_tx_power_mode;//initial value for first bootup
+}
+
+void force_modem_reset(void)
+{
+	ccci_fsm_ioctl(CCCI_IOC_MD_RESET, 0);
+}
+
+unsigned int get_rfcable_state(void)
+{
+	unsigned int ret = 0;
+#ifdef CONFIG_TARGET_BUILD_FACTORY
+	if (swtp_tx_power_mode == SWTP_NO_TX_POWER) {
+		ret = 1;
+	}
+	else{
+		ret = 0;
+	}
+#else
+	if (swtp_tx_power_mode == SWTP_NO_TX_POWER) {
+		ret = 3;
+	}
+	else{
+		ret = 2;
+	}
 #endif
 
+	return ret;
+}
+#endif
+
+#ifdef CONFIG_MOTO_SWTP_CUST
+static bool bypass_rfcable_detect = false;
+int mmi_get_bootarg(char *key, char *value, int len)
+{
+	const char *bootargs_tmp = NULL;
+	char *idx = NULL;
+	char *kvpair = NULL;
+	int err = 1;
+	struct device_node *n = of_find_node_by_path("/chosen");
+	size_t bootargs_tmp_len = 0;
+	char *bootargs_str = NULL;
+	char *found_value = NULL;
+
+	if (n == NULL)
+		goto err;
+
+	if (of_property_read_string(n, "mmi,bootconfig", &bootargs_tmp) != 0)
+		goto putnode;
+
+	bootargs_tmp_len = strlen(bootargs_tmp);
+	/* The following operations need a non-const
+	 * version of bootargs
+	 */
+	bootargs_str = kzalloc(bootargs_tmp_len + 1, GFP_KERNEL);
+	if (!bootargs_str)
+		goto putnode;
+
+	strlcpy(bootargs_str, bootargs_tmp, bootargs_tmp_len + 1);
+
+	idx = strnstr(bootargs_str, key, strlen(bootargs_str));
+	if (idx) {
+		kvpair = strsep(&idx, " ");
+		if (kvpair)
+			if (strsep(&kvpair, "=")) {
+				found_value = strsep(&kvpair, "\n");
+				if (found_value) {
+					strlcpy(value, found_value, len);
+					pr_info("mmi_get_bootarg: %s", found_value);
+                                        err = 0;
+				}
+			}
+	}
+
+	if (bootargs_str)
+	    kfree(bootargs_str);
+putnode:
+	of_node_put(n);
+err:
+	return err;
+}
+#endif
 
 static int swtp_send_tx_power(struct swtp_t *swtp)
 {
@@ -89,10 +202,24 @@ static int swtp_send_tx_power(struct swtp_t *swtp)
         CCCI_LEGACY_ERR_LOG(-1, SYS,"%s ret =%d\n",__func__, ret);
         #endif
 	power_mode = factory_tx_power_mode;
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-        CCCI_LEGACY_ERR_LOG(-1, SYS,"%s factory_tx_power_mode =%d\n",__func__, factory_tx_power_mode);
-        #endif
-#else
+
+#elif defined (CONFIG_MOTO_SWTP_CUST)
+// Customer SW:  Check bypass RFcable flag and then set power accordingly
+	CCCI_LEGACY_ERR_LOG(-1, SYS,
+			"%s: bypass_rfcable_detect: %d\n", __func__ , bypass_rfcable_detect);
+	if (bypass_rfcable_detect)
+	{
+		power_mode = SWTP_DO_TX_POWER; // always set DO tx power when bypass rfcable detect
+		ret = exec_ccci_kern_func(ID_UPDATE_TX_POWER,
+			(char *)&power_mode, sizeof(power_mode));
+	}
+	else
+	{
+		ret = exec_ccci_kern_func(ID_UPDATE_TX_POWER,
+			(char *)&swtp->tx_power_mode, sizeof(swtp->tx_power_mode));
+		power_mode = swtp->tx_power_mode;
+	}
+#else // MTK original
 	ret = exec_ccci_kern_func(ID_UPDATE_TX_POWER,
 		(char *)&swtp->tx_power_mode, sizeof(swtp->tx_power_mode));
         #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
@@ -148,65 +275,46 @@ static int swtp_switch_state(int irq, struct swtp_t *swtp)
 	else
 		swtp->gpio_state[i] = SWTP_EINT_PIN_PLUG_IN;
 
+#if defined(CONFIG_MOTO_SWTP_CUST)
+	swtp->tx_power_mode = SWTP_DO_TX_POWER; // default as radiate mode, DO power
+#else
 	swtp->tx_power_mode = SWTP_NO_TX_POWER;
+#endif
 
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-	// swtp logic for jpn sku(rf index 1,3,5,7)
-        if (moto_drdi_rf_set_index == 1 || moto_drdi_rf_set_index == 3 || moto_drdi_rf_set_index == 5 || moto_drdi_rf_set_index == 7)
-        {
-                CCCI_LEGACY_ERR_LOG(0, SYS,
-			"LYRIQ JPN %s moto_drdi_rf_set_index = %d\n",
-			__func__, moto_drdi_rf_set_index);
-        if ((swtp->gpio_state[1] == SWTP_EINT_PIN_PLUG_OUT)&&(swtp->gpio_state[2] == SWTP_EINT_PIN_PLUG_OUT)&&(swtp->gpio_state[3] == SWTP_EINT_PIN_PLUG_OUT)) {
-		swtp->tx_power_mode = SWTP_DO_TX_POWER;
-		CCCI_LEGACY_ERR_LOG(0, SYS,
-			"--------LYRIQ JPN SWTP_DO_TX_POWER----------%s>>tx_power_mode = %d,gpio_state:gpio169-Ant2=%d, gpio170-Ant1=%d, gpio171-Ant0=%d\n",
-			__func__, swtp->tx_power_mode, swtp->gpio_state[1], swtp->gpio_state[2],swtp->gpio_state[3]);
-	}
-        else {
-		swtp->tx_power_mode = SWTP_NO_TX_POWER;
-		CCCI_LEGACY_ERR_LOG(0, SYS,
-      	     "-------LYRIQ JPN SWTP_NO_TX_POWER----------%s>>tx_power_mode = %d,gpio_state:gpio169-Ant2=%d, gpio170-Ant1=%d, gpio171-Ant0=%d\n",
-			__func__, swtp->tx_power_mode,swtp->gpio_state[1], swtp->gpio_state[2],swtp->gpio_state[3]);
-	}
+#if defined(CONFIG_MOTO_SWTP_CUST)
+	for (i = 0; i < MAX_PIN_NUM; i++) {
+            CCCI_LEGACY_ERR_LOG(-1, SYS,
+			"%s: swtp->gpio_state[%d] is %d\n", __func__ , i, swtp->gpio_state[i]);
+        }
+#endif
 
-        }
-	// swtp logic for row sku(rf index 0,2,4,6)
-        else {
-                CCCI_LEGACY_ERR_LOG(0, SYS,
-			"LYRIQ ROW %s moto_drdi_rf_set_index = %d\n",
-			__func__, moto_drdi_rf_set_index);
-	if ((swtp->gpio_state[0] == SWTP_EINT_PIN_PLUG_OUT)&&(swtp->gpio_state[1] == SWTP_EINT_PIN_PLUG_OUT)&&(swtp->gpio_state[2] == SWTP_EINT_PIN_PLUG_OUT)&&(swtp->gpio_state[3] == SWTP_EINT_PIN_PLUG_OUT)) {
-		swtp->tx_power_mode = SWTP_DO_TX_POWER;
-		CCCI_LEGACY_ERR_LOG(0, SYS,
-			"--------LYRIQ ROW SWTP_DO_TX_POWER----------%s>>tx_power_mode = %d,gpio_state:gpio168-ANT8=%d, gpio169-Ant2=%d, gpio170-Ant1=%d, gpio171-Ant0=%d\n",
-			__func__, swtp->tx_power_mode, swtp->gpio_state[0], swtp->gpio_state[1], swtp->gpio_state[2],swtp->gpio_state[3]);
-	}
-        else {
-		swtp->tx_power_mode = SWTP_NO_TX_POWER;
-		CCCI_LEGACY_ERR_LOG(0, SYS,
-      	    "-------LYRIQ ROW SWTP_NO_TX_POWER----------%s>>tx_power_mode = %d,gpio_state:gpio168-ANT8=%d, gpio169-Ant2=%d, gpio170-Ant1=%d, gpio171-Ant0=%d\n",
-			__func__, swtp->tx_power_mode, swtp->gpio_state[0], swtp->gpio_state[1], swtp->gpio_state[2],swtp->gpio_state[3]);
-	}
-        }
-        #else
 	for (i = 0; i < MAX_PIN_NUM; i++) {
 		if (swtp->gpio_state[i] == SWTP_EINT_PIN_PLUG_IN) {
+#if defined(CONFIG_MOTO_SWTP_CUST)
+			swtp->tx_power_mode = SWTP_NO_TX_POWER;
+#else
 			swtp->tx_power_mode = SWTP_DO_TX_POWER;
+#endif
 			break;
 		}
 	}
-        #endif
 
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-	inject_pin_status_event(swtp->tx_power_mode, rf_name);
-	#else
+#if defined(CONFIG_MOTO_SWTP_CUST)
+	CCCI_LEGACY_ERR_LOG(-1, SYS,
+			"%s: bypass_rfcable_detect: %d\n", __func__ , bypass_rfcable_detect);
+	if (!bypass_rfcable_detect) {
+		inject_pin_status_event(swtp->tx_power_mode, rf_name);
+		CCCI_LEGACY_ERR_LOG(-1, SYS,
+				"%s: notify swtp tx power mode:%d (0 -- do swtp tx; 1 -- no swtp tx)\n", __func__ ,swtp->tx_power_mode);
+
+	}
+#else
 	inject_pin_status_event(swtp->curr_mode, rf_name);
-	#endif
-
-	#if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-	swtp_tx_power_mode = swtp->tx_power_mode;
-	#endif
+#endif
+#if defined(CONFIG_MOTO_SWTP_CUST)
+    swtp_tx_power_mode = swtp->tx_power_mode;
+    rfcable_state_update();
+#endif
 
 	spin_unlock_irqrestore(&swtp->spinlock, flags);
 
@@ -287,7 +395,7 @@ static void swtp_init_delayed_work(struct work_struct *work)
 
 	CCCI_NORMAL_LOG(-1, SYS, "%s at the begin...\n", __func__);
 	CCCI_BOOTUP_LOG(-1, SYS, "%s at the begin...\n", __func__);
-#if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
+#if defined(CONFIG_MOTO_SWTP_CUST)
 	ret = class_register(&swtp_class);
 
 	ret = class_create_file(&swtp_class, &class_attr_swtp_gpio_state);
@@ -372,30 +480,40 @@ SWTP_INIT_END:
 
 int swtp_init(void)
 {
+#if defined(CONFIG_MOTO_SWTP_CUST)
+	char bypass_rfcable_detect_str[16] = "false";
+#endif
 	/* init woke setting */
 	INIT_DELAYED_WORK(&swtp_data.init_delayed_work,
 		swtp_init_delayed_work);
 	/* tx work setting */
 	INIT_DELAYED_WORK(&swtp_data.delayed_work,
 		swtp_tx_delayed_work);
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-	swtp_data.tx_power_mode = SWTP_DO_TX_POWER;
-	#else
+#ifdef CONFIG_MOTO_DISABLE_SWTP_FACTORY
 	swtp_data.tx_power_mode = SWTP_NO_TX_POWER;
-        #endif
+#else
+	swtp_data.tx_power_mode = SWTP_DO_TX_POWER;
+#endif
 
-        #ifdef CONFIG_MOTO_DISABLE_SWTP_FACTORY
-        swtp_data.tx_power_mode = SWTP_NO_TX_POWER;
-        #endif
-
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-        swtp_tx_power_mode = swtp_data.tx_power_mode;
-        #endif
+	#if defined(CONFIG_MOTO_SWTP_CUST)
+	swtp_tx_power_mode = swtp_data.tx_power_mode;
+	rfcable_state.is_needed_to_reset_md = false;
+	rfcable_state.last_swtp_tx_power_mode = -1;
+	#endif
 
 	spin_lock_init(&swtp_data.spinlock);
 
 	/* schedule init work */
 	schedule_delayed_work(&swtp_data.init_delayed_work, HZ);
+
+#if defined(CONFIG_MOTO_SWTP_CUST)
+	mmi_get_bootarg("androidboot.bypass_rfcable_detect=", bypass_rfcable_detect_str, sizeof(bypass_rfcable_detect_str));
+	CCCI_LEGACY_ERR_LOG(-1, SYS,
+			"%s: bypass_rfcable_detect_str: %s\n", __func__ , bypass_rfcable_detect_str);
+	if (strncmp(bypass_rfcable_detect_str,"true",4) == 0) {
+		bypass_rfcable_detect = true;
+	}
+#endif
 
 	CCCI_BOOTUP_LOG(0, SYS, "%s end, init_delayed_work scheduled\n",
 		__func__);
