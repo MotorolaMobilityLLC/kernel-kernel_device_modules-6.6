@@ -18057,3 +18057,6 @@ sw_info,frame_id,custom,pipeline_stage,RPID,UID";
 	};
 };
 /* AUDIO GPIO standardization end */
+
+#include "mediatek/mt6899-moto-base.dtsi"
+
