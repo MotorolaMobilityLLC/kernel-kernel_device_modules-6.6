@@ -146,10 +146,7 @@ static bool transceiver_wakeup_check(uint8_t action, uint8_t sensor_type)
 			sensor_type == SENSOR_TYPE_GLANCE_GESTURE ||
 			sensor_type == SENSOR_TYPE_PICK_UP_GESTURE ||
 			sensor_type == SENSOR_TYPE_STATIONARY_DETECT ||
-			sensor_type == SENSOR_TYPE_MOTION_DETECT ||
-			sensor_type == SENSOR_TYPE_IN_POCKET ||
-			sensor_type == SENSOR_TYPE_ANSWER_CALL ||
-			sensor_type == SENSOR_TYPE_FLAT))
+			sensor_type == SENSOR_TYPE_MOTION_DETECT))
 		return true;
 
 	return false;
@@ -664,7 +661,7 @@ static int transceiver_config(struct hf_device *hf_dev,
 		SENS_COMM_CTRL_CONFIG_CMD, data, length);
 }
 
-static transceiver_selftest(struct hf_device *hf_dev,
+static int transceiver_selftest(struct hf_device *hf_dev,
 		int sensor_type)
 {
 	return transceiver_comm_with(sensor_type,
