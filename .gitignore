@@ -171,4 +171,6 @@ sphinx_*/
 /kernel/configs/moto-mgk_64_k66-df.config
 /kernel/configs/moto-mgk_64_k66.config
 /kernel/configs/factory-mgk_64_k66.config
+/kernel/configs/debug-mgk_64_k66-merc.config
+/kernel/configs/moto-mgk_64_k66-merc.config
 

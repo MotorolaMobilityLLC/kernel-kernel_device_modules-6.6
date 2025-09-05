@@ -709,7 +709,6 @@ mgk_64_device_modules = [
     "drivers/regulator/mt6379-regulator.ko",
     "drivers/regulator/mt6370-regulator.ko",
     "drivers/regulator/mt6681-regulator.ko",
-    "drivers/regulator/wl2864c-regulator.ko",
     "drivers/regulator/mtk-dvfsrc-regulator.ko",
     "drivers/regulator/mtk-extbuck-debug.ko",
     "drivers/regulator/mtk-vmm-isp71-regulator.ko",
@@ -1092,10 +1091,20 @@ mgk_64_platform_device_user_modules = {
 def get_overlay_modules_list():
     if "moto" in DEFCONFIG_OVERLAYS:
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/utag:utags")
-        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_f_usbnet:moto_f_usbnet")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/mmi_info:mmi_info")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/mmi_relay:mmi_relay")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_swap:moto_swap")
-        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_mmap_fault:moto_mmap_fault")
+        #mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_sched:moto_sched")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_binder:moto_binder")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_mmap_fault:moto_mmap_fault")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_f_usbnet:moto_f_usbnet")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_netopt/con_dfpar:con_dfpar")
+
+    if "merc" in DEFCONFIG_OVERLAYS:
+        mgk_64_device_modules.append("drivers/power/supply/moto_chg_tcmd.ko")
+        mgk_64_device_modules.append("drivers/gpu/drm/panel/dsi-panel-mot-dummy-vdo-60hz.ko")
+        mgk_64_device_modules.append("drivers/gpu/drm/panel/dsi-panel-mot-dummy-cmd-60hz.ko")
+
     if "lyriq" in DEFCONFIG_OVERLAYS:
         #mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/misc/fpc_fps_mmi:fpc_mtk_tee")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/cps4038:cps_wls_charger_4038")
@@ -1119,6 +1128,7 @@ def get_overlay_modules_list():
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/awinic/aw862x_v:aw862x_v")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/sx937x:sx937x_sar")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/qpnp_adaptive_charge:qpnp_adaptive_charge")
+
     if "auto.config" in DEFCONFIG_OVERLAYS:
         mgk_64_platform_device_modules.update({"drivers/clk/mediatek/clk-mt6991-ivi.ko":"mt6991"})
         mgk_64_platform_device_modules.update({"drivers/soc/mediatek/mtk-scpsys-mt6991-ivi.ko":"mt6991"})
