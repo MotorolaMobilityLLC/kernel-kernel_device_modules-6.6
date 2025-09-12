@@ -71,7 +71,7 @@ static void set_memory_rw(unsigned long addr, int nr_pages)
 	int ret;
 	bool valid_addr = false;
 
-	if ((unsigned long)THIS_MODULE->init_layout.base == addr)
+	if ((unsigned long)THIS_MODULE->mem[MOD_INIT_TEXT].base == addr)
 		return;
 	valid_addr = !!(is_vmalloc_or_module_addr((void *)addr));
 	if (valid_addr) {
@@ -92,7 +92,7 @@ static void set_memory_nx(unsigned long addr, int nr_pages)
 	uint32_t policy;
 	unsigned long flags;
 
-	if ((unsigned long)THIS_MODULE->init_layout.base == addr)
+	if ((unsigned long)THIS_MODULE->mem[MOD_INIT_TEXT].base == addr)
 		return;
 
 	valid_addr = !!(is_vmalloc_or_module_addr((void *)addr));
@@ -121,15 +121,35 @@ static void set_memory_nx(unsigned long addr, int nr_pages)
 static void probe_android_rvh_set_module_core_rw_nx(void *ignore,
 		const struct module *mod)
 {
-	set_memory_rw((unsigned long)mod->core_layout.base, (mod->core_layout.size) >> PAGE_SHIFT);
-	set_memory_nx((unsigned long)mod->core_layout.base, (mod->core_layout.size) >> PAGE_SHIFT);
+	for_class_mod_mem_type(type, core) {
+		const struct module_memory *mod_mem = &mod->mem[type];
+
+		if (mod_mem->size) {
+
+			/* RO_AFTER_INIT will not be set as RO, so no need to recover to RW */
+			if (type != MOD_RO_AFTER_INIT)
+				set_memory_rw((unsigned long)mod_mem->base, (mod_mem->size) >> PAGE_SHIFT);
+
+			set_memory_nx((unsigned long)mod_mem->base, (mod_mem->size) >> PAGE_SHIFT);
+		}
+	}
 }
 
 static void probe_android_rvh_set_module_init_rw_nx(void *ignore,
 		const struct module *mod)
 {
-	set_memory_rw((unsigned long)mod->init_layout.base, (mod->init_layout.size) >> PAGE_SHIFT);
-	set_memory_nx((unsigned long)mod->init_layout.base, (mod->init_layout.size) >> PAGE_SHIFT);
+	for_class_mod_mem_type(type, core) {
+		const struct module_memory *mod_mem = &mod->mem[type];
+
+		if (mod_mem->size) {
+
+			/* RO_AFTER_INIT will not be set as RO, so no need to recover to RW */
+			if (type != MOD_RO_AFTER_INIT)
+				set_memory_rw((unsigned long)mod_mem->base, (mod_mem->size) >> PAGE_SHIFT);
+
+			set_memory_nx((unsigned long)mod_mem->base, (mod_mem->size) >> PAGE_SHIFT);
+		}
+	}
 }
 
 /* Remap Kernel .text/.rodata with 2M granuality in EL1S2 */
@@ -775,7 +795,7 @@ int __init moto_rkp_init(void)
 		policy_ctrl[MKP_POLICY_KERNEL_PAGES] != 0 ||
 		policy_ctrl[MKP_POLICY_MKP] != 0) {
 		// register rw, nx
-		ret = register_trace_android_rvh_set_module_core_rw_nx(
+		ret = (
 				probe_android_rvh_set_module_core_rw_nx, NULL);
 		if (ret) {
 			ret_erri_line = __LINE__;

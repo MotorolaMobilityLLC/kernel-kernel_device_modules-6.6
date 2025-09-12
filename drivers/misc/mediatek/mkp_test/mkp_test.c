@@ -147,7 +147,7 @@ TEST(mkp_test, mkp_test_002_mkp)
 {
 	const char *name = "mkp";
 	struct module *pMod, *list_mod;
-	const struct module_layout* layout;
+	const struct module_memory* mod_mem;
 	unsigned long ro_addr;
 	mkp_test_msg(" [SCN002]: attack mkp (no toleration)\n");
 	pMod = NULL;
@@ -162,8 +162,8 @@ TEST(mkp_test, mkp_test_002_mkp)
 	if(!pMod)
 		return 0;
 
-	layout = &pMod->core_layout;
-	ro_addr = (unsigned long)layout->base+layout->text_size,
+	mod_mem = &pMod->mem[MOD_RODATA];
+	ro_addr = (unsigned long)mod_mem->base,
 	mkp_test_msg(" [SCN002]: rodata address: %lx\n", ro_addr);
 
 	/* Start attack */
@@ -180,14 +180,14 @@ TEST(mkp_test, mkp_test_002_mkp)
 TEST(mkp_test, mkp_test_003_driver)
 {
 	struct module *pMod = THIS_MODULE;
-	const struct module_layout* layout;
+	const struct module_memory* mod_mem;
 	unsigned long ro_addr;
 	mkp_test_msg(" [SCN003]: attack driver (no toleration)\n");
 	if(!pMod)
 		return 0;
 
-	layout = &pMod->core_layout;
-	ro_addr = (unsigned long)layout->base+layout->text_size,
+	mod_mem = &pMod->mem[MOD_RODATA];
+	ro_addr = (unsigned long)mod_mem->base,
 	mkp_test_msg(" [SCN003]: driver module rodata address: %lx\n", ro_addr);
 
 	/* Start attack */

@@ -10,8 +10,8 @@
 # See http://www.gnu.org/licenses/gpl-2.0.html for more details.
 #
 #
-moto_rkp = true
-#demo_mkp = true
+#moto_rkp = true
+demo_mkp = true
 ifdef demo_mkp
 ccflags-y += -DDEMO_MKP
 ccflags-y += -DDEBUG_MKP_ENABLED

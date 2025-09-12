@@ -327,7 +327,6 @@ config CHARGER_SGM41516D
 	  and config MTK_SWCHR_SUPPORT
 	  Set to Yes if SGM41516D is used.
 
-<<<<<<< HEAD
 config SGM415xx_CHARGER
 	tristate "SGM415xx Charger Driver"
 	help
