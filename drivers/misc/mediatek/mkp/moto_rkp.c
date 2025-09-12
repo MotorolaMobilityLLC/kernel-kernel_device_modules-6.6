@@ -118,24 +118,7 @@ static void set_memory_nx(unsigned long addr, int nr_pages)
 	}
 }
 
-static void probe_android_rvh_set_module_core_rw_nx(void *ignore,
-		const struct module *mod)
-{
-	for_class_mod_mem_type(type, core) {
-		const struct module_memory *mod_mem = &mod->mem[type];
-
-		if (mod_mem->size) {
-
-			/* RO_AFTER_INIT will not be set as RO, so no need to recover to RW */
-			if (type != MOD_RO_AFTER_INIT)
-				set_memory_rw((unsigned long)mod_mem->base, (mod_mem->size) >> PAGE_SHIFT);
-
-			set_memory_nx((unsigned long)mod_mem->base, (mod_mem->size) >> PAGE_SHIFT);
-		}
-	}
-}
-
-static void probe_android_rvh_set_module_init_rw_nx(void *ignore,
+static void probe_android_vh_free_mod_mem(void *ignore,
 		const struct module *mod)
 {
 	for_class_mod_mem_type(type, core) {
@@ -312,7 +295,7 @@ static int mkp_protect_kernel_ro_region(void)
 #endif
 #endif
 
-static void probe_android_rvh_set_module_permit_before_init(void *ignore,
+static void probe_android_vh_set_mod_perm_before_init(void *ignore,
 	const struct module *mod)
 {
 	if (mod == THIS_MODULE && policy_ctrl[MKP_POLICY_MKP] != 0) {
@@ -330,7 +313,7 @@ static void probe_android_rvh_set_module_permit_before_init(void *ignore,
 	}
 }
 
-static void probe_android_rvh_set_module_permit_after_init(void *ignore,
+static void probe_android_vh_set_mod_perm_after_init(void *ignore,
 	const struct module *mod)
 {
 	if (mod == THIS_MODULE && policy_ctrl[MKP_POLICY_MKP] != 0) {
@@ -795,32 +778,26 @@ int __init moto_rkp_init(void)
 		policy_ctrl[MKP_POLICY_KERNEL_PAGES] != 0 ||
 		policy_ctrl[MKP_POLICY_MKP] != 0) {
 		// register rw, nx
-		ret = (
-				probe_android_rvh_set_module_core_rw_nx, NULL);
-		if (ret) {
-			ret_erri_line = __LINE__;
-			goto failed;
-		}
-		ret = register_trace_android_rvh_set_module_init_rw_nx(
-				probe_android_rvh_set_module_init_rw_nx, NULL);
-		if (ret) {
-			ret_erri_line = __LINE__;
-			goto failed;
-		}
+		ret = register_trace_android_vh_free_mod_mem(
+                                probe_android_vh_free_mod_mem, NULL);
+                if (ret) {
+                        ret_erri_line = __LINE__;
+                        goto failed;
+                }
 	}
 
 	/* Protect the kernel drivers, mark them with readonly after init */
 	if (policy_ctrl[MKP_POLICY_DRV] != 0 ||
 		policy_ctrl[MKP_POLICY_MKP] != 0) {
-		ret = register_trace_android_rvh_set_module_permit_before_init(
-				probe_android_rvh_set_module_permit_before_init, NULL);
+		ret = register_trace_android_vh_set_mod_perm_before_init(
+				probe_android_vh_set_mod_perm_before_init, NULL);
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 
-		ret = register_trace_android_rvh_set_module_permit_after_init(
-				probe_android_rvh_set_module_permit_after_init, NULL);
+		ret = register_trace_android_vh_set_mod_perm_after_init(
+				probe_android_vh_set_mod_perm_after_init, NULL);
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
