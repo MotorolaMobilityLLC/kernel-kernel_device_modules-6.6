@@ -35,6 +35,7 @@
 #include <linux/delay.h>
 #include <linux/mfd/syscon.h> /* need by regmap infracfg_ao_clk */
 #include <clk-fmeter.h>
+#include <linux/wait.h>
 #include "scp_feature_define.h"
 #include "scp_err_info.h"
 #include "scp_helper.h"
@@ -150,6 +151,9 @@ static struct workqueue_struct *scp_workqueue;
 static struct workqueue_struct *scp_reset_workqueue;
 static struct workqueue_struct *scp_thermal_workqueue;
 
+
+static wait_queue_head_t scp_crash_queue;
+static int scp_crash_received = 0;
 
 #if SCP_LOGGER_ENABLE
 static struct workqueue_struct *scp_logger_workqueue;
@@ -1029,6 +1033,18 @@ int reset_scp(int reset)
 	return 0;
 }
 
+static inline ssize_t scp_crash_flag_show(struct device *kobj
+			, struct device_attribute *attr, char *buf)
+{
+	pr_notice("[SCP] scp_crash_flag_show scp_reset_counts=%d\n", scp_reset_counts);
+
+	wait_event_interruptible(scp_crash_queue, scp_crash_received);
+	scp_crash_received = 0;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", scp_reset_counts);
+}
+
+DEVICE_ATTR_RO(scp_crash_flag);
 
 static inline ssize_t scp_A_status_show(struct device *kobj
 			, struct device_attribute *attr, char *buf)
@@ -1636,6 +1652,11 @@ static int create_files(void)
 	if (unlikely(ret != 0))
 		return ret;
 #endif
+
+	ret = device_create_file(scp_device.this_device
+					, &dev_attr_scp_crash_flag);
+	if (unlikely(ret != 0))
+		return ret;
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
 	debugfs_create_file("scp_dbg", S_IFREG | 0644, NULL,
@@ -2392,6 +2413,8 @@ void scp_send_reset_wq(enum SCP_RESET_TYPE type)
 	scp_sys_reset_work.id = SCP_A_ID;
 	if (scp_reset_counts > 0) {
 		scp_reset_counts--;
+		scp_crash_received = 1;
+		wake_up_interruptible(&scp_crash_queue);
 		scp_schedule_reset_work(&scp_sys_reset_work);
 	}
 }
@@ -3498,6 +3521,7 @@ static int __init scp_init(void)
 	}
 	scp_dvfs_cali_ready = 0;
 
+	init_waitqueue_head(&scp_crash_queue);
 	pr_notice("scp_dvfs_init status = %d\n", scp_dvfs_init());
 	wait_scp_dvfs_init_done();
 
