@@ -1577,6 +1577,11 @@
 		125000 531>;
 };
 
+&therm_intf {
+	/*Vsensor name should be CASE DIFFERENT with the name in config file*/
+	mmi,temperature-names = "FRONT_TEMP", "BACK_TEMP";/*for "front_temp" "back_temp" in config file*/
+};
+
 &thermal_zones {
 	wchg_ntc: wchg_ntc {
 		polling-delay = <0>; /* milliseconds */
