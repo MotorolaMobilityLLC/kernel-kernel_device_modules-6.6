@@ -1,0 +1,21 @@
+/* Copyright (c) 2025, Motorola Mobility Inc. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+&memory_ssmr_features {
+		compatible = "mediatek,memory-ssmr-features";
+		svp-region-based-size = <0 0x6000000>;
+		tui-size = <0 0x0>;
+		wfd-region-based-size = <0 0x2000000>;
+		prot-region-based-size = <0 0x0>;
+		sapu-data-shm-size = <0 0x0>;
+};
+
