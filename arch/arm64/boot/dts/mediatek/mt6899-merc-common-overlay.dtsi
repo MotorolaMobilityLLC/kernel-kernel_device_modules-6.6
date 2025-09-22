@@ -11,6 +11,8 @@
  */
 
 #include "mediatek/mt6899-moto-common-overlay.dtsi"
+#include "mediatek/cust_merc_camera_v4l2.dtsi"
+#include "mediatek/merc-wl28681c.dtsi"
 
 &i2c3 {
       nfc_pn5xx: nfc_pn5xx@28 {

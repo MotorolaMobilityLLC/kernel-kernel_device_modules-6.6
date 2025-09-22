@@ -1106,6 +1106,7 @@ def get_overlay_modules_list():
         mgk_64_device_modules.append("drivers/gpu/drm/panel/dsi-panel-mot-dummy-cmd-60hz.ko")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/nfc/nxpI2C:nxp_i2c")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/nfc/nxpese:nxp_ese")
+        mgk_64_device_modules.append("drivers/regulator/wl28681c-regulator.ko")
 
     if "lyriq" in DEFCONFIG_OVERLAYS:
         #mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/misc/fpc_fps_mmi:fpc_mtk_tee")
