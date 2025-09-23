@@ -12,3 +12,15 @@
 
 #include "mediatek/mt6899-moto-common-overlay.dtsi"
 
+&i2c3 {
+      nfc_pn5xx: nfc_pn5xx@28 {
+          compatible = "qcom,sn-nci";
+          reg = <0x28>;
+          interrupt-parent = <&pio>;
+          interrupts = <37 IRQ_TYPE_LEVEL_HIGH 1 0>;
+          qcom,sn-irq = <&pio 37 0>;
+          qcom,sn-ven = <&pio 84 0>;
+          status = "okay";
+      };
+};
+
