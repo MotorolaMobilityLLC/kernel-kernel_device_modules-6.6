@@ -9,5 +9,8 @@
 	hw: hw { };
 	moto_chg_tcmd: moto_chg_tcmd { };
 	smart_battery: smart_battery { };
+	hall_phone_case_detect: hall_phone_case_detect {
+		compatible = "hall,hall_phone_case_detect";
+	};
 };
 
