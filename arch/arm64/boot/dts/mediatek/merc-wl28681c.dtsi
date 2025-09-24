@@ -43,7 +43,7 @@
 				regulator-min-microvolt = <1504000>;
 				regulator-max-microvolt = <3544000>;
 			};
-			cam_rm_avdd2_ldo: ldo4 {
+			cam_rm_avdd_ldo: ldo4 {
 				regulator-name = "wl28681c-ldo4";
 				regulator-min-microvolt = <1504000>;
 				regulator-max-microvolt = <3544000>;

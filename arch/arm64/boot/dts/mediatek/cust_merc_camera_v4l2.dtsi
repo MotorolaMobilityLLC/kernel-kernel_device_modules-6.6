@@ -262,9 +262,9 @@
             gpio = <&pio 158 0x0>;
         };
 
-        cam_rm_avdd_ldo: gpio127-fixed {
+        cam_rm_avdd2_ldo: gpio127-fixed {
             compatible = "regulator-fixed";
-            regulator-name = "rm_avdd_gpio_regulator";
+            regulator-name = "rm_avdd2_gpio_regulator";
             regulator-min-microvolt = <1800000>;
             regulator-max-microvolt = <1800000>;
             enable-active-high;

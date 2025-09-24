@@ -457,6 +457,9 @@
 #define SENSOR_DRVNAME_MOT_LYRIQ_HI1336_MIPI_RAW   "mot_lyriq_hi1336_mipi_raw"
 //add london sensor drvname end
 
+#define MOT_MERC_IMX917_SENSOR_ID                      0x0917
+#define SENSOR_DRVNAME_MOT_MERC_IMX917_MIPI_RAW        "mot_merc_imx917_mipi_raw"
+
 #define MOT_MERC_S5KJN5_SENSOR_ID                      0x38E5
 #define SENSOR_DRVNAME_MOT_MERC_S5KJN5_MIPI_RAW        "mot_merc_s5kjn5_mipi_raw"
 
