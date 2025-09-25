@@ -14,7 +14,6 @@
 /plugin/;
 
 #include "mediatek/mt6899-merc-common-overlay.dtsi"
-
 /* Board match root node */
 / {
 	fragment@model {
