@@ -48,9 +48,9 @@ static unsigned int g_cali_status;
 static struct miscdevice *g_misc_dev;
 static DEFINE_MUTEX(g_cali_lock);
 
-#ifndef AW_AUDIOREACH_PLATFORM
-// #define AW_CALI_STORE_EXAMPLE
-#endif
+//#ifndef AW_AUDIOREACH_PLATFORM
+//#define AW_CALI_STORE_EXAMPLE
+//#endif
 
 #ifdef AW_CALI_STORE_EXAMPLE
  /*write cali to persist file example*/
@@ -1609,7 +1609,10 @@ static struct class_attribute class_att_re_range =
 
 static struct class aw_cali_class = {
 	.name = "smartpa",
-	//.owner = THIS_MODULE,
+#ifdef AW_KERNEL_VER_OVER_6_6_0
+#else
+	.owner = THIS_MODULE,
+#endif
 };
 
 static void aw_cali_class_attr_init(struct aw_device *aw_dev)
