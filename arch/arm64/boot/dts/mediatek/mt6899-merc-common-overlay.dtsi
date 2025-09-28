@@ -14,6 +14,7 @@
 #include "mediatek/mt6899-moto-memory.dtsi"
 #include "mediatek/cust_merc_camera_v4l2.dtsi"
 #include "mediatek/merc-wl28681c.dtsi"
+#include "mediatek/merc-display.dtsi"
 #include "mediatek/merc-touch.dtsi"
 #include "mediatek/mt6899-merc-fps-overlay.dtsi"
 
