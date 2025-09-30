@@ -75,23 +75,18 @@
 	};
 };
 
+&mt6368_vfp {
+	regulator-always-on;
+};
 // SPI node start
 &spi1 {
 	status = "okay";
 	tee-only;
 	mediatek,pad-select =  <0>, <1>;
-	//egis spi
-	fingerprint@0 {
-		compatible = "mediatek,fingerprint";
-		reg = <0>;
-		spi-max-frequency = <8000000>;
-		status = "okay";
-	};
-
-	jiiov_tee@1 {
+	jiiov_tee@0 {
 		status = "okay";
 		compatible = "jiiov,fingerprint","mediatec,fingerprint-jiiov";
-		reg = <1>;
+		reg = <0>;
 		spi-max-frequency = <8000000>;
 		netlink-event = <30>;
 		interrupt-parent = <&pio>;
@@ -110,11 +105,10 @@
 		pinctrl-1 = <&jiiov_fp_reset_output_high>, <&jiiov_fp_spi_active>;
 		pinctrl-2 = <&jiiov_fp_irq_default>;
 	};
-};
-&odm {
-	fp_egistec {
-	status="okay";
-		compatible = "fp-egistec";
+	//egis spi
+	fp_egistec@1 {
+		compatible = "mediatek,fingerprint", "fp-egistec";
+		reg = <1>;
 		interrupt-parent = <&pio>;
 		interrupts = <8 IRQ_TYPE_EDGE_RISING 8 0>;
 		fp-ctrl-power;
@@ -131,6 +125,8 @@
 		pinctrl-2 = <&fingerfp_irq_active>;
 		pinctrl-3 = <&fingerfp_spi_active>;
 		pinctrl-4 = <&fingerfp_spi_default>;
+		spi-max-frequency = <8000000>;
+		status = "okay";
 	};
 };
 
