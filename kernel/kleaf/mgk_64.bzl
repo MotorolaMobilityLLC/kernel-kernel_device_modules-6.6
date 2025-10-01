@@ -1113,7 +1113,7 @@ def get_overlay_modules_list():
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/smart_battery:smart_battery")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/qpnp_adaptive_charge:qpnp_adaptive_charge")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/nfg1000_fg_mmi:nfg1000_fg_mmi")
-        #mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/sc8586_mmi:sc8586_mmi")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/sc8586_mmi:sc8586_mmi")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/touchscreen/touchscreen_u_mmi:touchscreen_u_mmi")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/touchscreen/goodix_thp:goodix_brl_thp")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/misc/ets_fod_mmi_u:ets_fod_mmi_u")

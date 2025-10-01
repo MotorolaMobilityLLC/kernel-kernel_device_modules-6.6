@@ -95,10 +95,9 @@
 
 	/*pe5 && pdc && pe2 && wlc*/
 	//fast_charging_indicator = <0x8014>;
-	fast_charging_indicator = <0x4>;
+	fast_charging_indicator = <0x14>;
 	/*swchg + 2CP*/
-	//charger_configuration= <4>;
-	charger_configuration= <0>;
+	charger_configuration= <4>;
 
 //	wireless_factory_max_current = <3000000>;
 //	wireless_factory_max_input_current = <600000>;
@@ -203,40 +202,43 @@
 		//nfg,support_update_partial_config;
         };
 
-//	sc8586@67{
-//        compatible = "sc,sc8586-standalone";
-  //      reg = <0x67>;
-    //    sc8586,intr_gpio = <&pio 139 0x0>;
-      //  charger_name = "primary_dvchg";
-        //charger_name_v4_19 = "primary_divider_chg";
- //       sc,sc8586,vbat-ovp-dis = <0>;
-   //     sc,sc8586,vbat-ovp = <64>; /*3800 + val * 12.5*/
-     //   sc,sc8586,ibat-ocp-dis = <0>;
-     //   sc,sc8586,ibat-ocp  = <74>; /*val * 180*/
-     //   sc,sc8586,vusb-ovp-dis = <0>;
-    //    sc,sc8586,vusb-ovp = <0>; /*11000 + val * 1000 val=15:6500*/
-    //     sc,sc8586,vbus-ovp-dis = <0>;
-       //  sc,sc8586,vbus-ovp = <9>; /*3750 * mode + val * 200 * mode mode:4 3 2 1*/
-    //     sc,sc8586,vout-ovp-dis = <0>;
-       //  sc,sc8586,vout-ovp = <1>; /*0:4800 1:5000 2:5200 3:5600*/
-   //      sc,sc8586,ibus-ocp-dis = <0>;
-      //   sc,sc8586,ibus-ocp  = <44>; /*val * 75*/
-    //     sc,sc8586,ibus-ucp-fall-dis = <0>;
-       //  sc,sc8586,ibus-ucp-fall  = <2>; /*0:8us 1:4ms 2:32ms 3:512ms*/
-       //  sc,sc8586,pmid2out-ovp-dis = <1>;
-      //   sc,sc8586,pmid2out-ovp = <7>;
-        // sc,sc8586,pmid2out-uvp-dis = <1>;
-    //     sc,sc8586,pmid2out-uvp = <7>;
-    //     sc,sc8586,fsw-set = <20>; /*200khz + val * 50*/
-    //     sc,sc8586,ss-timeout = <5>; /*3:320ms 4:1280ms 5:5120ms 6:20.48s 7:81.92s*/
- //        sc,sc8586,wd-timeout = <0>; /*0:disable 1:0.2s 2:0.5s 3:1s 4:5s 5:30s*/
-    //     sc,sc8586,ibat-sns-r = <0>; /*0:1mho 1:2mho*/
-    //     sc,sc8586,mode = <0>; /*0:4->1 1:3->1 2:2->1 3:1->1 4:1<-4 5:1<-3 6:1<-2 7:1<-1*/
-    //     sc,sc8586,tshut-dis = <1>;
-    //     sc,sc8686,vbat2-adc-en = <0>;
-    //     sc,sc8586,scp-block-en = <1>;
-    //     sc,sc8586,dpdm-block-en = <1>;
-    // };
+    sc8586@67{
+        compatible = "sc,sc8586-master";
+        reg = <0x67>;
+        interrupts = <GIC_SPI 139 IRQ_TYPE_EDGE_FALLING>;
+        interrupts-names = "i2c1";
+        sc8586,intr_gpio = <&pio 139 0x0>;
+        charger_name = "primary_dvchg";
+        charger_name_v4_19 = "primary_divider_chg";
+
+        sc,sc8586,vbat-ovp-dis = <0>;
+        sc,sc8586,vbat-ovp = <64>; /*3800 + val * 12.5*/
+        sc,sc8586,ibat-ocp-dis = <0>;
+        sc,sc8586,ibat-ocp  = <74>; /*val * 180*/
+        sc,sc8586,vusb-ovp-dis = <0>;
+        sc,sc8586,vusb-ovp = <13>; /*11000 + val * 1000 val=15:6500*/
+        sc,sc8586,vbus-ovp-dis = <1>;
+        sc,sc8586,vbus-ovp = <9>; /*3750 * mode + val * 200 * mode mode:4 3 2 1*/
+        sc,sc8586,vout-ovp-dis = <0>;
+        sc,sc8586,vout-ovp = <2>; /*0:4800 1:5000 2:5200 3:5600*/
+        sc,sc8586,ibus-ocp-dis = <0>;
+        sc,sc8586,ibus-ocp  = <44>; /*val * 75*/
+        sc,sc8586,ibus-ucp-fall-dis = <1>;
+        sc,sc8586,ibus-ucp-fall  = <2>; /*0:8us 1:4ms 2:32ms 3:512ms*/
+        sc,sc8586,pmid2out-ovp-dis = <1>;
+        sc,sc8586,pmid2out-ovp = <7>;
+        sc,sc8586,pmid2out-uvp-dis = <1>;
+        sc,sc8586,pmid2out-uvp = <7>;
+        sc,sc8586,fsw-set = <20>; /*200khz + val * 50*/
+        sc,sc8586,ss-timeout = <5>; /*3:320ms 4:1280ms 5:5120ms 6:20.48s 7:81.92s*/
+        sc,sc8586,wd-timeout = <0>; /*0:disable 1:0.2s 2:0.5s 3:1s 4:5s 5:30s*/
+        sc,sc8586,ibat-sns-r = <0>; /*0:1mho 1:2mho*/
+        sc,sc8586,mode = <0>; /*0:4->1 1:3->1 2:2->1 3:1->1 4:1<-4 5:1<-3 6:1<-2 7:1<-1*/
+        sc,sc8586,tshut-dis = <1>;
+        sc,sc8686,vbat2-adc-en = <0>;
+        sc,sc8586,scp-block-en = <1>;
+        sc,sc8586,dpdm-block-en = <1>;
+    };
 //
 //	cps_wls_charger:cps_wls_charger@38 {
 //                compatible = "cps,wls-charger-cps4038";
@@ -266,46 +268,48 @@
 //        };
 };
 
-//&i2c10 {
-//	clock-frequency = <400000>;
-//        status = "okay";
-//
-//
-//	sc858x_slave:sc858x-slave@6e{
-//        compatible = "sc,sc858x-slave";
-//        reg = <0x6e>;
-//        sc858x,intr_gpio = <&pio 121 0x0>;
-//        charger_name = "secondary_dvchg";
-//        charger_name_v4_19 = "secondary_divider_chg";
-//
-//        sc,sc858x,vbat-ovp-dis = <0>;
-//        sc,sc858x,vbat-ovp = <30>; /*4450 + val * 25*/
-//        sc,sc858x,ibat-ocp-dis = <0>;
-//        sc,sc858x,ibat-ocp  = <10>; /*8000 + val * 500*/
-//        sc,sc858x,vusb-ovp-dis = <0>;
-//        sc,sc858x,vusb-ovp = <11>; /*11000 + val * 1000     val=15:6500*/
-//        sc,sc858x,vwpc-ovp-dis = <0>;
-//        sc,sc858x,vwpc-ovp = <11>; /*11000 + val * 1000     val=15:6500*/
-//        sc,sc858x,vbus-ovp-dis = <0>;
-//        sc,sc858x,vbus-ovp = <40>; /*3500 * mode + val * 50 * mode      mode:4 2 1*/
-//        sc,sc858x,vout-ovp-dis = <0>;
-//        sc,sc858x,vout-ovp = <3>; /*4800 + val * 200*/
-//        sc,sc858x,ibus-ocp-dis = <0>;
-//        sc,sc858x,ibus-ocp  = <30>; /*2500 + val * 125*/
-//        sc,sc858x,ibus-ucp-fall-dis = <0>;
-//        sc,sc858x,ibus-ucp-fall  = <30>; /*0:8us 1:5ms 2:20ms 3:50ms*/
-//        sc,sc858x,pmid2out-ovp-dis = <0>;
-//        sc,sc858x,pmid2out-ovp = <7>; /*200 + val * 100*/
-//        sc,sc858x,pmid2out-uvp-dis = <0>;
-//        sc,sc858x,pmid2out-uvp = <7>; /*-100 - val * 50*/
-//        sc,sc858x,fsw-set = <20>; /*300khz + val * 25*/
-//        sc,sc858x,ss-timeout = <5>; /*3:320ms 4:1280ms 5:5120ms 6:20.48s 7:81.92s*/
-//        sc,sc858x,wd-timeout = <0>; /*0:disable 1:0.2s 2:0.5s 3:1s 4:5s 5:30s*/
-//        sc,sc858x,ibat-sns-r = <0>; /*0:1mho 1:2mho*/
-//        sc,sc858x,mode = <1>; /*0:4->1 1:2->1 2:1->1 4:1<-4 5:1<-2 6:1<-1*/
-//        sc,sc858x,tshut-dis = <1>;
-//        };
-//};
+&i2c10 {
+	clock-frequency = <400000>;
+        status = "okay";
+
+    sc8586_slave@67{
+        compatible = "sc,sc8586-slave";
+        reg = <0x67>;
+        sc8586,intr_gpio = <&pio 33 0x0>;
+        interrupts = <GIC_SPI 33 IRQ_TYPE_EDGE_FALLING>;
+        interrupts-names = "i2c10";
+        charger_name = "secondary_dvchg";
+        charger_name_v4_19 = "secondary_divider_chg";
+
+        sc,sc8586,vbat-ovp-dis = <0>;
+        sc,sc8586,vbat-ovp = <64>; /*3800 + val * 12.5*/
+        sc,sc8586,ibat-ocp-dis = <0>;
+        sc,sc8586,ibat-ocp  = <74>; /*val * 180*/
+        sc,sc8586,vusb-ovp-dis = <0>;
+        sc,sc8586,vusb-ovp = <13>; /*11000 + val * 1000 val=15:6500*/
+        sc,sc8586,vbus-ovp-dis = <1>;
+        sc,sc8586,vbus-ovp = <9>; /*3750 * mode + val * 200 * mode mode:4 3 2 1*/
+        sc,sc8586,vout-ovp-dis = <0>;
+        sc,sc8586,vout-ovp = <2>; /*0:4800 1:5000 2:5200 3:5600*/
+        sc,sc8586,ibus-ocp-dis = <1>;
+        sc,sc8586,ibus-ocp  = <44>; /*val * 75*/
+        sc,sc8586,ibus-ucp-fall-dis = <1>;
+        sc,sc8586,ibus-ucp-fall  = <2>; /*0:8us 1:4ms 2:32ms 3:512ms*/
+        sc,sc8586,pmid2out-ovp-dis = <1>;
+        sc,sc8586,pmid2out-ovp = <7>;
+        sc,sc8586,pmid2out-uvp-dis = <1>;
+        sc,sc8586,pmid2out-uvp = <7>;
+        sc,sc8586,fsw-set = <20>; /*200khz + val * 50*/
+        sc,sc8586,ss-timeout = <5>; /*3:320ms 4:1280ms 5:5120ms 6:20.48s 7:81.92s*/
+        sc,sc8586,wd-timeout = <0>; /*0:disable 1:0.2s 2:0.5s 3:1s 4:5s 5:30s*/
+        sc,sc8586,ibat-sns-r = <0>; /*0:1mho 1:2mho*/
+        sc,sc8586,mode = <0>; /*0:4->1 1:3->1 2:2->1 3:1->1 4:1<-4 5:1<-3 6:1<-2 7:1<-1*/
+        sc,sc8586,tshut-dis = <1>;
+        sc,sc8686,vbat2-adc-en = <0>;
+        sc,sc8586,scp-block-en = <1>;
+        sc,sc8586,dpdm-block-en = <1>;
+    };
+};
 //
 //&moto_wlc {
 //        compatible = "moto,charger,wlc";
@@ -400,6 +404,8 @@
 	vbat-cv = <4530>;
 	start-soc-min = <0>;
 	start-soc-max = <90>;
+	stop-soc-max = <99>;
+	vbat-max-gap = <30>;
 	idvchg-term = <500>;
 	idvchg-step = <50>;
 	ita-level = <3000 2000 1500 1000>;
@@ -423,15 +429,15 @@
 	chg-time-max = <10800>;
 	tta-level-def = <0 0 0 0 25 50 60 70 80>;
 	tta-curlmt = <0 0 0 0 0 0 0 0 0>;
-	tta-recovery-area = <3>;
 	tbat-level-def = <0 0 0 5 25 40 43 46 50>;
 	tbat-curlmt = <0 0 0 0 0 0 0 0 0>;
-	bat-recovery-area = <3>;
 	tdvchg-level-def = <0 0 0 5 25 55 60 65 70>;
 	tdvchg-curlmt = <0 0 0 0 0 0 0 0 0>;
-	tdvchg-recovery-area = <3>;
 	tswchg-level-def = <0 0 0 5 25 65 70 75 80>;
 	tswchg-curlmt = <0 0 0 0 0 0 0 0 0>;
+	tta-recovery-area = <3>;
+	tbat-recovery-area = <3>;
+	tdvchg-recovery-area = <3>;
 	tswchg-recovery-area = <3>;
 	ifod-threshold = <200>;
 	rsw-min = <20>;
