@@ -1378,11 +1378,11 @@ static int lcm_get_modes(struct drm_panel *panel,
 		return -ENOMEM;
 	}
 
-#if 0 //TBD
 	drm_mode_set_name(mode1);
 	mode1->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
 	drm_mode_probed_add(connector, mode1);
 
+#if 0 //TBD
 	mode2 = drm_mode_duplicate(connector->dev, &mode_90hz);
 	if (!mode2) {
 		dev_info(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
@@ -1521,6 +1521,7 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 
 	ctx->lhbm_en = 1;
 
+	pr_info("%s: csot_vtdr6126a end\n", __func__);
 	return ret;
 }
 

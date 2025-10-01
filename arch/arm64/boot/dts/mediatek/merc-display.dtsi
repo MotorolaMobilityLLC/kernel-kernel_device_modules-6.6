@@ -84,6 +84,9 @@
 	};
 };
 
+&dsi1 {
+	status = "disabled";
+};
 
 &mtkfb {
 	/delete-property/ pinctrl-names;
@@ -112,16 +115,6 @@
 
 	status = "okay";
 
-};
-
-&dispsys_config {
-	/delete-property/ pinctrl-names;
-	/delete-property/ pinctrl-0;
-	/delete-property/ pinctrl-1;
-
-	pinctrl-names = "mode_te_te";
-	pinctrl-0 = <&mtkfb_pins_lcm_dsi_te>;
-	status = "okay";
 };
 
 &pio {
