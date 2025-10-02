@@ -14,6 +14,8 @@
 #include <linux/thermal.h>
 #include <linux/math64.h>
 
+#include <linux/iio/consumer.h>
+
 #define READ_TIA_REG_COUNT_MAX 3
 
 #define get_tia_rc_sel(val, offset, mask) (((val) & (mask)) >> (offset))
@@ -69,6 +71,15 @@ struct board_ntc_info {
 	void __iomem *dbg_reg;
 	void __iomem *en_reg;
 	struct pmic_auxadc_data *adc_data;
+	struct iio_channel *chan_wcn_ntc;
+	struct iio_channel *chan_cam_ntc;
+	struct iio_channel *chan_tspk_ntc;
+	struct iio_channel *chan_quiet_ntc;
+	struct iio_channel *chan_mchg_ntc;
+	struct iio_channel *chan_rec_ntc;
+	struct iio_channel *chan_chg_ntc;
+	struct iio_channel *chan_wchg_ntc;
+	struct iio_channel *chan_schg_ntc;
 };
 
 unsigned int tia2_rc_sel_to_value(unsigned int sel)
@@ -172,6 +183,35 @@ static int board_ntc_get_temp(struct thermal_zone_device *tz, int *temp)
 	unsigned long long v_in;
 	bool is_val_valid, is_rtype_valid;
 
+	if (!PTR_ERR_OR_ZERO(ntc_info->chan_wcn_ntc)){
+		iio_read_channel_raw(ntc_info->chan_wcn_ntc, &val);
+		r_type = 0;
+	} else if (!PTR_ERR_OR_ZERO(ntc_info->chan_cam_ntc)){
+		iio_read_channel_raw(ntc_info->chan_cam_ntc, &val);
+		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_tspk_ntc)){
+		iio_read_channel_raw(ntc_info->chan_tspk_ntc, &val);
+		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_quiet_ntc)){
+		iio_read_channel_raw(ntc_info->chan_quiet_ntc, &val);
+		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_mchg_ntc)){
+		iio_read_channel_raw(ntc_info->chan_mchg_ntc, &val);
+		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_schg_ntc)){
+		iio_read_channel_raw(ntc_info->chan_schg_ntc, &val);
+		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_rec_ntc)){
+		iio_read_channel_raw(ntc_info->chan_rec_ntc, &val);
+		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_chg_ntc)){
+		iio_read_channel_raw(ntc_info->chan_chg_ntc, &val);
+		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_wchg_ntc)){
+		iio_read_channel_raw(ntc_info->chan_wchg_ntc, &val);
+		r_type = 0;
+	}  else if (!IS_ERR(ntc_info->data_reg)) {
+
 	while (count < READ_TIA_REG_COUNT_MAX) {
 		val = readl(ntc_info->data_reg);
 
@@ -214,7 +254,10 @@ RETRY:
 		dev_err(ntc_info->dev, "adc2volt should exist\n");
 		return -ENODEV;
 	}
-
+	}else {
+		dev_info(ntc_info->dev, "Don't have adc info\n");
+		return -ENODEV;
+	}
 	v_in = ntc_info->adc_data->adc2volt(get_adc_data(val, tia_param->valid_bit - 1));
 	r_ntc = calculate_r_ntc(v_in, adc_data->pullup_r[r_type],
 				adc_data->pullup_v[r_type]);
@@ -316,6 +359,7 @@ static int board_ntc_probe(struct platform_device *pdev)
 	void __iomem *tia_reg;
 	struct thermal_zone_device *tz_dev;
 	int ret;
+	bool has_cust_ntc = false;
 
 	if (!pdev->dev.of_node) {
 		dev_err(&pdev->dev, "Only DT based supported\n");
@@ -341,12 +385,32 @@ static int board_ntc_probe(struct platform_device *pdev)
 
 		ntc_info->adc_data->is_initialized = true;
 	}
+	ntc_info->chan_wcn_ntc =  devm_iio_channel_get(&pdev->dev, "WCN_NTC");
+	ntc_info->chan_cam_ntc =  devm_iio_channel_get(&pdev->dev, "CAM_NTC");
+	ntc_info->chan_tspk_ntc =  devm_iio_channel_get(&pdev->dev, "SPK_NTC");
+	ntc_info->chan_quiet_ntc =  devm_iio_channel_get(&pdev->dev, "QUIET_NTC");
+	ntc_info->chan_mchg_ntc =  devm_iio_channel_get(&pdev->dev, "MCHG_NTC");
+	ntc_info->chan_schg_ntc =  devm_iio_channel_get(&pdev->dev, "SCHG_NTC");
+	ntc_info->chan_rec_ntc =  devm_iio_channel_get(&pdev->dev, "REC_NTC");
+	ntc_info->chan_chg_ntc =  devm_iio_channel_get(&pdev->dev, "CHG_NTC");
+	ntc_info->chan_wchg_ntc =  devm_iio_channel_get(&pdev->dev, "WCHG_NTC");
+
+	if ((!PTR_ERR_OR_ZERO(ntc_info->chan_wcn_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_cam_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_tspk_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_quiet_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_mchg_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_schg_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_rec_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_chg_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_wchg_ntc)) )
+		has_cust_ntc = true;
 
 	platform_set_drvdata(pdev, ntc_info);
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
 	tia_reg = devm_ioremap_resource(&pdev->dev, res);
-	if (IS_ERR(tia_reg))
+	if (IS_ERR(tia_reg) && !has_cust_ntc)
 		return PTR_ERR(tia_reg);
 
 	ntc_info->data_reg = tia_reg;
@@ -369,6 +433,8 @@ static int board_ntc_probe(struct platform_device *pdev)
 			ret);
 		return ret;
 	}
+
+	dev_info(ntc_info->dev, "%s type %s done\n", __func__, tz_dev->type);
 
 	return 0;
 }

@@ -19,6 +19,7 @@
 #include "mediatek/merc-touch.dtsi"
 #include "mediatek/mt6899-merc-fps-overlay.dtsi"
 #include "mediatek/merc-charger.dtsi"
+#include "mediatek/merc-ntc.dtsi"
 
 &regulator_vibrator {
 	status = "disabled";

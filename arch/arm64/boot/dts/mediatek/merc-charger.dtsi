@@ -193,7 +193,7 @@
                               <&mt6375_auxadc MT6375_AUXADC_VREF>;
                 io-channel-names = "bat_temp", "vref";
 
-                uirbat_pull_up_r_full = <100000>;/*100k*/
+                uirbat_pull_up_r_full = <24000>;/*24k*/
 
                 latest_fw_version = [01 02 08 52 32];
 		//mmi,batt-ids-map = "ATLRE60NVT","03",
@@ -209,7 +209,6 @@
     //    sc8586,intr_gpio = <&pio 139 0x0>;
       //  charger_name = "primary_dvchg";
         //charger_name_v4_19 = "primary_divider_chg";
-
  //       sc,sc8586,vbat-ovp-dis = <0>;
    //     sc,sc8586,vbat-ovp = <64>; /*3800 + val * 12.5*/
      //   sc,sc8586,ibat-ocp-dis = <0>;
