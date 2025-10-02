@@ -1005,16 +1005,16 @@ static int panel_lhbm_set_cmdq(void *dsi, dcs_grp_write_gce cb, void *handle, ui
 	unsigned int alpha = 0;
 
 	if (on) {
-		if (bl_level <= 0x10AF) {
+		if (bl_level <= 0x0DBF) {
 			pTable_alpha = &panel_lhbm_on[0];
 
 			alpha = lhbm_alpha[bl_level];
 
 			pTable_alpha->para_list[1] = (alpha >> 8) & 0xFF;
 			pTable_alpha->para_list[2] = alpha & 0xFF;
-			pTable_alpha->para_list[3] = 0x10;
-			pTable_alpha->para_list[4] = 0xB0;
-			pr_info("%s: backlight %d alpha_hbm %d(0x%x, 0x%x)\n", __func__, bl_level, alpha, pTable_alpha->para_list[1], pTable_alpha->para_list[2]);
+			pTable_alpha->para_list[3] = 0x0D;
+			pTable_alpha->para_list[4] = 0xC0;
+			pr_info("%s: backlight %d=0x%02x alpha:0x%04x, alpha para: 0x%02x 0x%02x 0x%02x 0x%02x\n", __func__, bl_level, bl_level, alpha, pTable_alpha->para_list[1], pTable_alpha->para_list[2], pTable_alpha->para_list[3], pTable_alpha->para_list[4]);
 
 			para_count = sizeof(panel_lhbm_on) / sizeof(struct mtk_panel_para_table);
 			pTable = panel_lhbm_on;
@@ -1026,6 +1026,7 @@ static int panel_lhbm_set_cmdq(void *dsi, dcs_grp_write_gce cb, void *handle, ui
 			pTable_alpha->para_list[3] = (bl_level >> 8) & 0xFF;
 			pTable_alpha->para_list[4] = bl_level & 0xFF;
 
+			pr_info("%s: backlight %d=0x%02x alpha para: 0x%02x 0x%02x 0x%02x 0x%02x\n", __func__, bl_level, bl_level, pTable_alpha->para_list[1], pTable_alpha->para_list[2], pTable_alpha->para_list[3], pTable_alpha->para_list[4]);
 			para_count = sizeof(panel_lhbm_on) / sizeof(struct mtk_panel_para_table);
 			pTable = panel_lhbm_on;
 		}
