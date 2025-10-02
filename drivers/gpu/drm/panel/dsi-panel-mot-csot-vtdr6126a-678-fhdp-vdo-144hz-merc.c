@@ -382,9 +382,11 @@ static int lcm_enable(struct drm_panel *panel)
 
 #define FHDP_FRAME_WIDTH    (1272)
 #define FHDP_HFP            (133)
+#define FHDP_HFP_144        (32)
 #define FHDP_HSA            (16)
 #define FHDP_HBP            (32)
 #define FHDP_HTOTAL         (FHDP_FRAME_WIDTH + FHDP_HFP + FHDP_HSA + FHDP_HBP)
+#define FHDP_HTOTAL_144     (FHDP_FRAME_WIDTH + FHDP_HFP_144 + FHDP_HSA + FHDP_HBP)
 #define FHDP_FRAME_HEIGHT   (2772)
 #define FHDP_VFP_144         (84)
 #define FHDP_VFP_120        (84)
@@ -396,7 +398,7 @@ static int lcm_enable(struct drm_panel *panel)
 #define FHDP_VTOTAL_120     (FHDP_FRAME_HEIGHT + FHDP_VFP_120 + FHDP_VSA + FHDP_VBP)
 #define FHDP_VTOTAL_90      (FHDP_FRAME_HEIGHT + FHDP_VFP_90 + FHDP_VSA + FHDP_VBP)
 #define FHDP_VTOTAL_60      (FHDP_FRAME_HEIGHT + FHDP_VFP_60 + FHDP_VSA + FHDP_VBP)
-#define FHDP_FRAME_TOTAL_144  (FHDP_VTOTAL_144 * FHDP_HTOTAL)
+#define FHDP_FRAME_TOTAL_144  (FHDP_VTOTAL_144 * FHDP_HTOTAL_144)
 #define FHDP_FRAME_TOTAL_120 (FHDP_VTOTAL_120 * FHDP_HTOTAL)
 #define FHDP_FRAME_TOTAL_90  (FHDP_VTOTAL_90 * FHDP_HTOTAL)
 #define FHDP_FRAME_TOTAL_60  (FHDP_VTOTAL_60 * FHDP_HTOTAL)
@@ -417,7 +419,9 @@ static int lcm_enable(struct drm_panel *panel)
 #define FHDP_CLK_60		   (((FHDP_CLK_60_X10 % 10) != 0) ?             \
 				(FHDP_CLK_60_X10 / 10 + 1) : (FHDP_CLK_60_X10 / 10))
 
-/*
+#define FPS_144HZ_EN		0
+
+#if FPS_144HZ_EN
 static const struct drm_display_mode mode_144hz = {
 	.clock = FHDP_CLK_144,
 	.hdisplay = FHDP_FRAME_WIDTH,
@@ -429,9 +433,9 @@ static const struct drm_display_mode mode_144hz = {
 	.vsync_end = FHDP_FRAME_HEIGHT + FHDP_VFP_144 + FHDP_VSA,//VSA
 	.vtotal = FHDP_FRAME_HEIGHT + FHDP_VFP_144 + FHDP_VSA + FHDP_VBP,//VBP
 };
-*/
+#endif
 
-#if 0 //TBD 60/90
+#if 1 // 60/90
 static const struct drm_display_mode mode_60hz = {
 	.clock = FHDP_CLK_60,
 	.hdisplay = FHDP_FRAME_WIDTH,
@@ -470,7 +474,7 @@ static const struct drm_display_mode mode_120hz = {
 };
 
 #if defined(CONFIG_MTK_PANEL_EXT)
-#if 0
+#if FPS_144HZ_EN
 static struct mtk_panel_params ext_params_144hz = {
 	.pll_clk = 630,
 	//.vfp_low_power = 4180,
@@ -493,7 +497,7 @@ static struct mtk_panel_params ext_params_144hz = {
 
 	.dsc_params = {
 		.enable = 1,
-		.ver = 17,
+		.ver = 0x12,
 		.slice_mode = 1,
 		.rgb_swap = 0,
 		.dsc_cfg = 2088,
@@ -558,7 +562,7 @@ static struct mtk_panel_params ext_params_144hz = {
 };
 #endif
 
-#if 0 //TBD 60/90
+#if 1 // 60/90
 static struct mtk_panel_params ext_params_60hz = {
 	.pll_clk = 630,
 	//.vfp_low_power = 4180,
@@ -925,8 +929,8 @@ static int mtk_panel_ext_param_set(struct drm_panel *panel,
 	dst_fps = m ? drm_mode_vrefresh(m) : -EINVAL;
 
 	pr_info("%s:warn: dst_fps %d, tmp support 120hz only\n", __func__, dst_fps);
-	ext->params = &ext_params_120hz;
-#if 0 //TBD 60/90
+	//ext->params = &ext_params_120hz;
+#if 1 //TBD 60/90
 	if (dst_fps == 60) {
 		ext->params = &ext_params_60hz;
 	} else if (dst_fps == 90) {
@@ -953,16 +957,18 @@ static int mtk_panel_ext_param_get(struct drm_panel *panel,
 	struct drm_display_mode *m = get_mode_by_id(connector, mode);
 	struct lcm *ctx = panel_to_lcm(panel);
 
-	*ext_param = &ext_params_120hz;
-#if 0 //TBD
+	//*ext_param = &ext_params_120hz;
+#if 1 // 60/90/120
 	if (drm_mode_vrefresh(m) == 120)
 		*ext_param = &ext_params_120hz;
 	else if (drm_mode_vrefresh(m) == 90)
 		*ext_param = &ext_params_90hz;
 	else if (drm_mode_vrefresh(m) == 60)
 		*ext_param = &ext_params_60hz;
-	/*else if (drm_mode_vrefresh(m) == 144)
-		*ext_param = &ext_params_144hz;*/
+#if FPS_144HZ_EN
+	else if (drm_mode_vrefresh(m) == 144)
+		*ext_param = &ext_params_144hz;
+#endif
 	else
 		ret = 1;
 #endif
@@ -1366,9 +1372,11 @@ static int lcm_get_modes(struct drm_panel *panel,
 					struct drm_connector *connector)
 {
 	struct drm_display_mode *mode1;
-	//struct drm_display_mode *mode2;
-	//struct drm_display_mode *mode3;
-	//struct drm_display_mode *mode4;
+	struct drm_display_mode *mode2;
+	struct drm_display_mode *mode3;
+#if FPS_144HZ_EN
+	struct drm_display_mode *mode4;
+#endif
 
 	mode1 = drm_mode_duplicate(connector->dev, &mode_120hz);
 	if (!mode1) {
@@ -1382,7 +1390,7 @@ static int lcm_get_modes(struct drm_panel *panel,
 	mode1->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
 	drm_mode_probed_add(connector, mode1);
 
-#if 0 //TBD
+#if 1 // 60/90
 	mode2 = drm_mode_duplicate(connector->dev, &mode_90hz);
 	if (!mode2) {
 		dev_info(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
@@ -1407,7 +1415,7 @@ static int lcm_get_modes(struct drm_panel *panel,
 	drm_mode_probed_add(connector, mode3);
 #endif
 
-	/*
+#if FPS_144HZ_EN
 	mode4 = drm_mode_duplicate(connector->dev, &mode_144hz);
 	if (!mode4) {
 		dev_info(connector->dev->dev, "failed to add mode %ux%ux@%u\n",
@@ -1419,7 +1427,7 @@ static int lcm_get_modes(struct drm_panel *panel,
 	drm_mode_set_name(mode4);
 	mode4->type = DRM_MODE_TYPE_DRIVER;
 	drm_mode_probed_add(connector, mode4);
-	*/
+#endif
 
 	connector->display_info.width_mm = 70;
 	connector->display_info.height_mm = 154;
