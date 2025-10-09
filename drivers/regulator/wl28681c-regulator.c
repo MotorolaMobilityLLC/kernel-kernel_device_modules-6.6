@@ -48,7 +48,7 @@ struct wl28681c_evt_sta {
 static const struct wl28681c_evt_sta wl28681c_status_reg = { WL28681C_LDO_EN };
 
 static const struct regmap_range wl28681c_writeable_ranges[] = {
-	regmap_reg_range(WL28681C_CURRENT_LIMITSEL, WL28681C_SEQ_STATUS),
+	regmap_reg_range(WL28681C_DISCHARGE_RESISTORS, WL28681C_SEQ_STATUS),
 };
 
 static const struct regmap_range wl28681c_readable_ranges[] = {
@@ -56,7 +56,7 @@ static const struct regmap_range wl28681c_readable_ranges[] = {
 };
 
 static const struct regmap_range wl28681c_volatile_ranges[] = {
-	regmap_reg_range(WL28681C_CURRENT_LIMITSEL, WL28681C_SEQ_STATUS),
+	regmap_reg_range(WL28681C_DISCHARGE_RESISTORS, WL28681C_SEQ_STATUS),
 };
 
 static const struct regmap_access_table wl28681c_writeable_table = {
@@ -186,13 +186,13 @@ static int wl28681c_of_parse_cb(struct device_node *np,
 	}
 
 static struct regulator_desc wl28681c_regls_desc[WL28681C_MAX_REGULATORS] = {
-	WL28681C_REGL_DESC(LDO1, ldo1, "vin1", 600000,  12500),
-	WL28681C_REGL_DESC(LDO2, ldo2, "vin1", 600000,  12500),
-	WL28681C_REGL_DESC(LDO3, ldo3, "vin2", 1200000, 12500),
-	WL28681C_REGL_DESC(LDO4, ldo4, "vin2", 1200000, 12500),
-	WL28681C_REGL_DESC(LDO5, ldo5, "vin2", 1200000,  12500),
-	WL28681C_REGL_DESC(LDO6, ldo6, "vin2", 1200000,  12500),
-	WL28681C_REGL_DESC(LDO7, ldo7, "vin2", 1200000, 12500),
+	WL28681C_REGL_DESC(LDO1, ldo1, "vin1", 496000,  8000),
+	WL28681C_REGL_DESC(LDO2, ldo2, "vin1", 496000,  8000),
+	WL28681C_REGL_DESC(LDO3, ldo3, "vin2", 1372000, 8000),
+	WL28681C_REGL_DESC(LDO4, ldo4, "vin2", 1372000, 8000),
+	WL28681C_REGL_DESC(LDO5, ldo5, "vin2", 1372000, 8000),
+	WL28681C_REGL_DESC(LDO6, ldo6, "vin2", 1372000, 8000),
+	WL28681C_REGL_DESC(LDO7, ldo7, "vin2", 1372000, 8000),
 };
 
 static int wl28681c_regulator_init(struct wl28681c *chip)
@@ -222,7 +222,7 @@ static int wl28681c_regulator_init(struct wl28681c *chip)
 	};
 
 	/*Disable all ldo output by default*/
-	ret = regmap_write(chip->regmap, WL28681C_LDO_EN, 0);
+	ret = regmap_write(chip->regmap, WL28681C_LDO_EN, 0x80);
 	if (ret < 0) {
 		dev_err(chip->dev,
 			"Disable all LDO output failed!!!\n");
@@ -275,8 +275,7 @@ static int wl28681c_i2c_probe(struct i2c_client *client)
 
 	/* Set all register to initial value when probe driver to avoid register value was modified.
 	*/
-	const unsigned int initial_register[7][2] = {
-		{WL28681C_CURRENT_LIMITSEL, 	0x40},
+	const unsigned int initial_register[6][2] = {
 		{WL28681C_DISCHARGE_RESISTORS, 	0x00},
 		{WL28681C_LDO1_LDO2_SEQ, 	0x00},
 		{WL28681C_LDO3_LDO4_SEQ, 	0x00},
@@ -342,7 +341,7 @@ static int wl28681c_i2c_probe(struct i2c_client *client)
 		return error;
 	}
 
-	for (i = 0; i < 7; i++) {
+	for (i = 0; i < 6; i++) {
 		ret = regmap_write(chip->regmap, initial_register[i][0], initial_register[i][1]);
 		if (ret < 0) {
 			dev_err(chip->dev,"Failed to write register: 0x%x, value: 0x%x \n",

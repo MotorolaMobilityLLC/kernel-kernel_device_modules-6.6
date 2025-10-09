@@ -15,13 +15,13 @@
 
 };
 
-&i2c6 {
-	wl28681c: wl28681c@2F {
+&i2c10 {
+	wl28681c: wl28681c@35 {
 		status = "ok";
 		compatible = "wl28681c";
-		reg = <0x2F>;
+		reg = <0x35>;
 		vin1-supply = <&cam_ext_1v35>;
-		semi,cs-gpios = <&pio 61 0x0>;
+		//semi,cs-gpios = <&pio 61 0x0>;
 		regulator_nb = "ldo1", "ldo2",
 				"ldo3", "ldo4",
 				"ldo5", "ldo6",
@@ -30,38 +30,38 @@
 			cam_rm_dvdd_ldo: ldo1 {
 				regulator-name = "wl28681c-ldo1";
 				regulator-min-microvolt = <496000>;
-				regulator-max-microvolt = <2536000>;
+				regulator-max-microvolt = <2048000>;
 			};
 			cam_rw_dvdd_ldo: ldo2 {
 				regulator-name = "wl28681c-ldo2";
 				regulator-min-microvolt = <496000>;
-				regulator-max-microvolt = <2536000>;
+				regulator-max-microvolt = <2048000>;
 
 			};
 			cam_f_afvdd_ldo: ldo3 {
 				regulator-name = "wl28681c-ldo3";
-				regulator-min-microvolt = <1504000>;
-				regulator-max-microvolt = <3544000>;
+				regulator-min-microvolt = <1372000>;
+				regulator-max-microvolt = <3412000>;
 			};
 			cam_rm_avdd_ldo: ldo4 {
 				regulator-name = "wl28681c-ldo4";
-				regulator-min-microvolt = <1504000>;
-				regulator-max-microvolt = <3544000>;
+				regulator-min-microvolt = <1372000>;
+				regulator-max-microvolt = <3412000>;
 			};
 			cam_rw_afvdd_ldo: ldo5 {
 				regulator-name = "wl28681c-ldo5";
-				regulator-min-microvolt = <1504000>;
-				regulator-max-microvolt = <3544000>;
+				regulator-min-microvolt = <1372000>;
+				regulator-max-microvolt = <3412000>;
 			};
 			cam_rm_afvdd_ldo: ldo6 {
 				regulator-name = "wl28681c-ldo6";
-				regulator-min-microvolt = <1504000>;
-				regulator-max-microvolt = <3544000>;
+				regulator-min-microvolt = <1372000>;
+				regulator-max-microvolt = <3412000>;
 			};
 			cam_iovdd_ldo: ldo7 {
 				regulator-name = "wl28681c-ldo7";
-				regulator-min-microvolt = <1504000>;
-				regulator-max-microvolt = <3544000>;
+				regulator-min-microvolt = <1372000>;
+				regulator-max-microvolt = <3412000>;
 			};
 		};
 	};
