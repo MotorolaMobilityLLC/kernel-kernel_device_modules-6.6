@@ -683,12 +683,8 @@
 };
 
 &i2c10 {
-    #address-cells = <1>;
-    #size-cells = <0>;
-    sgm37864:sgm37864@63 {
-        compatible = "mediatek,sgm37864";
-        #address-cells = <1>;
-        #size-cells = <0>;
+    aw36518:aw36518@63 {
+        compatible = "mediatek,aw36518";
         reg = <0x63>;
         #cooling-cells = <2>;
         status = "okay";
@@ -697,7 +693,7 @@
             type = <0>;
             ct = <0>;
             part = <0>;
-            port {
+            port@0 {
                 fl_core_0: endpoint {
                     remote-endpoint = <&flashlight_0>;
                 };

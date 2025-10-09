@@ -1109,6 +1109,7 @@ def get_overlay_modules_list():
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/nfc/nxpI2C:nxp_i2c")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/nfc/nxpese:nxp_ese")
         mgk_64_device_modules.append("drivers/regulator/wl28681c-regulator.ko")
+        mgk_64_device_modules.append("drivers/misc/mediatek/flashlight/v4l2/aw36518.ko")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/mmi_gauge_class:mmi_gauge_class")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/smart_battery:smart_battery")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/qpnp_adaptive_charge:qpnp_adaptive_charge")
