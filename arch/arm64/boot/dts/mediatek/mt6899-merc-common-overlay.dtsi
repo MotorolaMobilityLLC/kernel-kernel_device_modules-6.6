@@ -86,6 +86,59 @@
 
 };
 
+/*vol+/- keys swap*/
+&mt6363keys {
+	home {
+		linux,keycodes = <114>;
+	};
+
+	/*home2 {
+		linux,keycodes = <115>;
+		wakeup-source;
+	};*/
+};
+
+/* KEY GPIO standardization start */
+&pio{
+	aikey_gpio_default:key-default {
+		ai_key_int {
+			pinmux = <PINMUX_GPIO40__FUNC_GPIO40>;
+			input-enable;
+			bias-pull-up;
+		};
+	};
+
+	volumeup_gpio_default:key1-default {
+		volumeup_key_int {
+			pinmux = <PINMUX_GPIO32__FUNC_GPIO32>;
+			input-enable;
+			bias-pull-up;
+		};
+	};
+};
+/* KEY GPIO standardization end */
+&gpio_keys {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&aikey_gpio_default &volumeup_gpio_default>;
+	aikey {
+		label = "AI_key";
+		linux,code = <583>;
+		linux,input-type = <1>;
+		gpios = <&pio 40 1>;
+		wakeup-source;
+		debounce-interval = <30>;
+	};
+	volume_up {
+		label = "volumeUp_key";
+		linux,code = <115>;
+		linux,input-type = <1>;
+		gpios = <&pio 32 1>;
+		wakeup-source;
+		debounce-interval = <30>;
+	};
+};
+
 &i2c13 {
       scl-gpio-id = <163>;
       sda-gpio-id = <164>;

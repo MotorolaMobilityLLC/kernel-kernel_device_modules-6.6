@@ -21,5 +21,9 @@
 	hall_phone_case_detect: hall_phone_case_detect {
 		compatible = "hall,hall_phone_case_detect";
 	};
+
+	gpio_keys: gpio-keys {
+		compatible = "gpio-keys";
+	};
 };
 

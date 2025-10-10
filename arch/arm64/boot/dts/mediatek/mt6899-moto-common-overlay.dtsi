@@ -658,7 +658,7 @@
 
 #endif
 
-&mt6363keys {
+/*&mt6363keys {
 	pinctrl-names = "kpcol0_mode";
 	pinctrl-0 = <&kpcol0_pins_gpio_mode>;
 	home2 {
@@ -674,7 +674,7 @@
 			input-enable;
 		};
 	};
-};
+};*/
 
 //#include "mediatek/cust_mt6899_touch_1080x2400_mult.dtsi"
 #include "mediatek/cust_k6899_connfem.dtsi"
