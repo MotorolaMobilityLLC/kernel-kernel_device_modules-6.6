@@ -16,6 +16,7 @@
 	pinctrl-3 = <&ctp_gt9916_int_suspend>;
 	pinctrl-4 = <&ctp_gt9916_reset_suspend>;
 	pinctrl-5 = <&ctp_gt9916_spi_mode>;
+	mediatek,tickdly = <20>, <0>;
 
 	goodix_ts_spi@0 {
 		status = "okay";
@@ -23,7 +24,7 @@
 		reg = <0>;
 		spi-mode = <0>;
 		bits-per-word = <8>;
-		spi-max-frequency = <4800000>;  /* 4800000,9600000,15000000,19200000 */
+		spi-max-frequency = <30000000>;  /* 4800000,9600000,15000000,19200000 */
 		chip-type = <2>; // 1: 9897 2: 9916 3: 9966
 		//mmi,status = "/chosen","mmi,panel_name","contains","csot","tianma";
 		//goodix,panel-supplier = "csot","tianma";
