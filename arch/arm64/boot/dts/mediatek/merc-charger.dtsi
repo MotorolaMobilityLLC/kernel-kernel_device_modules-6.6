@@ -14,37 +14,37 @@
 #include <dt-bindings/iio/adc/mediatek,mt6375_adc.h>
 #include <dt-bindings/iio/mt635x-auxadc.h>
 
-/*&pio {
+&pio {
 	wls_cps4041_int_default: wls_cps4041_int_default {
                 wls_int {
-                        pinmux = <PINMUX_GPIO10__FUNC_GPIO10>;
+                        pinmux = <PINMUX_GPIO25__FUNC_GPIO25>;
                         input-enable;
 			bias-disable;
                         //bias-pull-up;
                 };
                 wls_det_int {
-                        pinmux = <PINMUX_GPIO40__FUNC_GPIO40>;
+                        pinmux = <PINMUX_GPIO5__FUNC_GPIO5>;
                         input-enable;
 			bias-disable;
                         //bias-disable;
                 };
                 wls_mode_select {
-                        pinmux = <PINMUX_GPIO61__FUNC_GPIO61>;
+                        pinmux = <PINMUX_GPIO65__FUNC_GPIO65>;
                         output-low;
                 };
                 //wls_mc_det {
-                //        pinmux = <PINMUX_GPIO81__FUNC_GPIO81>;
+                //        pinmux = <PINMUX_GPIO168__FUNC_GPIO168>;
                 //        output-low;
 		//};
        };
 
         mmi_control_wls_default: mmi_control_wls_default {
                 wls_control {
-                        pinmux = <PINMUX_GPIO42__FUNC_GPIO42>;
+                        pinmux = <PINMUX_GPIO131__FUNC_GPIO131>;
                         output-low;
                 };
         };
-};*/
+};
 
 &mtk_gauge {
 	status = "disabled";
@@ -52,7 +52,7 @@
 
 &mt6375_typec {
        tcpc,en_wd;
-       mmi_cid_int = <&pio 4 0x0>;
+       mmi_cid_int = <&pio 6 0x0>;
 };
 
 &mt6375_chg {
@@ -205,9 +205,7 @@
     sc8586@67{
         compatible = "sc,sc8586-master";
         reg = <0x67>;
-        interrupts = <GIC_SPI 139 IRQ_TYPE_EDGE_FALLING>;
-        interrupts-names = "i2c1";
-        sc8586,intr_gpio = <&pio 139 0x0>;
+        sc8586,intr_gpio = <&pio 23 0x0>;
         charger_name = "primary_dvchg";
         charger_name_v4_19 = "primary_divider_chg";
 
@@ -239,33 +237,33 @@
         sc,sc8586,scp-block-en = <1>;
         sc,sc8586,dpdm-block-en = <1>;
     };
-//
-//	cps_wls_charger:cps_wls_charger@38 {
-//                compatible = "cps,wls-charger-cps4038";
-//                wireless-fw-name = "cps4038.bin";
-//                enable_stop_epp = <1>;
-//                enable_rx_offset_detect = <1>;
-//                /*stop rx offset detect battery soc*/
-//                rod_stop_battery_soc = <90>;
-//                bootmode = <&chosen>;
-//                reg = <0x38>;
-//                cps_wls_int = <&pio 10 0x0>;
-//                cps_det_int = <&pio 40 0x0>;
-//                wls_mode_select = <&pio 61 0x0>;
-//                pinctrl-names = "default";
-//                pinctrl-0 = <&wls_cps4041_int_default>;
-//                status = "okay";
-//		/*wls_ext_boost_en =<&pio 25 0x0>;
-//        	wls_ext_boost_7v_en = <&pio 187 0x0>;
-//        	usb_ld_sw_en = <&pio 33 0x0>;
-//        	wls_ld_sw_en = <&pio 122 0x0>;*/
-//		//enable_wlc_hall = <1>;//wlc hall sensor feature flag.
-//		//wls_hal_int1 = <&pio 1 0x0>;
-//		//wls_hal_int2 = <&pio 26 0x0>;
-//		//wls-mc-det = <&pio 81 0x0>;
-//		//wlc-mc-support;
-//                //wlc-phone-case-support;
-//        };
+
+	cps_wls_charger:cps_wls_charger@30 {
+                compatible = "cps,wls-charger-cps4021";
+                wireless-fw-name = "cps4021.bin";
+                enable_stop_epp = <1>;
+                enable_rx_offset_detect = <1>;
+                /*stop rx offset detect battery soc*/
+                rod_stop_battery_soc = <90>;
+                bootmode = <&chosen>;
+                reg = <0x30>;
+                cps_wls_int = <&pio 25 0x0>;
+                cps_det_int = <&pio 5 0x0>;
+                wls_mode_select = <&pio 65 0x0>;
+                pinctrl-names = "default";
+                pinctrl-0 = <&wls_cps4041_int_default>;
+                status = "okay";
+		/*wls_ext_boost_en =<&pio 25 0x0>;
+        	wls_ext_boost_7v_en = <&pio 187 0x0>;
+        	usb_ld_sw_en = <&pio 33 0x0>;
+        	wls_ld_sw_en = <&pio 122 0x0>;*/
+		//enable_wlc_hall = <1>;//wlc hall sensor feature flag.
+		//wls_hal_int1 = <&pio 1 0x0>;
+		//wls_hal_int2 = <&pio 26 0x0>;
+		//wls-mc-det = <&pio 81 0x0>;
+		//wlc-mc-support;
+                //wlc-phone-case-support;
+        };
 };
 
 &i2c10 {
@@ -275,9 +273,7 @@
     sc8586_slave@67{
         compatible = "sc,sc8586-slave";
         reg = <0x67>;
-        sc8586,intr_gpio = <&pio 33 0x0>;
-        interrupts = <GIC_SPI 33 IRQ_TYPE_EDGE_FALLING>;
-        interrupts-names = "i2c10";
+        sc8586,intr_gpio = <&pio 24 0x0>;
         charger_name = "secondary_dvchg";
         charger_name_v4_19 = "secondary_divider_chg";
 
