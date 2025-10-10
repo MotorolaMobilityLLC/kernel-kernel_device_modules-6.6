@@ -271,15 +271,6 @@
             gpio = <&pio 127 0x0>;
         };
 
-        cam_rm_oisvdd_ldo: gpio178-fixed {
-            compatible = "regulator-fixed";
-            regulator-name = "rm_oisvdd_gpio_regulator";
-            regulator-min-microvolt = <2800000>;
-            regulator-max-microvolt = <2800000>;
-            enable-active-high;
-            gpio = <&pio 178 0x0>;
-        };
-
          cam_rw_avdd_ldo: gpio173-fixed {
             compatible = "regulator-fixed";
             regulator-name = "rw_avdd_gpio_regulator";
@@ -315,15 +306,6 @@
             enable-active-high;
             gpio = <&pio 174 0x0>;
         };
-
-        cam_rt_oisvdd_ldo: gpio185-fixed {
-            compatible = "regulator-fixed";
-            regulator-name = "rt_oisvdd_gpio_regulator";
-            regulator-min-microvolt = <3300000>;
-            regulator-max-microvolt = <3300000>;
-            enable-active-high;
-            gpio = <&pio 185 0x0>;
-        };
 };
 
 &mtk_composite_v4l2_2 {
@@ -347,13 +329,6 @@
         reg = <2>;
         tele_af_endpoint: endpoint {
             remote-endpoint = <&tele_af>;
-        };
-    };
-
-    port@3 {
-        reg = <3>;
-        tele_ois_endpoint: endpoint {
-            remote-endpoint = <&tele_ois>;
         };
     };
 };
@@ -557,24 +532,10 @@
         compatible = "mediatek,main3_vcm";
         reg = <0xa>;
         rst-supply = <&cam_iovdd_ldo>;
-        vdd-supply = <&cam_rt_oisvdd_ldo>;
         vin-supply = <&cam_rt_afvdd_ldo>;
         port {
             tele_af: endpoint {
                 remote-endpoint = <&tele_af_endpoint>;
-            };
-        };
-    };
-
-    camera-ois-tele@2a {
-        compatible = "mediatek,mot_tele_dw9784";
-        reg = <0x2a>;
-        rst-supply = <&cam_iovdd_ldo>;
-        vdd-supply = <&cam_rt_oisvdd_ldo>;
-        vin-supply = <&cam_rt_afvdd_ldo>;
-        port {
-            tele_ois: endpoint {
-                remote-endpoint = <&tele_ois_endpoint>;
             };
         };
     };
