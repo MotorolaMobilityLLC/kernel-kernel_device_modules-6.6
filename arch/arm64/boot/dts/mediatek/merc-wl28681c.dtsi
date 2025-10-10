@@ -21,7 +21,7 @@
 		compatible = "wl28681c";
 		reg = <0x35>;
 		vin1-supply = <&cam_ext_1v35>;
-		//semi,cs-gpios = <&pio 61 0x0>;
+		semi,cs-gpios = <&pio 61 0x0>;
 		regulator_nb = "ldo1", "ldo2",
 				"ldo3", "ldo4",
 				"ldo5", "ldo6",

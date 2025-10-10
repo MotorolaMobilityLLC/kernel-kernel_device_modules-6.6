@@ -48,15 +48,15 @@ struct wl28681c_evt_sta {
 static const struct wl28681c_evt_sta wl28681c_status_reg = { WL28681C_LDO_EN };
 
 static const struct regmap_range wl28681c_writeable_ranges[] = {
-	regmap_reg_range(WL28681C_DISCHARGE_RESISTORS, WL28681C_SEQ_STATUS),
+	regmap_reg_range(WL28681C_CURRENT_LIMITSEL, WL28681C_SEQ_STATUS),
 };
 
 static const struct regmap_range wl28681c_readable_ranges[] = {
-	regmap_reg_range(WL28681C_CHIP_REV, WL28681C_SEQ_STATUS),
+	regmap_reg_range(WL28681C_CHIP_ID, WL28681C_SEQ_STATUS),
 };
 
 static const struct regmap_range wl28681c_volatile_ranges[] = {
-	regmap_reg_range(WL28681C_DISCHARGE_RESISTORS, WL28681C_SEQ_STATUS),
+	regmap_reg_range(WL28681C_CURRENT_LIMITSEL, WL28681C_SEQ_STATUS),
 };
 
 static const struct regmap_access_table wl28681c_writeable_table = {
@@ -92,10 +92,10 @@ static int wl28681c_get_current_limit(struct regulator_dev *rdev)
 
 	dev_err(chip->dev, "************ start dump wl28681c register ************\n");
 	dev_err(chip->dev, "regulator name = %s \n", rdev->desc->name);
-	dev_err(chip->dev, "register 0x00:      chip version\n");
-	dev_err(chip->dev, "register 0x01:      LDO CL\n");
-	dev_err(chip->dev, "register 0x03~0x09: LDO1~LDO7 OUT Voltage\n");
-	dev_err(chip->dev, "register 0x0e:      Bit[6:0] LDO7~LDO1 EN\n");
+	dev_err(chip->dev, "register 0x00:      chip id\n");
+	dev_err(chip->dev, "register 0x01:      chip Revision\n");
+	dev_err(chip->dev, "register 0x04~0x07: LDO1~LDO7 OUT Voltage\n");
+	dev_err(chip->dev, "register 0x03:      Bit[6:0] LDO7~LDO1 EN\n");
 
 	for (reg_idx = 0; reg_idx < WL28681C_REG_NUM; reg_idx++) {
 		regmap_read(chip->regmap, reg_idx, &val);
@@ -276,7 +276,7 @@ static int wl28681c_i2c_probe(struct i2c_client *client)
 	/* Set all register to initial value when probe driver to avoid register value was modified.
 	*/
 	const unsigned int initial_register[6][2] = {
-		{WL28681C_DISCHARGE_RESISTORS, 	0x00},
+		{WL28681C_CURRENT_LIMITSEL, 	0x7f},
 		{WL28681C_LDO1_LDO2_SEQ, 	0x00},
 		{WL28681C_LDO3_LDO4_SEQ, 	0x00},
 		{WL28681C_LDO5_LDO6_SEQ, 	0x00},
@@ -298,7 +298,7 @@ static int wl28681c_i2c_probe(struct i2c_client *client)
 			return -EPERM;
 		}
 
-		ret = devm_gpio_request_one(dev, cs_gpio, GPIOF_OUT_INIT_LOW,
+		ret = devm_gpio_request_one(dev, cs_gpio, GPIOF_OUT_INIT_HIGH,
 					    "wl28681c_cs_pin");
 		if (ret) {
 			dev_err(dev, "GPIO(%d) request failed(%d)\n",
