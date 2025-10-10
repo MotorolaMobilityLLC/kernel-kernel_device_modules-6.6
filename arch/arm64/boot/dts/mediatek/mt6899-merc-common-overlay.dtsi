@@ -86,6 +86,11 @@
 
 };
 
+&keypad {
+    mediatek,factory-key-type = <1>;
+    mediatek,gpio_key_index = <32>;
+};
+
 /*vol+/- keys swap*/
 &mt6363keys {
 	home {
