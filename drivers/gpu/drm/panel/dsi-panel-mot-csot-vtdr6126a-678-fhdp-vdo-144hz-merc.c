@@ -161,7 +161,7 @@ static void lcm_panel_init(struct lcm *ctx)
 
 	lcm_dcs_write_seq_static(ctx, 0x03, 0x01);
 	lcm_dcs_write_seq_static(ctx, 0x35, 0x00);
-	lcm_dcs_write_seq_static(ctx, 0x51, 0x36,0xE8);
+	lcm_dcs_write_seq_static(ctx, 0x51, 0x00,0x00);
 	lcm_dcs_write_seq_static(ctx, 0x53, 0x20);
 	lcm_dcs_write_seq_static(ctx, 0x59, 0x09);
 	lcm_dcs_write_seq_static(ctx, 0xF0, 0xAA,0x18);
