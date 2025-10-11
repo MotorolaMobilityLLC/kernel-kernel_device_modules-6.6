@@ -186,8 +186,8 @@ static int wl28681c_of_parse_cb(struct device_node *np,
 	}
 
 static struct regulator_desc wl28681c_regls_desc[WL28681C_MAX_REGULATORS] = {
-	WL28681C_REGL_DESC(LDO1, ldo1, "vin1", 496000,  8000),
-	WL28681C_REGL_DESC(LDO2, ldo2, "vin1", 496000,  8000),
+	WL28681C_REGL_DESC(LDO1, ldo1, "vin1", 8000, 8000),
+	WL28681C_REGL_DESC(LDO2, ldo2, "vin1", 8000, 8000),
 	WL28681C_REGL_DESC(LDO3, ldo3, "vin2", 1372000, 8000),
 	WL28681C_REGL_DESC(LDO4, ldo4, "vin2", 1372000, 8000),
 	WL28681C_REGL_DESC(LDO5, ldo5, "vin2", 1372000, 8000),
@@ -212,13 +212,13 @@ static int wl28681c_regulator_init(struct wl28681c *chip)
 	};
 
 	const unsigned int initial_voltage[WL28681C_MAX_REGULATORS] = {
-		0x28,//LDO1 1.1V
-		0x28,//LDO2 1.1V
-		0x80,//LDO3 2.8V
-		0x80,//LDO4 2.8V
-		0x80,//LDO5 2.8V
-		0x80,//LDO6 2.8V
-		0x30,//LDO7 1.8V
+		0x89,//LDO1 1.104V
+		0x83,//LDO2 1.056V
+		0xB3,//LDO3 2.804V
+		0xB3,//LDO4 2.804V
+		0xB3,//LDO5 2.804V
+		0xB3,//LDO6 2.804V
+		0x36,//LDO7 1.804V
 	};
 
 	/*Disable all ldo output by default*/
