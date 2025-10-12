@@ -241,7 +241,6 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		pdata->charging_current_limit =
 			info->data.charging_host_charger_current;
 		is_basic = true;
-
 	} else if (info->chr_type == POWER_SUPPLY_TYPE_USB_DCP) {
 		pdata->input_current_limit =
 			info->data.ac_charger_input_current;
@@ -401,7 +400,8 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		} else if (info->ta_status[PD] != TA_ATTACH) {
 			if (pdata->usb_input_current_limit >= 100000)
 				info->en_power_path = true;
-			if ((pdata->usb_input_current_limit <=
+			if ((pdata->usb_input_current_limit != -1) &&
+			(pdata->usb_input_current_limit <=
 			pdata->input_current_limit) &&
 			(info->chr_type != POWER_SUPPLY_TYPE_USB_CDP)) {
 				pdata->input_current_limit =

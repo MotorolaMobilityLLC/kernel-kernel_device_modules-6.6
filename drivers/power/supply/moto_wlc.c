@@ -81,8 +81,12 @@ void moto_wlc_control_gpio(struct chg_alg_device *alg, bool enable)
 	struct mtk_wlc *wlc;
 
 	wlc = dev_get_drvdata(&alg->dev);
-	if (gpio_is_valid(wlc->wls_control_en))
+	if (gpio_is_valid(wlc->wls_control_en)){
+		pr_info("%s now_inhibit: %d", __func__, gpio_get_value(wlc->wls_control_en));
 		gpio_set_value(wlc->wls_control_en, enable);
+		pr_info("%s inhibit: %d wireless %s\n", __func__, gpio_get_value(wlc->wls_control_en),
+		enable ? "disable":"enable");
+	}
 }
 
 static int wlc_plugout_reset(struct chg_alg_device *alg)
@@ -761,6 +765,7 @@ int _wlc_set_prop(struct chg_alg_device *alg,
 	struct power_supply *psy = NULL;
 	union  power_supply_propval chip_state;
 	int ret = 0;
+	int vbus = 0;
 
 	pr_notice("%s %d %d\n", __func__, s, value);
 
@@ -776,6 +781,12 @@ int _wlc_set_prop(struct chg_alg_device *alg,
 	case ALG_WLC_STATE:
 		moto_wlc_control_gpio(alg, !value);
 		if (!value) {
+			vbus = wlc_hal_get_vbus(alg) / 1000;
+			while (vbus > 5500) {
+				pr_notice("%s vbus %d after inhibit\n", __func__, vbus);
+				msleep(30);
+				vbus = wlc_hal_get_vbus(alg) / 1000;
+			}
 			wlc_plugout_reset(alg);
 		}
 		if (NULL != wls_chg_ops) {

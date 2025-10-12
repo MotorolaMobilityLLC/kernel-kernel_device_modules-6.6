@@ -1103,6 +1103,7 @@ def get_overlay_modules_list():
 
     if "merc" in DEFCONFIG_OVERLAYS:
         mgk_64_device_modules.append("drivers/power/supply/moto_chg_tcmd.ko")
+        mgk_64_device_modules.append("drivers/power/supply/moto_wlc_alg.ko")
         mgk_64_device_modules.append("drivers/gpu/drm/panel/dsi-panel-mot-dummy-vdo-60hz.ko")
         mgk_64_device_modules.append("drivers/gpu/drm/panel/dsi-panel-mot-csot-vtdr6126a-678-fhdp-vdo-144hz-merc.ko")
         mgk_64_device_modules.append("drivers/gpu/drm/panel/dsi-panel-mot-tm-vtdr6126a-678-fhdp-vdo-144hz-merc.ko")
@@ -1110,6 +1111,7 @@ def get_overlay_modules_list():
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/nfc/nxpese:nxp_ese")
         mgk_64_device_modules.append("drivers/regulator/wl28681c-regulator.ko")
         mgk_64_device_modules.append("drivers/misc/mediatek/flashlight/v4l2/aw36518.ko")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/cps4021_mmi:cps4021_mmi")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/mmi_gauge_class:mmi_gauge_class")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/smart_battery:smart_battery")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/power/qpnp_adaptive_charge:qpnp_adaptive_charge")

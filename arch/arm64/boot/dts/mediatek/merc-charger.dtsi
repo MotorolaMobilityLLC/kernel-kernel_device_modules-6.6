@@ -32,6 +32,10 @@
                         pinmux = <PINMUX_GPIO65__FUNC_GPIO65>;
                         output-low;
                 };
+                wls_tx_en {
+                        pinmux = <PINMUX_GPIO167__FUNC_GPIO167>;
+                        output-low;
+                };
                 //wls_mc_det {
                 //        pinmux = <PINMUX_GPIO168__FUNC_GPIO168>;
                 //        output-low;
@@ -94,8 +98,8 @@
 	charging-host-charger-current = <1500000>;
 
 	/*pe5 && pdc && pe2 && wlc*/
-	//fast_charging_indicator = <0x8014>;
-	fast_charging_indicator = <0x14>;
+	fast_charging_indicator = <0x8014>;
+
 	/*swchg + 2CP*/
 	charger_configuration= <4>;
 
@@ -105,6 +109,7 @@
 	disable-aicl;
 
 	mmi,enable-mux;
+	mmi,typec-mos-only;
 
 	// mmi,mux_switch_enn_en = <&pio 32 0x0>;
 	/*mmi,mux_wls_switch_en = <&pio 122 0x0>;
@@ -250,6 +255,7 @@
                 cps_wls_int = <&pio 25 0x0>;
                 cps_det_int = <&pio 5 0x0>;
                 wls_mode_select = <&pio 65 0x0>;
+                wls_tx_en = <&pio 167 0x0>;
                 pinctrl-names = "default";
                 pinctrl-0 = <&wls_cps4041_int_default>;
                 status = "okay";
@@ -306,20 +312,20 @@
         sc,sc8586,dpdm-block-en = <1>;
     };
 };
-//
-//&moto_wlc {
-//        compatible = "moto,charger,wlc";
-//        gauge = <&smart_battery>;
-//        min_charger_voltage = <4600000>;
-//        wlc_max_charger_current = <3150000>;
-//        wlc_max_input_current = <1150000>;
-//        mmi,wls_control_en = <&pio 42 0x0>;
-//        pinctrl-names = "default";
-//        pinctrl-0 = <&mmi_control_wls_default>;
-//        #cooling-cells = <2>;
-//        mmi,wlc-rx-mitigation = <(-1) 2000000 1800000 1500000 1200000
-//                                                        1000000 800000 500000>;
-//};
+
+&moto_wlc {
+        compatible = "moto,charger,wlc";
+        gauge = <&smart_battery>;
+        min_charger_voltage = <4600000>;
+        wlc_max_charger_current = <3150000>;
+        wlc_max_input_current = <1150000>;
+        mmi,wls_control_en = <&pio 131 0x0>;
+        pinctrl-names = "default";
+        pinctrl-0 = <&mmi_control_wls_default>;
+        #cooling-cells = <2>;
+        mmi,wlc-rx-mitigation = <(-1) 2000000 1800000 1500000 1200000
+                                                        1000000 800000 500000>;
+};
 
 &pdc {
 	compatible = "mediatek,charger,pd";
