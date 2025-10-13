@@ -463,7 +463,7 @@
 #define SENSOR_DRVNAME_MOT_MERC_S5KJNS_MIPI_RAW        "mot_merc_s5kjns_mipi_raw"
 #define MOT_MERC_S5KJN5_SENSOR_ID                      0x38E5
 #define SENSOR_DRVNAME_MOT_MERC_S5KJN5_MIPI_RAW        "mot_merc_s5kjn5_mipi_raw"
-#define MOT_MERC_S5KJNS_UW_SENSOR_ID                   0x38EE
+#define MOT_MERC_S5KJNS_UW_SENSOR_ID                   0x38EF
 #define SENSOR_DRVNAME_MOT_MERC_S5KJNS_UW_MIPI_RAW     "mot_merc_s5kjns_uw_mipi_raw"
 
 /*IMX*/
