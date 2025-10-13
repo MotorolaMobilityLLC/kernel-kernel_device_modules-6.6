@@ -331,6 +331,13 @@
             remote-endpoint = <&tele_af>;
         };
     };
+
+    port@4 {
+        reg = <4>;
+        front_af_endpoint: endpoint {
+            remote-endpoint = <&front_af>;
+        };
+    };
 };
 
 &i2c4 {
@@ -408,6 +415,17 @@
     status = "okay";
     clock-frequency = <1000000>;
 
+    camera-af-front@c {
+        compatible = "mediatek,sub_vcm";
+        reg = <0x0c>;
+        vin-supply = <&cam_f_afvdd_ldo>;
+        port {
+            front_af: endpoint {
+                remote-endpoint = <&front_af_endpoint>;
+            };
+        };
+    };
+
     mtk_camera_eeprom1:camera-eeprom1@51 {
         compatible = "mediatek,camera_eeprom";
         reg = <0x51>;
@@ -438,6 +456,7 @@
         dvdd-supply = <&cam_f_dvdd_ldo>;
         avdd-supply = <&cam_f_avdd_ldo>;
         dovdd-supply = <&cam_iovdd_ldo>;
+        afvdd-supply = <&cam_f_afvdd_ldo>;
 
 		clocks = <&topckgen_clk CLK_TOP_UNIVPLL_192M_D32>,
 			<&topckgen_clk CLK_TOP_UNIVPLL_192M_D16>,
@@ -504,6 +523,7 @@
         avdd-supply = <&cam_rw_avdd_ldo>;
         dvdd-supply = <&cam_rw_dvdd_ldo>;
         dovdd-supply = <&cam_iovdd_ldo>;
+        afvdd-supply = <&cam_rw_afvdd_ldo>;
 
 		clocks = <&topckgen_clk CLK_TOP_UNIVPLL_192M_D32>,
 			<&topckgen_clk CLK_TOP_UNIVPLL_192M_D16>,
@@ -564,6 +584,7 @@
         avdd-supply = <&cam_rt_avdd_ldo>;
         dvdd-supply = <&cam_rt_dvdd_ldo>;
         dovdd-supply = <&cam_iovdd_ldo>;
+        afvdd-supply = <&cam_rt_afvdd_ldo>;
 
 		clocks = <&topckgen_clk CLK_TOP_UNIVPLL_192M_D32>,
 			<&topckgen_clk CLK_TOP_UNIVPLL_192M_D16>,
