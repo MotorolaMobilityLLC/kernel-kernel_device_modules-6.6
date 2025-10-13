@@ -17,9 +17,9 @@
 		/delete-property/ max-hw-brightness;
 		/delete-property/ max-brightness;
 		led-mode = <4>;
-		min-brightness = <4>;
-		max-brightness = <16180>;
-		max-hw-brightness = <16180>;
+		min-brightness = <420>;
+		max-brightness = <16000>;
+		max-hw-brightness = <16000>;
 	};
 };
 
