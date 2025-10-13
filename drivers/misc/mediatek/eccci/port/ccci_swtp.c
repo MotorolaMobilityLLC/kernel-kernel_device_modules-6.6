@@ -30,6 +30,7 @@ const struct of_device_id swtp_of_match[] = {
 	{ .compatible = SWTP2_COMPATIBLE_DEVICE_ID,},
 	{ .compatible = SWTP3_COMPATIBLE_DEVICE_ID,},
 	{ .compatible = SWTP4_COMPATIBLE_DEVICE_ID,},
+	{ .compatible = SWTP5_COMPATIBLE_DEVICE_ID,},
 	{},
 };
 
@@ -39,6 +40,7 @@ static const char irq_name[][16] = {
 	"swtp2-eint",
 	"swtp3-eint",
 	"swtp4-eint",
+	"swtp5-eint",
 	"",
 };
 
@@ -48,8 +50,8 @@ static const char rf_name[] = "RF_cable";
 
 #if defined(CONFIG_MOTO_SWTP_CUST)
 static int swtp_tx_power_mode = SWTP_DO_TX_POWER;
-static ssize_t swtp_gpio_state_show(struct class *class,
-		struct class_attribute *attr,
+static ssize_t swtp_gpio_state_show(const struct class *class,
+		const struct class_attribute *attr,
 		char *buf)
 {
 	int ret = 0;
@@ -65,7 +67,6 @@ static CLASS_ATTR_RO(swtp_gpio_state);
 
 static struct class swtp_class = {
 	.name			= "swtp",
-	.owner			= THIS_MODULE,
 };
 
 struct rfcable_state_t {
@@ -198,9 +199,6 @@ static int swtp_send_tx_power(struct swtp_t *swtp)
 // FACTORY SW: SET NO_TX directly
 	ret = exec_ccci_kern_func(ID_UPDATE_TX_POWER,
 		(char *)&factory_tx_power_mode, sizeof(factory_tx_power_mode));
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-        CCCI_LEGACY_ERR_LOG(-1, SYS,"%s ret =%d\n",__func__, ret);
-        #endif
 	power_mode = factory_tx_power_mode;
 
 #elif defined (CONFIG_MOTO_SWTP_CUST)
@@ -222,13 +220,7 @@ static int swtp_send_tx_power(struct swtp_t *swtp)
 #else // MTK original
 	ret = exec_ccci_kern_func(ID_UPDATE_TX_POWER,
 		(char *)&swtp->tx_power_mode, sizeof(swtp->tx_power_mode));
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-        CCCI_LEGACY_ERR_LOG(-1, SYS,"%s ret =%d\n",__func__, ret);
-        #endif
 	power_mode = swtp->tx_power_mode;
-        #if defined(CONFIG_MOTO_LYRIQ_PROJECT_SWTP_SETING_APART)
-        CCCI_LEGACY_ERR_LOG(-1, SYS,"%s swtp->tx_power_mode =%d\n",__func__, swtp->tx_power_mode);
-        #endif
 #endif
 	spin_unlock_irqrestore(&swtp->spinlock, flags);
 
@@ -482,6 +474,9 @@ int swtp_init(void)
 {
 #if defined(CONFIG_MOTO_SWTP_CUST)
 	char bypass_rfcable_detect_str[16] = "false";
+		/* rfcable state work setting */
+	INIT_DELAYED_WORK(&rfcable_state.rfcable_delayed_work,
+		reboot_md_delayed_work);
 #endif
 	/* init woke setting */
 	INIT_DELAYED_WORK(&swtp_data.init_delayed_work,

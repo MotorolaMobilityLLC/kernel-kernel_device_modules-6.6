@@ -70,20 +70,11 @@ config MTK_CCCI_DUMP
 	  only be opened on userdebug and eng load, if unsure, say N.
 	  The option default disabled.
 
-config MOTO_LYRIQ_PROJECT_SWTP_SETING_APART
-	bool "Define for Lyriq SWTP seting apart"
+config MOTO_SWTP_CUST
+	bool "ECCCI swtp customization"
+	depends on MTK_ECCCI_DRIVER
 	help
-	  Say Y here for distinguish different projects
-
-config MOTO_LYRIQ_DRDI_RF_SET_INDEX
-        bool "Define for Lyriq DRDI RF set index"
-        help
-          Say Y here for distinguish different RF index
-
-config MOTO_DISABLE_SWTP_FACTORY
-	bool "ECCCI lyriq swtp customization"
-	help
-	  This option enables lyriq swtp customization, if yes,
+	  This option enables moto swtp customization, if yes,
 	  then it is supported, if no,
 	  it is disabled.
 	  The option default disabled.

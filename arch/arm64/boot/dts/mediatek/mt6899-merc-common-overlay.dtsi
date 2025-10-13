@@ -319,3 +319,46 @@
 	hall,nirq-gpio-low-val_0 = <1>;
 };
 
+&swtp {
+	interrupt-parent = <&pio>;
+	interrupts = <85 IRQ_TYPE_LEVEL_HIGH 85 0>;
+	deb-gpios = <&pio 85 0>;
+	debounce = <512>;
+	status = "okay";
+};
+
+&swtp_1 {
+	interrupt-parent = <&pio>;
+	interrupts = <86 IRQ_TYPE_LEVEL_HIGH 86 0>;
+	deb-gpios = <&pio 86 0>;
+	debounce = <512>;
+	status = "okay";
+};
+&swtp_2 {
+	interrupt-parent = <&pio>;
+	interrupts = <87 IRQ_TYPE_LEVEL_HIGH 87 0>;
+	deb-gpios = <&pio 87 0>;
+	debounce = <512>;
+	status = "okay";
+};
+&swtp_3 {
+	interrupt-parent = <&pio>;
+	interrupts = <88 IRQ_TYPE_LEVEL_HIGH 88 0>;
+	deb-gpios = <&pio 88 0>;
+	debounce = <512>;
+	status = "okay";
+};
+&swtp_4 {
+        interrupt-parent = <&pio>;
+        interrupts = <90 IRQ_TYPE_LEVEL_HIGH 90 0>;
+        deb-gpios = <&pio 90 0>;
+        debounce = <512>;
+        status = "okay";
+};
+&swtp_5 {
+        interrupt-parent = <&pio>;
+        interrupts = <91 IRQ_TYPE_LEVEL_HIGH 91 0>;
+        deb-gpios = <&pio 91 0>;
+        debounce = <512>;
+        status = "okay";
+};
