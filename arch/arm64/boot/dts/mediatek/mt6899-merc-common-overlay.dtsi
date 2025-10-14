@@ -103,6 +103,20 @@
 	};*/
 };
 
+/*
+long powerkey reset setting
+
+#   power-off-time-sec :
+#   0      : 8 sec
+#   1      : 11 sec
+#   2      : 2 sec
+#   3      : 5 sec
+#
+*/
+&mt6363keys {
+	power-off-time-sec = <1>;
+};
+
 /* KEY GPIO standardization start */
 &pio{
 	aikey_gpio_default:key-default {
