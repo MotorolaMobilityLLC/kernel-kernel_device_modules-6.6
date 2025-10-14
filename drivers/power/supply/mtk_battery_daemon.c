@@ -4933,7 +4933,9 @@ void sw_check_bat_plugout(struct mtk_battery *gm)
 
 			wakeup_fg_algo(gm, FG_INTR_BAT_PLUGOUT);
 			battery_update(gm->bm);
+#ifdef MTK_BASE
 			kernel_power_off();
+#endif
 		}
 	}
 }
@@ -5164,8 +5166,11 @@ static void bat_plugout_irq_handler(struct mtk_battery *gm)
 		if (gm->bm->gm_no == 2) {
 			disable_all_irq(gm);
 			enable_gauge_irq(gm->gauge, BAT_PLUGIN_IRQ);
-		} else
+		}
+#ifdef MTK_BASE
+		else
 			kernel_power_off();
+#endif
 	}
 }
 

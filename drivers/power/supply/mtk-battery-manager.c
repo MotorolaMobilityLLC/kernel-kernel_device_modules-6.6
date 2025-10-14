@@ -130,7 +130,9 @@ static int shutdown_event_handler(struct mtk_battery *gm)
 	if (sdu->shutdown_status.is_overheat) {
 		pr_debug("overheat shutdown\n");
 		polling++;
+#ifdef MTK_BASE
 		kernel_power_off();
+#endif
 		return next_waketime(polling);
 	}
 
