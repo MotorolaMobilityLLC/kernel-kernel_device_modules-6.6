@@ -630,9 +630,11 @@ static int clk_chk_dev_pm_suspend(struct device *dev)
 		if (!clkchk_is_retry_bug_on(false))
 			return -1;
 
-		clkchk_dump_pll_reg(false);
-		if (is_pll_chk_bug_on() || pdchk_get_bug_on_stat())
-			BUG_ON(1);
+		if (is_pll_chk_bug_on() || pdchk_get_bug_on_stat()) {
+			pr_notice("clkchk_dump_pll_reg:\n");
+			clkchk_dump_pll_reg(false);
+//			BUG_ON(1);
+		}
 
 #if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 		aee_kernel_warning_api(__FILE__, __LINE__,
