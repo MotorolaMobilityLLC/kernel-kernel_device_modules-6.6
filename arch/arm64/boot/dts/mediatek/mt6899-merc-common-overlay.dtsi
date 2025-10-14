@@ -21,6 +21,10 @@
 #include "mediatek/merc-charger.dtsi"
 #include "mediatek/merc-ntc.dtsi"
 
+&mmc1 {
+	status = "disabled";
+};
+
 &regulator_vibrator {
 	status = "disabled";
 };
