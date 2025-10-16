@@ -70,6 +70,7 @@ struct board_ntc_info {
 	void __iomem *data_reg;
 	void __iomem *dbg_reg;
 	void __iomem *en_reg;
+	int pre_temp;
 	struct pmic_auxadc_data *adc_data;
 	struct iio_channel *chan_wcn_ntc;
 	struct iio_channel *chan_cam_ntc;
@@ -80,6 +81,7 @@ struct board_ntc_info {
 	struct iio_channel *chan_chg_ntc;
 	struct iio_channel *chan_wchg_ntc;
 	struct iio_channel *chan_schg_ntc;
+	struct iio_channel *chan_conn_ntc;
 };
 
 unsigned int tia2_rc_sel_to_value(unsigned int sel)
@@ -210,6 +212,9 @@ static int board_ntc_get_temp(struct thermal_zone_device *tz, int *temp)
 	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_wchg_ntc)){
 		iio_read_channel_raw(ntc_info->chan_wchg_ntc, &val);
 		r_type = 0;
+	}  else if (!PTR_ERR_OR_ZERO(ntc_info->chan_conn_ntc)){
+		iio_read_channel_raw(ntc_info->chan_conn_ntc, &val);
+		r_type = 0;
 	}  else if (!IS_ERR(ntc_info->data_reg)) {
 
 	while (count < READ_TIA_REG_COUNT_MAX) {
@@ -272,8 +277,15 @@ RETRY:
 		*temp = board_ntc_r_to_temp(ntc_info, r_ntc);
 	}
 
+	if (ntc_info->pre_temp != *temp / 1000) {
+		ntc_info->pre_temp = *temp / 1000;
+		dev_info(ntc_info->dev, "v=0x%x, v/type/ntc/t=%llu/%d/%d/%d\n",
+			val, v_in, r_type, r_ntc, *temp);
+	/*
 	dev_dbg_ratelimited(ntc_info->dev, "val=0x%x, v_in/r_type/r_ntc/t=%llu/%d/%d/%d\n",
 		val, v_in, r_type, r_ntc, *temp);
+	*/
+	}
 
 	return 0;
 }
@@ -394,6 +406,7 @@ static int board_ntc_probe(struct platform_device *pdev)
 	ntc_info->chan_rec_ntc =  devm_iio_channel_get(&pdev->dev, "REC_NTC");
 	ntc_info->chan_chg_ntc =  devm_iio_channel_get(&pdev->dev, "CHG_NTC");
 	ntc_info->chan_wchg_ntc =  devm_iio_channel_get(&pdev->dev, "WCHG_NTC");
+	ntc_info->chan_conn_ntc =  devm_iio_channel_get(&pdev->dev, "CONN_NTC");
 
 	if ((!PTR_ERR_OR_ZERO(ntc_info->chan_wcn_ntc)) ||
 			(!PTR_ERR_OR_ZERO(ntc_info->chan_cam_ntc)) ||
@@ -403,7 +416,8 @@ static int board_ntc_probe(struct platform_device *pdev)
 			(!PTR_ERR_OR_ZERO(ntc_info->chan_schg_ntc)) ||
 			(!PTR_ERR_OR_ZERO(ntc_info->chan_rec_ntc)) ||
 			(!PTR_ERR_OR_ZERO(ntc_info->chan_chg_ntc)) ||
-			(!PTR_ERR_OR_ZERO(ntc_info->chan_wchg_ntc)) )
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_wchg_ntc)) ||
+			(!PTR_ERR_OR_ZERO(ntc_info->chan_conn_ntc)) )
 		has_cust_ntc = true;
 
 	platform_set_drvdata(pdev, ntc_info);

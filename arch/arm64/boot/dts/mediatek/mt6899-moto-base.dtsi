@@ -15,6 +15,7 @@
 	mt6363_thermistor6: mt6363_thermistor6 { };
 	mt6368_thermistor1: mt6368_thermistor1 { };
 	mt6368_thermistor2: mt6368_thermistor2 { };
+	mt6375_thermistor: mt6375_thermistor { };
 
 	moto_chg_tcmd: moto_chg_tcmd { };
 	smart_battery: smart_battery { };
