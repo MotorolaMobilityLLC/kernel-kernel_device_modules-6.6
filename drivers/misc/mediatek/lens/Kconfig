@@ -338,3 +338,11 @@ config MOT_DRV_AK7377_HALL_TEST
 	  This config is used to enable the corresponding
 	  lens driver for the camera sensor module
 	  Set as y if the driver is used in this project
+
+config MOT_DRV_DW9827_HALL_TEST
+	bool "MOT DRV AK7377 HALL TEST"
+	help
+	  MOT AF DW9827 HALL TEST
+	  This config is used to enable the corresponding
+	  lens driver for the camera sensor module
+	  Set as y if the driver is used in this project

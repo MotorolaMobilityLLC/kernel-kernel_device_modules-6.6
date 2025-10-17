@@ -20,9 +20,6 @@
 #define MAIN_VCM_NAME				"main_vcm"
 #define MAIN_VCM_MAX_FOCUS_POS			1023
 
-#if IS_ENABLED(MOT_DRV_AK7377_HALL_TEST)
-#define AFIOC_G_AFPOS _IOWR('A', 35, int)
-#endif
 /*
  * This sets the minimum granularity for the focus positions.
  * A value of 1 gives maximum accuracy for a desired focus position
@@ -31,11 +28,12 @@
 
 #define REGULATOR_MAXSIZE			16
 
-#if IS_ENABLED(MOT_DRV_AK7377_HALL_TEST)
-typedef struct {
+#ifdef CONFIG_MOT_DRV_AK7377_HALL_TEST
+struct motAfTestData{
 	int max_val;
 	int min_val;
-} motAfTestData;
+};
+#define AFIOC_G_AFPOS _IOWR('A', 35, struct motAfTestData)
 #endif
 
 static const char * const ldo_names[] = {
@@ -632,7 +630,7 @@ static int main_vcm_close(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
 	return 0;
 }
 
-#if IS_ENABLED(MOT_DRV_AK7377_HALL_TEST)
+#ifdef CONFIG_MOT_DRV_AK7377_HALL_TEST
 #define AK7377A_SET_POSITION_ADDR 0x00
 #define AK7377A_MOVE_DELAY_US 8400
 static int ak7377a_test_hall_set_position(struct v4l2_subdev  * sd, u16 val)
@@ -698,8 +696,8 @@ static int ak7377a_test_hall_GetResult(struct v4l2_subdev  * sd,int mode)
 static long main_vcm_ops_core_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
 {
 	int ret = 0;
-#if IS_ENABLED(MOT_DRV_AK7377_HALL_TEST)
-	motAfTestData  afdata;
+#ifdef CONFIG_MOT_DRV_AK7377_HALL_TEST
+	struct motAfTestData  afdata;
 #endif
 	struct main_vcm_device *main_vcm = sd_to_main_vcm_vcm(sd);
 	struct i2c_client *client = v4l2_get_subdevdata(&main_vcm->sd);
@@ -809,7 +807,8 @@ static long main_vcm_ops_core_ioctl(struct v4l2_subdev *sd, unsigned int cmd, vo
 			ret = -EFAULT;
 		}
 	}
-#if IS_ENABLED(MOT_DRV_AK7377_HALL_TEST)
+	break;
+#ifdef CONFIG_MOT_DRV_AK7377_HALL_TEST
 	case AFIOC_G_AFPOS:
 	{
 		ret = ak7377a_test_hall_set_position(sd,0xfff);       //4095
@@ -817,11 +816,10 @@ static long main_vcm_ops_core_ioctl(struct v4l2_subdev *sd, unsigned int cmd, vo
 		ret = ak7377a_test_hall_set_position(sd,0x00);        //0
 		afdata.min_val=ak7377a_test_hall_GetResult(sd,1);     //mdoe: 1  inf
 		LOG_INF("max =%d min =%d ",afdata.max_val,afdata.min_val);
-		memcpy((void *)arg, &afdata, sizeof(motAfTestData));
+		memcpy((void *)arg, &afdata, sizeof(struct motAfTestData));
 	}
 	break;
 #endif
-	break;
 	default:
 		ret = -ENOIOCTLCMD;
 		break;

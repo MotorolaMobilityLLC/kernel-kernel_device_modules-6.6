@@ -27,6 +27,14 @@
 
 #define REGULATOR_MAXSIZE			16
 
+#ifdef CONFIG_MOT_DRV_DW9827_HALL_TEST
+struct motAfTestData{
+	int max_val;
+	int min_val;
+};
+#define AFIOC_G_AFPOS _IOWR('A', 35, struct motAfTestData)
+#endif
+
 static const char * const ldo_names[] = {
 	"vin",
 	"vdd",
@@ -621,6 +629,65 @@ static int main3_vcm_close(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
 	return 0;
 }
 
+#ifdef CONFIG_MOT_DRV_DW9827_HALL_TEST
+#define DW9827C_SET_POSITION_ADDR 0x00
+#define DW9827C_MOVE_DELAY_US 8400
+static int dw9827c_test_hall_set_position(struct v4l2_subdev  * sd, u16 val)
+{
+	struct i2c_client *client = v4l2_get_subdevdata(sd);
+	int retry = 3;
+	int ret;
+	while (--retry > 0) {
+		ret = i2c_smbus_write_word_data(client, DW9827C_SET_POSITION_ADDR,
+					 swab16(val << 2));
+		if (ret < 0) {
+			usleep_range(DW9827C_MOVE_DELAY_US,
+				     DW9827C_MOVE_DELAY_US + 1000);
+		} else {
+			break;
+		}
+	}
+	return ret;
+}
+
+static int dw9827c_test_hall_GetResult(struct v4l2_subdev  * sd,int mode)
+{
+	struct i2c_client *client = v4l2_get_subdevdata(sd);
+	int retry = 10;
+	int ret;
+	int val;
+	int max_val =0;
+	int min_val=0;
+	msleep(2);
+	while (retry > 0)
+	{
+		ret = i2c_smbus_read_word_data(client, 0x84);
+		msleep(2);
+		val = swab16(ret)>>2;
+		LOG_INF("value =%d",val);
+		if(mode ==0)
+		{
+			if(val  > max_val)
+			{
+				max_val=val;
+			}
+		}else{
+			if(val  < min_val)
+			{
+				min_val=val;
+			}
+		}
+		retry--;
+	}
+	if(mode ==0)
+	{
+		return max_val;
+	}else{
+		return min_val;
+	}
+}
+#endif
+
 static long main3_vcm_ops_core_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
 {
 	int ret = 0;
@@ -628,9 +695,11 @@ static long main3_vcm_ops_core_ioctl(struct v4l2_subdev *sd, unsigned int cmd, v
 	struct i2c_client *client = v4l2_get_subdevdata(&main3_vcm->sd);
 	struct v4l2_ctrl_handler *hdl = &main3_vcm->ctrls;
 	const struct v4l2_ctrl_ops *ops = &main3_vcm_vcm_ctrl_ops;
+#ifdef CONFIG_MOT_DRV_DW9827_HALL_TEST
+	struct motAfTestData  afdata;
+#endif
 
 	client->addr = g_vcmconfig.vcm_config.slave_addr >> 1;
-
 	switch (cmd) {
 
 	case VIDIOC_MTK_S_LENS_INFO:
@@ -733,6 +802,18 @@ static long main3_vcm_ops_core_ioctl(struct v4l2_subdev *sd, unsigned int cmd, v
 		}
 	}
 	break;
+#ifdef CONFIG_MOT_DRV_DW9827_HALL_TEST
+	case AFIOC_G_AFPOS:
+	{
+		ret = dw9827c_test_hall_set_position(sd,0x3fff);       //16383
+		afdata.max_val= dw9827c_test_hall_GetResult(sd,0);    //mdoe: 0  macro
+		ret = dw9827c_test_hall_set_position(sd,0x00);        //0
+		afdata.min_val=dw9827c_test_hall_GetResult(sd,1);     //mdoe: 1  inf
+		LOG_INF("max =%d min =%d ",afdata.max_val,afdata.min_val);
+		memcpy((void *)arg, &afdata, sizeof(struct motAfTestData));
+	}
+	break;
+#endif
 	default:
 		ret = -ENOIOCTLCMD;
 		break;
