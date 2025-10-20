@@ -1897,10 +1897,17 @@ static int mt_mic_bias_0_event(struct snd_soc_dapm_widget *w,
 			break;
 		}
 
+#if IS_ENABLED(CONFIG_SND_SOC_MIC_BIAS_2P5)
+		/* MISBIAS0 = 2P5V */
+		regmap_update_bits(priv->regmap, MT6368_AUDENC_ANA_CON31,
+				   RG_AUDMICBIAS0VREF_MASK_SFT,
+				   MIC_BIAS_2P5 << RG_AUDMICBIAS0VREF_SFT);
+#else
 		/* MISBIAS0 = 1P9V */
 		regmap_update_bits(priv->regmap, MT6368_AUDENC_ANA_CON31,
 				   RG_AUDMICBIAS0VREF_MASK_SFT,
 				   MIC_BIAS_1P9 << RG_AUDMICBIAS0VREF_SFT);
+#endif
 		/* vow low power select */
 		regmap_update_bits(priv->regmap, MT6368_AUDENC_ANA_CON31,
 				   RG_AUDMICBIAS0LOWPEN_MASK_SFT,
@@ -1988,10 +1995,17 @@ static int mt_mic_bias_2_event(struct snd_soc_dapm_widget *w,
 			break;
 		}
 
+#if IS_ENABLED(CONFIG_SND_SOC_MIC_BIAS_2P5)
+		/* MISBIAS2 = 2P5V */
+		regmap_update_bits(priv->regmap, MT6368_AUDENC_ANA_CON35,
+				   RG_AUDMICBIAS2VREF_MASK_SFT,
+				   MIC_BIAS_2P5 << RG_AUDMICBIAS2VREF_SFT);
+#else
 		/* MISBIAS2 = 1P9V */
 		regmap_update_bits(priv->regmap, MT6368_AUDENC_ANA_CON35,
 				   RG_AUDMICBIAS2VREF_MASK_SFT,
 				   MIC_BIAS_1P9 << RG_AUDMICBIAS2VREF_SFT);
+#endif
 		/* vow low power select */
 		regmap_update_bits(priv->regmap, MT6368_AUDENC_ANA_CON35,
 				   RG_AUDMICBIAS2LOWPEN_MASK_SFT,
@@ -5524,8 +5538,13 @@ static int mt6368_rcv_dcc_set(struct snd_kcontrol *kcontrol,
 	regmap_write(priv->regmap, MT6368_AFE_DCCLK_CFG2, 0x10);
 
 	/* phone mic */
+#if IS_ENABLED(CONFIG_SND_SOC_MIC_BIAS_2P5)
+	/* Enable MICBIAS0, MISBIAS0 = 2P5V */
+	regmap_write(priv->regmap, MT6368_AUDENC_ANA_CON31, 0x51);
+#else
 	/* Enable MICBIAS0, MISBIAS0 = 1P9V */
 	regmap_write(priv->regmap, MT6368_AUDENC_ANA_CON31, 0x21);
+#endif
 	regmap_write(priv->regmap, MT6368_AUDENC_ANA_CON32, 0x0);
 
 	/* dcc precharge */

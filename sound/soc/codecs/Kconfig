@@ -94,6 +94,13 @@ config SND_SMARTPA_AW882XX
 	help
 	    This option enables support for aw882xxseries Smart PA.
 
+config SND_SOC_MIC_BIAS_2P5
+    tristate "Enable 2.5V microphone bias voltage"
+	help
+	    Enable this option to configure the MT6368 codec microphone bias voltage to 2.5V.
+	    This is required for specific hardware, such as the 'merc' project.
+	    If disabled, the voltage defaults to 1.9V.
+
 config SND_SOC_MT6338
 	tristate "MediaTek MT6338 Codec driver"
 	depends on MFD_MT6338
