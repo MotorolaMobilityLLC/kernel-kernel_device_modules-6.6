@@ -67,4 +67,12 @@ config UWB_USES_MTK_RESERVED_CLOCK
     default n
     help
       Use mtk reserved clock PMIC_RFCK_BUF2B for qorvo uwb
+
+config MOTO_ENABLE_MDPF
+    tristate "Enable moto dynamic performance feature"
+    default n
+    help
+      This feature will allow the scheduler to maintain more detailed
+      mvp scheduling of MDPF tasks (uclamp inheritance).
+
 endmenu
