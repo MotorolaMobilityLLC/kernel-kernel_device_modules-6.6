@@ -1480,6 +1480,35 @@ static int aw882xx_get_rx_en(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+static int aw882xx_get_rcv_dsense_gpio(struct snd_kcontrol *kcontrol,
+	struct snd_ctl_elem_value *ucontrol)
+{
+	return 0;
+}
+
+static int aw882xx_set_rcv_dsense_gpio(struct snd_kcontrol *kcontrol,
+	struct snd_ctl_elem_value *ucontrol)
+{
+
+	unsigned int ctrl_value = 0;
+	aw_snd_soc_codec_t *codec =
+		aw_componet_codec_ops.kcontrol_codec(kcontrol);
+	struct aw882xx *aw882xx =
+		aw_componet_codec_ops.codec_get_drvdata(codec);
+
+	ctrl_value = ucontrol->value.integer.value[0];
+	if (gpio_is_valid(aw882xx->rcv_dsense_gpio)) {
+		if (ctrl_value == 1) {
+			aw_dev_info(aw882xx->dev, "aw882xx set rcv_dsense_gpio to 1");
+			gpio_set_value_cansleep(aw882xx->rcv_dsense_gpio, 1);
+		} else {
+			aw_dev_info(aw882xx->dev, "aw882xx set rcv_dsense_gpio to 0");
+			gpio_set_value_cansleep(aw882xx->rcv_dsense_gpio, 0);
+		}
+	}
+	return 0;
+}
+
 static int aw882xx_set_tx_en(struct snd_kcontrol *kcontrol,
 	struct snd_ctl_elem_value *ucontrol)
 {
@@ -1740,7 +1769,8 @@ static struct snd_kcontrol_new aw882xx_controls[] = {
 		aw882xx_get_fade_out_time, aw882xx_set_fade_out_time),
 	SOC_SINGLE_EXT("aw882xx_hal_monitor_time", 0, 0, 100000, 0,
 		aw882xx_hal_get_monitor_time, aw882xx_hal_set_monitor_time),
-
+	SOC_SINGLE_EXT("rcv_dsense_gpio", 0, 0, 1, 0,
+		aw882xx_get_rcv_dsense_gpio, aw882xx_set_rcv_dsense_gpio),
 };
 
 static struct snd_kcontrol_new aw882xx_spin_control[] = {
@@ -2160,6 +2190,7 @@ static int aw882xx_parse_gpio_dt(struct aw882xx *aw882xx,
 	if (!np) {
 		aw882xx->reset_gpio = -1;
 		aw882xx->irq_gpio = -1;
+		aw882xx->rcv_dsense_gpio = -1;
 		return -EINVAL;
 	}
 
@@ -2175,6 +2206,11 @@ static int aw882xx_parse_gpio_dt(struct aw882xx *aw882xx,
 	else
 		aw_dev_info(aw882xx->dev, "irq gpio provided ok.");
 
+	aw882xx->rcv_dsense_gpio = of_get_named_gpio(np, "rcv-dsense-gpio", 0);
+	if (aw882xx->rcv_dsense_gpio < 0)
+		aw_dev_info(aw882xx->dev, "no rcv-dsense-gpio provided");
+	else
+		aw_dev_info(aw882xx->dev, "rcv-dsense-gpio provided ok");
 
 	return 0;
 }
@@ -2237,6 +2273,15 @@ static int aw882xx_gpio_request(struct aw882xx *aw882xx)
 		}
 	}
 
+	if (gpio_is_valid(aw882xx->rcv_dsense_gpio)) {
+		ret = devm_gpio_request_one(aw882xx->dev, aw882xx->rcv_dsense_gpio,
+			GPIOF_OUT_INIT_HIGH, "aw882xx_rcv_dsense");
+		if (ret) {
+			aw_dev_err(aw882xx->dev, "rcv dsense gpio request failed");
+			return ret;
+		}
+	}
+
 	return 0;
 }
 
@@ -2262,6 +2307,14 @@ static int aw882xx_gpio_free(struct aw882xx *aw882xx)
 		gpio_free(aw882xx->irq_gpio);
 	#else
 		devm_gpio_free(aw882xx->dev, aw882xx->irq_gpio);
+	#endif
+	}
+
+	if (gpio_is_valid(aw882xx->rcv_dsense_gpio)) {
+	#ifdef AW_KERNEL_VER_OVER_6_0_0
+		gpio_free(aw882xx->rcv_dsense_gpio);
+	#else
+		devm_gpio_free(aw882xx->dev, aw882xx->rcv_dsense_gpio);
 	#endif
 	}
 

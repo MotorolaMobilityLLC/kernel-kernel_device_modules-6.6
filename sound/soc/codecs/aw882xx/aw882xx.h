@@ -188,6 +188,7 @@ struct aw882xx {
 
 	int reset_gpio;
 	int irq_gpio;
+	int rcv_dsense_gpio;
 	unsigned char fw_status;
 	unsigned char fw_retry_cnt;
 	unsigned char rw_reg_addr;	/* rw attr node store read addr */
