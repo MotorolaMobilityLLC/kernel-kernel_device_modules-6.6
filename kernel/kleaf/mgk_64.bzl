@@ -1198,7 +1198,7 @@ def get_overlay_modules_list():
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/touchscreen/goodix_thp:goodix_brl_thp")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/misc/ets_fod_mmi_u:ets_fod_mmi_u")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/misc/anc_fps_mmi:anc_fps_mmi")
-        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/awinic/aw86927:aw86927")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/awinic/aw86938s:aw86938s")
         mgk_64_device_modules.append("sound/soc/codecs/aw882xx/snd-soc-aw882xx.ko")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/awinic/sarsensor:awinic_sar")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/sx937x:sx937x_sar")
