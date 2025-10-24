@@ -1976,7 +1976,11 @@ static void mtk_find_best_candidates(struct cpumask *candidates, struct task_str
 #endif
 			track_sched_cpu_util(p, cpu, min_cap, max_cap);
 
+#if !IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
 			if (!is_vip) {
+#else
+			if (!is_vip || cpumask_empty(&vip_candidate)) {
+#endif
 				if (!cpumask_test_cpu(cpu, p->cpus_ptr))
 					continue;
 
@@ -2158,6 +2162,10 @@ void mtk_find_energy_efficient_cpu(void *data, struct task_struct *p, int prev_c
 	bool is_vip = false;
 	int vip_prio = NOT_VIP;
 	struct cpumask vip_candidate;
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+	int min_num_vip_cpu = -1;
+	unsigned int num_vip = 0, min_num_vip_in_cpu = UINT_MAX;
+#endif
 #if IS_ENABLED(CONFIG_MTK_SCHED_VIP_TASK)
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 	int loom_select_reason = -1;
@@ -2197,7 +2205,12 @@ void mtk_find_energy_efficient_cpu(void *data, struct task_struct *p, int prev_c
 
 	pd = rcu_dereference(rd->pd);
 #if IS_ENABLED(CONFIG_MTK_SCHED_VIP_TASK)
-	if (is_vip) {
+#if !IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+  	if (is_vip) {
+#else
+	cpumask_clear(&vip_candidate);
+	if (unlikely(!moto_sched_enabled) && is_vip) {
+#endif
 		if (vip_in_gh)
 			mtk_get_gear_indicies(p, &order_index, &end_index, &reverse);
 		vip_candidate = find_min_num_vip_cpus(pd, p, vip_prio, &allowed_cpu_mask,
@@ -2378,6 +2391,27 @@ fail:
 
 	rcu_read_lock();
 
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+	if (likely(moto_sched_enabled) && is_vip && pd) {
+		for (; pd; pd = pd->next) {
+			cpumask_and(cpus, perf_domain_span(pd), &allowed_cpu_mask);
+			for_each_cpu(cpu, cpus) {
+				num_vip = sum_num_vip_in_cpu(cpu);
+				if (min_num_vip_in_cpu > num_vip) {
+					min_num_vip_cpu = cpu;
+					min_num_vip_in_cpu = num_vip;
+				}
+			}
+		}
+
+		if (min_num_vip_cpu != -1) {
+			*new_cpu = min_num_vip_cpu;
+			backup_reason = LB_BACKUP_VIP;
+			goto backup_unlock;
+		}
+	}
+#endif
+
 #if IS_ENABLED(CONFIG_MTK_SCHED_VIP_TASK)
 	if (is_vip) {
 		struct cpumask temp_mask;
@@ -2497,9 +2531,39 @@ done:
 		trace_sched_find_energy_efficient_cpu(in_irq, best_delta, best_energy_cpu,
 				best_energy_cpu, idle_max_spare_cap_cpu, sys_max_spare_cap_cpu);
 	if (trace_sched_select_task_rq_enabled()) {
+#if !IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
 		trace_sched_select_task_rq(p, in_irq, select_reason, backup_reason, prev_cpu,
 				*new_cpu, task_util(p), task_util_est(p), uclamp_task_util(p),
 				latency_sensitive, sync, &effective_softmask);
+#else
+		struct trace_info_sched_select_task_rq info = {
+			.pid                   = p->pid,
+#if IS_ENABLED(CONFIG_ARM64)
+			.compat_thread         = is_compat_thread(task_thread_info(p)),
+#else
+			.compat_thread         = 0;
+#endif
+			.in_irq                = in_irq,
+			.policy                = select_reason,
+			.backup_reason         = backup_reason,
+			.prev_cpu              = prev_cpu,
+			.target_cpu            = *new_cpu,
+			.task_util             = task_util(p),
+			.task_util_est         = task_util_est(p),
+			.boost                 = uclamp_task_util(p),
+			.task_mask             = p->cpus_ptr->bits[0],
+			.effective_softmask    = effective_softmask.bits[0],
+			.prefer                = latency_sensitive,
+			.sync_flag             = sync,
+			.cpuctl_grp_id         = sched_cgroup_state(p, cpu_cgrp_id),
+			.cpuset_grp_id         = sched_cgroup_state(p, cpuset_cgrp_id),
+			/* Count mtk+moto vip tasks */
+			.nr_vip                = is_vip ? sum_num_vip_in_cpu(*new_cpu) : -1,
+			/* Mtk vip task is start from WORKER_VIP, count mtk vip tasks */
+			.nr_mtk_vip            = is_vip ? get_num_higher_prio_vip(*new_cpu, WORKER_VIP - 1) : -1,
+		};
+		trace_sched_select_task_rq(&info);
+#endif //IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
 	}
 	if (trace_sched_effective_mask_enabled()) {
 		struct soft_affinity_task *sa_task = &((struct mtk_task *)

@@ -12,6 +12,30 @@
 #include <linux/tracepoint.h>
 #include <linux/compat.h>
 
+#ifndef _SCHED_TRACE_INFO_
+#define _SCHED_TRACE_INFO_
+struct trace_info_sched_select_task_rq {
+	unsigned int pid;
+	int compat_thread;
+	bool in_irq;
+	int policy;
+	int backup_reason;
+	int prev_cpu;
+	int target_cpu;
+	int task_util;
+	int task_util_est;
+	int boost;
+	int sync_flag;
+	long task_mask;
+	long effective_softmask;
+	bool prefer;
+	int cpuctl_grp_id;
+	int cpuset_grp_id;
+	int nr_vip;
+	int nr_mtk_vip;
+};
+#endif
+
 #ifdef CREATE_TRACE_POINTS
 int sched_cgroup_state(struct task_struct *p, int subsys_id)
 {
@@ -336,6 +360,7 @@ TRACE_EVENT(sched_target_max_spare_cpu,
 
 TRACE_EVENT(sched_select_task_rq,
 
+#if !IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
 	TP_PROTO(struct task_struct *tsk, bool in_irq,
 		int policy, int backup_reason, int prev_cpu, int target_cpu,
 		int task_util, int task_util_est, int boost, bool prefer,
@@ -343,6 +368,11 @@ TRACE_EVENT(sched_select_task_rq,
 
 	TP_ARGS(tsk, in_irq, policy, backup_reason, prev_cpu, target_cpu, task_util, task_util_est,
 		boost, prefer, sync_flag, effective_softmask),
+#else
+	TP_PROTO(struct trace_info_sched_select_task_rq *info),
+
+	TP_ARGS(info),	
+#endif
 
 	TP_STRUCT__entry(
 		__field(pid_t, pid)
@@ -361,8 +391,13 @@ TRACE_EVENT(sched_select_task_rq,
 		__field(int, sync_flag)
 		__field(int, cpuctl_grp_id)
 		__field(int, cpuset_grp_id)
+#if IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
+		__field(int, nr_vip)
+		__field(int, nr_mtk_vip)
+#endif
 		),
 
+#if !IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
 	TP_fast_assign(
 		__entry->pid        = tsk->pid;
 #if IS_ENABLED(CONFIG_ARM64)
@@ -385,9 +420,36 @@ TRACE_EVENT(sched_select_task_rq,
 		__entry->cpuctl_grp_id = sched_cgroup_state(tsk, cpu_cgrp_id);
 		__entry->cpuset_grp_id = sched_cgroup_state(tsk, cpuset_cgrp_id);
 		),
+#else
+	TP_fast_assign(
+		__entry->pid                = info->pid;
+		__entry->compat_thread      = info->compat_thread;
+		__entry->in_irq             = info->in_irq;
+		__entry->policy             = info->policy;
+		__entry->backup_reason      = info->backup_reason;
+		__entry->prev_cpu           = info->prev_cpu;
+		__entry->target_cpu         = info->target_cpu;
+		__entry->task_util          = info->task_util;
+		__entry->task_util_est      = info->task_util_est;
+		__entry->boost              = info->boost;
+		__entry->task_mask          = info->task_mask;
+		__entry->effective_softmask = info->effective_softmask;
+		__entry->prefer             = info->prefer;
+		__entry->sync_flag          = info->sync_flag;
+		__entry->cpuctl_grp_id      = info->cpuctl_grp_id;
+		__entry->cpuset_grp_id      = info->cpuset_grp_id;
+		__entry->nr_vip             = info->nr_vip;
+		__entry->nr_mtk_vip         = info->nr_mtk_vip;
+		),
+#endif
 
+#if !IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
 	TP_printk(
 		"pid=%4d 32-bit=%d in_irq=%d policy=0x%08x backup_reason=0x%04x pre-cpu=%d target=%d util=%d util_est=%d uclamp=%d mask=0x%lx eff_softmask=0x%lx latency_sensitive=%d sync=%d cpuctl=%d cpuset=%d",
+#else
+	TP_printk(
+		"pid=%4d 32-bit=%d in_irq=%d policy=0x%08x backup_reason=0x%04x pre-cpu=%d target=%d util=%d util_est=%d uclamp=%d mask=0x%lx eff_softmask=0x%lx latency_sensitive=%d sync=%d cpuctl=%d cpuset=%d nr_vip=%d nr_mtk_vip=%d",
+#endif
 		__entry->pid,
 		__entry->compat_thread,
 		__entry->in_irq,
@@ -403,7 +465,13 @@ TRACE_EVENT(sched_select_task_rq,
 		__entry->prefer,
 		__entry->sync_flag,
 		__entry->cpuctl_grp_id,
+#if !IS_ENABLED(CONFIG_SCHED_MOTO_UNFAIR)
 		__entry->cpuset_grp_id)
+#else
+		__entry->cpuset_grp_id,
+		__entry->nr_vip,
+		__entry->nr_mtk_vip)
+#endif
 );
 
 TRACE_EVENT(sched_effective_mask,
