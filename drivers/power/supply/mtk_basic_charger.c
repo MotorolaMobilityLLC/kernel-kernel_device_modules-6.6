@@ -506,7 +506,7 @@ done:
 	}
 
 	/* For TC_018, pleasae don't modify the format */
-	chr_err("m:%d chg1:%d,%d,%d,%d chg2:%d,%d,%d,%d dvchg1:%d sc:%d %d %d type:%d:%d usb_unlimited:%d usbif:%d usbsm:%d ii:%d,%d aicl:%d atm:%d bm:%d b:%d\n",
+	chr_err("m:%d chg1:%d,%d,%d,%d chg2:%d,%d,%d,%d dvchg1:%d sc:%d %d %d type:%d:%d usb_unlimited:%d usbif:%d usbsm:%d ii:%d,%d aicl:%d atm:%d bm:%d b:%d fac_c:%d\n",
 		info->config,
 		_uA_to_mA(pdata->thermal_input_current_limit),
 		_uA_to_mA(pdata->thermal_charging_current_limit),
@@ -526,7 +526,7 @@ done:
 		_uA_to_mA(pdata->usb_input_current_limit),
 		_uA_to_mA(pdata->pd_input_current_limit),
 		pdata->input_current_limit_by_aicl, info->atm_enabled,
-		info->bootmode, is_basic);
+		info->bootmode, is_basic, info->factory_fast_charging_enable);
 
 	return is_basic;
 }

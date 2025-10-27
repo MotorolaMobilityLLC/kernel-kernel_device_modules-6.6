@@ -3069,7 +3069,7 @@ static bool charger_init_algo(struct mtk_charger *info)
 		chr_err("%s, Can't found blance charger\n", __func__);
 	}
 
-	if (info->mmi.factory_mode) {
+	if (info->mmi.factory_mode && !info->factory_fast_charging_enable) {
 		/* Disable charging when enter ATM mode(factory mode) */
 		mtk_charger_tcmd_set_usb_current((void *)info, 2000);
 	}
@@ -6630,6 +6630,7 @@ static void mot_chg_get_atm_mode(struct mtk_charger *info)
 		if (!strncmp(value, "enable", strlen("enable"))) {
 			info->atm_enabled = true;
 			factory_charging_enable = false;
+			info->factory_fast_charging_enable = false;
 		}
 		chr_err("%s: value = %s  enable %d\n", __func__, value,info->atm_enabled);
 	}
@@ -7329,6 +7330,24 @@ static int  mtk_charger_tcmd_set_chg_enable(void *input, int  val)
 	return ret;
 }
 
+static int  mtk_charger_tcmd_set_fast_chg_enable(void *input, int  val)
+{
+	struct mtk_charger *cm = (struct mtk_charger *)input;
+	int ret = 0;
+
+	val = !!val;
+	charger_dev_enable(cm->dvchg1_dev, val);
+
+	cm->factory_fast_charging_enable = val;
+	cm->mmi.enable_charging_limit = !val;
+	val = val ? EVENT_RECHARGE : EVENT_DISCHARGE;
+	_wake_up_charger(cm);
+	//ret = mtk_charger_notifier(cm, val);
+	//charger_dev_do_event(info->chg1_dev,
+	//				val, 0);
+	return ret;
+}
+
 static int  mtk_charger_tcmd_set_usb_enable(void *input, int  val)
 {
 	struct mtk_charger *cm = (struct mtk_charger *)input;
@@ -7413,6 +7432,44 @@ static int  mtk_charger_tcmd_get_charger_watt(void *input, int* val)
 	return ret;
 }
 
+static int  mtk_charger_tcmd_get_cp_status(void *input, int* val)
+{
+	struct charger_device *chg_dev1, *chg_dev2;
+	int rc ;
+	int num = 0;
+	bool cp1 = false, cp2 = false;
+
+	chg_dev1 = get_charger_by_name("primary_dvchg");
+	if (chg_dev1 != NULL)
+		num++;
+
+	chg_dev2 = get_charger_by_name("secondary_dvchg");
+	if (chg_dev2 != NULL)
+		num++;
+
+	if (chg_dev1) {
+    	rc = charger_dev_is_enabled(chg_dev1, &cp1);
+    	if (rc < 0) {
+        	pr_err("%s: failed to get primary cp status: %d\n", __func__, rc);
+        	return rc;
+    	}
+	}
+
+	if (chg_dev2) {
+    	rc = charger_dev_is_enabled(chg_dev2, &cp2);
+    	if (rc < 0) {
+        	pr_err("%s: failed to get secondary cp status: %d\n", __func__, rc);
+			return rc;
+    	}
+	}
+
+	*val = ((num << 4) | ((cp2 & 0x01) << 1) | (cp1 & 0x01));
+	pr_err("%s get cp status is 0x%x\n", __func__, *val);
+
+	return 0;
+
+}
+
 static int  mtk_charger_tcmd_register(struct mtk_charger *cm)
 {
 	int ret;
@@ -7421,6 +7478,7 @@ static int  mtk_charger_tcmd_register(struct mtk_charger *cm)
 	cm->chg_tcmd_client.client_id = MOTO_CHG_TCMD_CLIENT_CHG;
 
 	cm->chg_tcmd_client.set_chg_enable = mtk_charger_tcmd_set_chg_enable;
+	cm->chg_tcmd_client.set_fast_chg_enable = mtk_charger_tcmd_set_fast_chg_enable;
 	cm->chg_tcmd_client.set_usb_enable = mtk_charger_tcmd_set_usb_enable;
 
 	cm->chg_tcmd_client.get_chg_current = mtk_charger_tcmd_get_chg_current;
@@ -7434,6 +7492,7 @@ static int  mtk_charger_tcmd_register(struct mtk_charger *cm)
 
 	cm->chg_tcmd_client.get_charger_watt = mtk_charger_tcmd_get_charger_watt;
 
+	cm->chg_tcmd_client.get_cp_status = mtk_charger_tcmd_get_cp_status;
 	ret = moto_chg_tcmd_register(&cm->chg_tcmd_client);
 
 	return ret;

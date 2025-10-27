@@ -657,6 +657,7 @@ struct mtk_charger {
 	bool en_power_path;
 	/* ATM */
 	bool atm_enabled;
+	bool factory_fast_charging_enable;
 
 	const char *algorithm_name;
 	const char *curr_select_name;

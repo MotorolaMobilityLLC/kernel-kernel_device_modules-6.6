@@ -26,6 +26,7 @@ struct moto_chg_tcmd_client {
 	int (*get_chg_current)(void *input, int* val);//unit mA
 	int (*set_chg_current)(void *input, int val);//unit mA
 	int (*set_chg_enable)(void *input, int val);
+	int (*set_fast_chg_enable)(void *input, int val);
 
 	int (*get_usb_current)(void *input, int* val);//unit mA
 	int (*set_usb_current)(void *input, int val);//unit mA
@@ -44,6 +45,7 @@ struct moto_chg_tcmd_client {
 	int (*set_bat_cycle)(void *input, int val);
 
 	int (*get_adc_value)(void *input, int channel, int* val);
+	int (*get_cp_status)(void *input, int* val);
 	/*wireless*/
 	int (*get_chip_id)(void *input);
 	int (*wls_en)(void *input, bool val);

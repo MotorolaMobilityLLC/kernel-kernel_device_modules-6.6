@@ -73,6 +73,7 @@ struct moto_chg_tcmd_data {
 	int usb_current;
 
 	int force_chg_enable_flag;
+	int force_fast_chg_enable_flag;
 	int pre_chg_current;
 	int chg_current;
 	int chg_type;
@@ -91,6 +92,7 @@ struct moto_chg_tcmd_data {
 	int ntc_r_pull;
 	int adc_channel_list[MOTO_ADC_TCMD_CHANNEL_MAX];
 	int cur_adc_channel;
+	int cp_status;
 };
 
 /*Struct pointer's work efficiency may be bester than list head*/
@@ -432,6 +434,82 @@ end:
 }
 static DEVICE_ATTR(force_chg_auto_enable, S_IWUSR | S_IRUGO,
 	force_chg_auto_enable_show, force_chg_auto_enable_store);
+
+static ssize_t force_fast_chg_auto_enable_show(struct device *dev, struct device_attribute *attr, char *buf)
+{
+	struct platform_device *pdev = to_platform_device(dev);
+	struct moto_chg_tcmd_data *data = platform_get_drvdata(pdev);
+
+	return snprintf(buf, PAGE_SIZE, "%d\n", data->force_fast_chg_enable_flag);
+}
+
+static ssize_t force_fast_chg_auto_enable_store(struct device *dev, struct device_attribute *attr,
+									const char *buf, size_t count)
+{
+	struct platform_device *pdev = to_platform_device(dev);
+	struct  moto_chg_tcmd_data *data = platform_get_drvdata(pdev);
+	int ret;
+	int val;
+
+	if (!chg_client) {
+		pr_err("%s chg_client is null\n", __func__);
+		goto end;
+	}
+
+	ret = kstrtouint(buf, 10, &val);
+	if (ret) {
+		pr_info("%s, %s not a valide buf(%d)\n", __func__, buf, ret);
+		goto end;
+	}
+
+	if (!!val) {
+		ret = chg_client->set_fast_chg_enable(chg_client->data,
+					val);
+		if (ret) {
+			pr_err("%s get chg type fail %d\n", __func__, ret);
+			goto end;
+		}
+		ret = chg_client->set_usb_current(chg_client->data,
+						val ? 3000 : 2000);
+		if (ret) {
+			pr_err("%s set usb cur fail %d\n", __func__, ret);
+			goto end;
+		}
+	}
+
+	data->force_fast_chg_enable_flag = val;
+
+end:
+	return count;
+}
+static DEVICE_ATTR(force_fast_chg_auto_enable, S_IWUSR | S_IRUGO,
+	force_fast_chg_auto_enable_show, force_fast_chg_auto_enable_store);
+
+static ssize_t cp_status_check_show(struct device *dev, struct device_attribute *attr, char *buf)
+{
+	struct platform_device *pdev = to_platform_device(dev);
+	struct  moto_chg_tcmd_data *data = platform_get_drvdata(pdev);
+	int ret;
+	int val = 0;
+
+	if (!chg_client) {
+		pr_err("%s chg_client is null\n", __func__);
+		return 0;
+	}
+
+	ret = chg_client->get_cp_status(chg_client->data,
+					&val);
+
+	if (ret)
+		pr_err("%s get cp status %d fail %d\n", __func__, val, ret);
+
+	data->cp_status = val;
+
+	return snprintf(buf, PAGE_SIZE, "%d\n", data->cp_status);
+}
+
+static DEVICE_ATTR(cp_status_check, S_IRUGO,
+	cp_status_check_show, NULL);
 
 static ssize_t force_chg_iusb_show(struct device *dev, struct device_attribute *attr, char *buf)
 {
@@ -1204,6 +1282,7 @@ static struct attribute *moto_chg_tcmd_attrs[] = {
 	&dev_attr_data.attr,
 	&dev_attr_force_chg_usb_suspend.attr,
 	&dev_attr_force_chg_auto_enable.attr,
+	&dev_attr_force_fast_chg_auto_enable.attr,
 	&dev_attr_force_chg_iusb.attr,
 	&dev_attr_force_chg_ibatt.attr,
 	&dev_attr_force_chg_fail_clear.attr,
@@ -1223,6 +1302,7 @@ static struct attribute *moto_chg_tcmd_attrs[] = {
 	&dev_attr_wireless_en.attr,
 	&dev_attr_wireless_chip_id.attr,
 	&dev_attr_batt_id.attr,
+	&dev_attr_cp_status_check.attr,
 	NULL,
 };
 
