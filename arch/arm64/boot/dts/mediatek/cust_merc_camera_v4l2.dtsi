@@ -298,13 +298,13 @@
             gpio = <&pio 179 0x0>;
         };
 
-        cam_rt_afvdd_ldo: gpio174-fixed {
+        cam_rt_afvdd_ldo: gpio185-fixed {
             compatible = "regulator-fixed";
             regulator-name = "rt_afvdd_gpio_regulator";
             regulator-min-microvolt = <3300000>;
             regulator-max-microvolt = <3300000>;
             enable-active-high;
-            gpio = <&pio 174 0x0>;
+            gpio = <&pio 185 0x0>;
         };
 };
 
