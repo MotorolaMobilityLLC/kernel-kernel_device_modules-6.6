@@ -1429,6 +1429,48 @@ static void ccci_rpc_work_helper(struct port_t *port, struct rpc_pkt *pkt,
 		}
 #endif
 
+#ifdef CONFIG_MOTO_SWTP_CUST
+	case IPC_RPC_RFCABLE_OP:
+		{
+			unsigned int rfcable_op = 0;
+			int val = 0;
+
+			if (pkt_num != 1) {
+				CCCI_ERROR_LOG(0, RPC,
+					"invalid parameter for [0x%X]: pkt_num=%d!\n",
+					p_rpc_buf->op_id, pkt_num);
+				tmp_data[0] = FS_PARAM_ERROR;
+				goto rfcable_err;
+			}
+
+			rfcable_op = *(unsigned int *)(pkt[0].buf);
+			if (rfcable_op == 0){
+				val = get_rfcable_state();
+			}
+			else if (rfcable_op == 1){
+				set_rfcable_monitor_state(true);
+			}
+			else if (rfcable_op == 2){
+				set_rfcable_monitor_state(false);
+			}
+			else if (rfcable_op == 3){
+				force_modem_reset();
+			}
+
+			tmp_data[0] = val;
+			CCCI_NORMAL_LOG(0, RPC, "[0x%X]: rfcable op=%d, val=%d\n",
+				p_rpc_buf->op_id, rfcable_op, tmp_data[0]);
+
+ rfcable_err:
+			pkt_num = 0;
+			pkt[pkt_num].len = sizeof(unsigned int);
+			pkt[pkt_num++].buf = (void *)&tmp_data[0];
+			pkt[pkt_num].len = sizeof(unsigned int);
+			pkt[pkt_num++].buf = (void *)&tmp_data[0];
+			break;
+		}
+#endif
+
 #ifdef CONFIG_MOTO_CCCI_SEC_SUPPORT
 	case IPC_RPC_CIDDATA_OP:
 		{
