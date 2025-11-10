@@ -44,12 +44,15 @@
 		goodix,power-on-delay-us = <100000>; /*300ms*/
 		goodix,power-off-delay-us = <10000>;
 
-		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_spi_mode";
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_spi_mode", "stylus_clk_active", "stylus_clk_suspend";
 		pinctrl-0 = <&ctp_gt9916_reset_active &ctp_gt9916_int_active>;
 		pinctrl-1 = <&ctp_gt9916_int_suspend &ctp_gt9916_reset_suspend>;
 		pinctrl-2 = <&ctp_gt9916_spi_mode>;
+		pinctrl-3 = <&stylus_clk_active>;
+		pinctrl-4 = <&stylus_clk_suspend>;
 		goodix,edge-ctrl;
 		goodix,interpolation-ctrl;
+		goodix,stylus-interpolation-ctrl;
 		goodix,gesture-wait-pm;
 		goodix,sample-ctrl;
 		//goodix,pocket-mode-ctrl;
@@ -59,10 +62,46 @@
 		mmi,supported_gesture_type = <0x07>;
 		mmi,resolution_boost = <16>;
 		mtk-charger = <&mt6375_chg>;
-		//goodix,stylus_mode-ctrl;
+		goodix,stylus_mode-ctrl;
 
 		//goodix,sched-priority = <90>;
 		//goodix,cpu-affinity = <0xf0>;
+		/* report rate config example, without fps info */
+		goodix,report-rate-config {
+			goodix,rate-config-count = /bits/ 8 <0x02>;
+			goodix,interpolation-ctrl;
+
+			/* config item 0 */
+			goodix,report-rate-config-0 = [
+				00
+				00 82 //130HZ
+				9D 03
+			];
+
+			/* config item 1 */
+			goodix,report-rate-config-1 = [
+				01
+				01 2C //300Hz
+				9D 02
+			];
+		};
+
+		/* stylus report rate config */
+		goodix,stylus-report-rate-config {
+			goodix,rate-config-count = /bits/ 8 <0x02>;
+
+			/* config item 0, default */
+			goodix,stylus-report-rate-config-0 = [
+				00 B4 //report rate 180HZ
+				CE 01 //command
+			];
+
+			/* config item 1, high */
+			goodix,stylus-report-rate-config-1 = [
+				01 68 //360Hz
+				CE 00
+			];
+		};
 	};
 };
 
@@ -96,6 +135,18 @@
 	ctp_gt9916_reset_suspend: reset1-suspend {
 		pins-cmd-dat {
 			pinmux = <PINMUX_GPIO60__FUNC_GPIO60>;
+			output-low;
+		};
+	};
+	stylus_clk_active: stylus_clk_active {
+		pins-cmd-dat {
+			pinmux = <PINMUX_GPIO78__FUNC_GPIO78>;
+			output-high;
+		};
+	};
+	stylus_clk_suspend: stylus_clk_suspend {
+		pins-cmd-dat {
+			pinmux = <PINMUX_GPIO78__FUNC_GPIO78>;
 			output-low;
 		};
 	};
