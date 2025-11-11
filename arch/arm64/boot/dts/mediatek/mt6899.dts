@@ -14809,7 +14809,7 @@ sw_info,frame_id,custom,pipeline_stage,RPID,UID";
 			status = "okay";
 			reg = <0 0x1e050000 0 0x9000>, /* ITCM */
 				<0 0x1e020000 0 0x8000>; /* DTCM */
-			system = <0 0x50000000 0 0xc00000>;
+			system = <0 0x50000000 0 0xd00000>;
 			interrupts = <GIC_SPI 256 IRQ_TYPE_LEVEL_HIGH 0>,
 				<GIC_SPI 258 IRQ_TYPE_LEVEL_HIGH 0>,
 				<GIC_SPI 260 IRQ_TYPE_LEVEL_HIGH 0>;
@@ -14824,7 +14824,7 @@ sw_info,frame_id,custom,pipeline_stage,RPID,UID";
 			status = "okay";
 			reg = <0 0x1e0c0000 0 0x9000>, /* ITCM */
 				<0 0x1e090000 0 0x8000>; /* DTCM */
-			system = <0 0x50c00000 0 0xa80000>;
+			system = <0 0x50d00000 0 0xa80000>;
 			interrupts = <GIC_SPI 257 IRQ_TYPE_LEVEL_HIGH 0>,
 				<GIC_SPI 259 IRQ_TYPE_LEVEL_HIGH 0>,
 				<GIC_SPI 261 IRQ_TYPE_LEVEL_HIGH 0>;
