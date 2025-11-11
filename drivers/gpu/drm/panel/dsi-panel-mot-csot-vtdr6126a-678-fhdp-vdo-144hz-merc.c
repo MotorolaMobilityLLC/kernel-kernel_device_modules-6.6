@@ -421,15 +421,15 @@ static int lcm_enable(struct drm_panel *panel)
 #define FHDP_CLK_60		   (((FHDP_CLK_60_X10 % 10) != 0) ?             \
 				(FHDP_CLK_60_X10 / 10 + 1) : (FHDP_CLK_60_X10 / 10))
 
-#define FPS_144HZ_EN		0
+#define FPS_144HZ_EN		1
 
 #if FPS_144HZ_EN
 static const struct drm_display_mode mode_144hz = {
 	.clock = FHDP_CLK_144,
 	.hdisplay = FHDP_FRAME_WIDTH,
-	.hsync_start = FHDP_FRAME_WIDTH + FHDP_HFP,//HFP
-	.hsync_end = FHDP_FRAME_WIDTH + FHDP_HFP + FHDP_HSA,//HSA
-	.htotal = FHDP_FRAME_WIDTH + FHDP_HFP + FHDP_HSA + FHDP_HBP,//HBP
+	.hsync_start = FHDP_FRAME_WIDTH + FHDP_HFP_144,//HFP
+	.hsync_end = FHDP_FRAME_WIDTH + FHDP_HFP_144 + FHDP_HSA,//HSA
+	.htotal = FHDP_FRAME_WIDTH + FHDP_HFP_144 + FHDP_HSA + FHDP_HBP,//HBP
 	.vdisplay = FHDP_FRAME_HEIGHT,
 	.vsync_start = FHDP_FRAME_HEIGHT + FHDP_VFP_144,//VFP
 	.vsync_end = FHDP_FRAME_HEIGHT + FHDP_VFP_144 + FHDP_VSA,//VSA
@@ -482,6 +482,7 @@ static struct mtk_panel_params ext_params_144hz = {
 	//.vfp_low_power = 4180,
 	.cust_esd_check = 1,
 	.esd_check_enable = 1,
+	.hs_read_bta_with_hsclk = 1,
 	.lcm_esd_check_table[0] = {
 		.cmd = 0x0A,
 		.count = 1,
@@ -496,7 +497,7 @@ static struct mtk_panel_params ext_params_144hz = {
 	.lp_perline_en = 1,
 	.vdo_per_frame_lp_enable = 1,
 	.output_mode = MTK_PANEL_DSC_SINGLE_PORT,
-
+	.dsc_param_load_mode = 0, //0: default flow; 1: key param only; 2: full control
 	.dsc_params = {
 		.enable = 1,
 		.ver = 0x12,
@@ -548,9 +549,8 @@ static struct mtk_panel_params ext_params_144hz = {
 	.change_fps_by_vfp_send_cmd = 1,
 	.dyn_fps = {
 		.switch_en = 0,
-		.vact_timing_fps = 120,
-		.dfps_cmd_grp_table[0] = {2, {0x6c, 0x00} },
-		.dfps_cmd_grp_size = 1,
+		.vact_timing_fps = 144,
+		.dfps_cmd_table[0] = {0, 2, {0x6C, 0x00} },
 	},
 
 	.panel_cellid_reg = 0x5A,
@@ -930,8 +930,7 @@ static int mtk_panel_ext_param_set(struct drm_panel *panel,
 
 	dst_fps = m ? drm_mode_vrefresh(m) : -EINVAL;
 
-	pr_info("%s:warn: dst_fps %d, tmp support 120hz only\n", __func__, dst_fps);
-	//ext->params = &ext_params_120hz;
+	pr_info("%s: dst_fps %d\n", __func__, dst_fps);
 #if 1 //TBD 60/90
 	if (dst_fps == 60) {
 		ext->params = &ext_params_60hz;
@@ -939,8 +938,12 @@ static int mtk_panel_ext_param_set(struct drm_panel *panel,
 		ext->params = &ext_params_90hz;
 	} else if (dst_fps == 120) {
 		ext->params = &ext_params_120hz;
+#if FPS_144HZ_EN
+	} else if (dst_fps == 144) {
+		ext->params = &ext_params_144hz;
+#endif
 	} else {
-		pr_err("%s, dst_fps %d\n", __func__, dst_fps);
+		pr_warn("%s, dst_fps %d unsupport\n", __func__, dst_fps);
 		ret = -EINVAL;
 	}
 #endif
