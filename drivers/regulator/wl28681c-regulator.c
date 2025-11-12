@@ -32,6 +32,8 @@ enum slg51000_regulators {
 	WL28681C_MAX_REGULATORS,
 };
 
+bool is_aw37007 = FALSE;
+
 struct wl28681c {
 	struct device *dev;
 	struct regmap *regmap;
@@ -195,6 +197,16 @@ static struct regulator_desc wl28681c_regls_desc[WL28681C_MAX_REGULATORS] = {
 	WL28681C_REGL_DESC(LDO7, ldo7, "vin2", 1372000, 8000),
 };
 
+static struct regulator_desc aw37007_regls_desc[WL28681C_MAX_REGULATORS] = {
+	WL28681C_REGL_DESC(LDO1, ldo1, "vin1", 496000, 8000),
+	WL28681C_REGL_DESC(LDO2, ldo2, "vin1", 496000, 8000),
+	WL28681C_REGL_DESC(LDO3, ldo3, "vin2", 1504000, 8000),
+	WL28681C_REGL_DESC(LDO4, ldo4, "vin2", 1504000, 8000),
+	WL28681C_REGL_DESC(LDO5, ldo5, "vin2", 1504000, 8000),
+	WL28681C_REGL_DESC(LDO6, ldo6, "vin2", 1504000, 8000),
+	WL28681C_REGL_DESC(LDO7, ldo7, "vin2", 1504000, 8000),
+};
+
 static int wl28681c_regulator_init(struct wl28681c *chip)
 {
 	struct regulator_config config = { };
@@ -221,6 +233,16 @@ static int wl28681c_regulator_init(struct wl28681c *chip)
 		0x36,//LDO7 1.804V
 	};
 
+	const unsigned int initial_voltage_aw37007[WL28681C_MAX_REGULATORS] = {
+		0x4C,//LDO1 1.104V
+		0x46,//LDO2 1.056V
+		0xA2,//LDO3 2.800V
+		0xA2,//LDO4 2.800V
+		0xA2,//LDO5 2.800V
+		0xA2,//LDO6 2.800V
+		0x25,//LDO7 1.800V
+	};
+
 	/*Disable all ldo output by default*/
 	ret = regmap_write(chip->regmap, WL28681C_LDO_EN, 0x80);
 	if (ret < 0) {
@@ -230,7 +252,11 @@ static int wl28681c_regulator_init(struct wl28681c *chip)
 	}
 
 	for (id = 0; id < WL28681C_MAX_REGULATORS; id++) {
-		chip->rdesc[id] = &wl28681c_regls_desc[id];
+		if(is_aw37007){
+			chip->rdesc[id] = &aw37007_regls_desc[id];
+		}else{
+			chip->rdesc[id] = &wl28681c_regls_desc[id];
+		}
 		rdesc = chip->rdesc[id];
 		config.regmap = chip->regmap;
 		config.dev = chip->dev;
@@ -244,14 +270,23 @@ static int wl28681c_regulator_init(struct wl28681c *chip)
 				"Failed to read the ldo register\n");
 			return ret;
 		}
-
-		ret = regmap_write(chip->regmap, ldo_regs[id], initial_voltage[id]);
-		if (ret < 0) {
-			dev_err(chip->dev,
-				"Failed to write inital voltage register\n");
-			return ret;
+		if(is_aw37007){
+			ret = regmap_write(chip->regmap, ldo_regs[id], initial_voltage_aw37007[id]);
+			if (ret < 0) {
+				dev_err(chip->dev,
+					"Failed to write inital voltage register\n");
+				return ret;
+			}
+			pr_err("wl28681c_regulator_init: LDO%d, initial value:0x%x", (id+1), initial_voltage_aw37007[id]);
+		}else{
+			ret = regmap_write(chip->regmap, ldo_regs[id], initial_voltage[id]);
+			if (ret < 0) {
+				dev_err(chip->dev,
+					"Failed to write inital voltage register\n");
+				return ret;
+			}
+			pr_err("wl28681c_regulator_init: LDO%d, initial value:0x%x", (id+1), initial_voltage[id]);
 		}
-		pr_err("wl28681c_regulator_init: LDO%d, initial value:0x%x", (id+1), initial_voltage[id]);
 
 		chip->rdev[id] = devm_regulator_register(chip->dev, rdesc,
 							 &config);
@@ -272,11 +307,20 @@ static int wl28681c_i2c_probe(struct i2c_client *client)
 	struct device *dev = &client->dev;
 	struct wl28681c *chip;
 	int error, vin1_enable_gpio,cs_gpio, ret, i;
+	unsigned int ldo_chipid = 0;
 
 	/* Set all register to initial value when probe driver to avoid register value was modified.
 	*/
 	const unsigned int initial_register[6][2] = {
 		{WL28681C_CURRENT_LIMITSEL, 	0x7f},
+		{WL28681C_LDO1_LDO2_SEQ, 	0x00},
+		{WL28681C_LDO3_LDO4_SEQ, 	0x00},
+		{WL28681C_LDO5_LDO6_SEQ, 	0x00},
+		{WL28681C_LDO7_SEQ, 		0x00},
+		{WL28681C_SEQ_STATUS, 		0x00},
+	};
+	const unsigned int initial_register_aw37007[6][2] = {
+		{WL28681C_CURRENT_LIMITSEL, 	0x53},
 		{WL28681C_LDO1_LDO2_SEQ, 	0x00},
 		{WL28681C_LDO3_LDO4_SEQ, 	0x00},
 		{WL28681C_LDO5_LDO6_SEQ, 	0x00},
@@ -340,16 +384,37 @@ static int wl28681c_i2c_probe(struct i2c_client *client)
 			error);
 		return error;
 	}
+	ret = regmap_read(chip->regmap, WL28681C_CHIP_ID, &ldo_chipid);
+	if(ret < 0){
+		dev_err(chip->dev,"Failed to read chipid\n");
+	}else{
+		dev_err(chip->dev,"Success to read chipid: 0x%x \n", ldo_chipid);
+		if(ldo_chipid == AW37007_CHIP_ID_VALUE){
+			is_aw37007 = TRUE;
+		}
+	}
+	if(is_aw37007){
+		for (i = 0; i < 6; i++) {
+			ret = regmap_write(chip->regmap, initial_register_aw37007[i][0], initial_register_aw37007[i][1]);
+			if (ret < 0) {
+				dev_err(chip->dev,"Failed to write register: 0x%x, value: 0x%x \n",
+					initial_register_aw37007[i][0], initial_register_aw37007[i][1]);
+			}
 
-	for (i = 0; i < 6; i++) {
-		ret = regmap_write(chip->regmap, initial_register[i][0], initial_register[i][1]);
-		if (ret < 0) {
-			dev_err(chip->dev,"Failed to write register: 0x%x, value: 0x%x \n",
+			dev_err(chip->dev,"Success to write register: 0x%x, value: 0x%x \n",
+				initial_register_aw37007[i][0], initial_register_aw37007[i][1]);
+		}
+	}else{
+		for (i = 0; i < 6; i++) {
+			ret = regmap_write(chip->regmap, initial_register[i][0], initial_register[i][1]);
+			if (ret < 0) {
+				dev_err(chip->dev,"Failed to write register: 0x%x, value: 0x%x \n",
+					initial_register[i][0], initial_register[i][1]);
+			}
+
+			dev_err(chip->dev,"Success to write register: 0x%x, value: 0x%x \n",
 				initial_register[i][0], initial_register[i][1]);
 		}
-
-		dev_err(chip->dev,"Success to write register: 0x%x, value: 0x%x \n",
-			initial_register[i][0], initial_register[i][1]);
 	}
 
 	ret = wl28681c_regulator_init(chip);
