@@ -25,6 +25,15 @@
 	status = "disabled";
 };
 
+&u2port0{
+        mediatek,eye-vrt = <2>; /* 0~7 */
+        mediatek,eye-term = <4>; /* 0~7 */
+        mediatek,rev6 = <3>; /* 0~3 */
+        mediatek,eye-vrt-host = <2>; /* 0~7 */
+        mediatek,eye-term-host = <4>; /* 0~7 */
+        mediatek,rev6-host = <3>; /* 0~3 */
+};
+
 &regulator_vibrator {
 	status = "disabled";
 };
