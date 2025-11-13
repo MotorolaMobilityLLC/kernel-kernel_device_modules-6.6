@@ -553,3 +553,11 @@ config SCP_DVFS_MT6771
          When the platform is MT6771 or MT8788, the macro should open.
          Say m here if is MT6771 or MT8788 project.
          If unsure, say N.
+
+config MOTO_DRDI_SUPPORT
+        bool "moto drdi support"
+        help
+          Used to enable moto drdi support,
+          which transfers product name/radio id etc to modem side.
+          Say Y here if you are need moto drdi support.
+          If unsure, say N
