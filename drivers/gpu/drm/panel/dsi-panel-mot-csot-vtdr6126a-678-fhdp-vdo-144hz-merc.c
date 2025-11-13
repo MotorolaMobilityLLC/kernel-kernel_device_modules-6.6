@@ -550,7 +550,8 @@ static struct mtk_panel_params ext_params_144hz = {
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 144,
-		.dfps_cmd_table[0] = {0, 2, {0x6C, 0x00} },
+		.dfps_cmd_grp_table[0] = {2, {0x6C, 0x00} },
+		.dfps_cmd_grp_size = 1,
 	},
 
 	.panel_cellid_reg = 0x5A,
@@ -639,7 +640,8 @@ static struct mtk_panel_params ext_params_60hz = {
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
-		.dfps_cmd_table[0] = {0, 2, {0x6C, 0x03} },
+		.dfps_cmd_grp_table[0] = {2, {0x6C, 0x03} },
+		.dfps_cmd_grp_size = 1,
 	},
 
 	.panel_cellid_reg = 0x5A,
@@ -726,7 +728,8 @@ static struct mtk_panel_params ext_params_90hz = {
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
-		.dfps_cmd_table[0] = {0, 2, {0x6C, 0x02} },
+		.dfps_cmd_grp_table[0] = {2, {0x6C, 0x02} },
+		.dfps_cmd_grp_size = 1,
 	},
 
 	.panel_cellid_reg = 0x5A,
@@ -813,7 +816,8 @@ static struct mtk_panel_params ext_params_120hz = {
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
-		.dfps_cmd_table[0] = {0, 2, {0x6C, 0x01} },
+		.dfps_cmd_grp_table[0] = {2, {0x6C, 0x01} },
+		.dfps_cmd_grp_size = 1,
 	},
 
 	.panel_cellid_reg = 0x5A,
