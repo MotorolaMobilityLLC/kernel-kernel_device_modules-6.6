@@ -75,6 +75,9 @@ static unsigned int vtdr6126a_vdo_range_min_qp[15] = {0, 4, 5, 5, 7, 7, 7, 7, 7,
 static unsigned int vtdr6126a_vdo_range_max_qp[15] = {8, 8, 9, 10, 11, 11, 11, 12, 13, 14, 14, 15, 15, 16, 17};
 static int vtdr6126a_vdo_range_bpg_ofs[15] = {2, 0, 0, -2, -4, -6, -8, -8, -8, -10, -10, -12, -12, -12, -12};
 
+#define AOD_ENABLE		1
+#define AOD_ESD_EN		1
+
 #define lcm_dcs_write_seq(ctx, seq...)                                         \
 	({                                                                     \
 		const u8 d[] = { seq };                                        \
@@ -487,8 +490,10 @@ static struct mtk_panel_params ext_params_144hz = {
 		.cmd = 0x0A,
 		.count = 1,
 		.para_list[0] = 0x9C,
-		//.para_list_aod[0] = 0xDC,
-		//.esd_check_aod_enable = 1,
+#if AOD_ESD_EN
+		.para_list_aod[0] = 0xDC,
+		.esd_check_aod_enable = 1,
+#endif
 		//.esd_read_use_hs = 1,
 	},
 	.lcm_color_mode = MTK_DRM_COLOR_MODE_DISPLAY_P3,
@@ -547,6 +552,7 @@ static struct mtk_panel_params ext_params_144hz = {
 	.lfr_minimum_fps = 60,
 
 	.change_fps_by_vfp_send_cmd = 1,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 144,
@@ -576,8 +582,10 @@ static struct mtk_panel_params ext_params_60hz = {
 		.cmd = 0x0A,
 		.count = 1,
 		.para_list[0] = 0x9C,
-		//.para_list_aod[0] = 0xDC,
-		//.esd_check_aod_enable = 1,
+#if AOD_ESD_EN
+		.para_list_aod[0] = 0xDC,
+		.esd_check_aod_enable = 1,
+#endif
 		//.esd_read_use_hs = 1,
 	},
 	.lcm_color_mode = MTK_DRM_COLOR_MODE_DISPLAY_P3,
@@ -636,7 +644,7 @@ static struct mtk_panel_params ext_params_60hz = {
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 	.change_fps_by_vfp_send_cmd = 1,
-	//.fps_switch_cmd_to_vdo_data_delay_us = 10,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
@@ -664,8 +672,10 @@ static struct mtk_panel_params ext_params_90hz = {
 		.cmd = 0x0A,
 		.count = 1,
 		.para_list[0] = 0x9C,
-		//.para_list_aod[0] = 0xDC,
-		//.esd_check_aod_enable = 1,
+#if AOD_ESD_EN
+		.para_list_aod[0] = 0xDC,
+		.esd_check_aod_enable = 1,
+#endif
 		//.esd_read_use_hs = 1,
 	},
 	.lcm_color_mode = MTK_DRM_COLOR_MODE_DISPLAY_P3,
@@ -724,7 +734,7 @@ static struct mtk_panel_params ext_params_90hz = {
 	.lfr_minimum_fps = 60,
 
 	.change_fps_by_vfp_send_cmd = 1,
-	//.fps_switch_cmd_to_vdo_data_delay_us = 10,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
@@ -753,8 +763,10 @@ static struct mtk_panel_params ext_params_120hz = {
 		.cmd = 0x0A,
 		.count = 1,
 		.para_list[0] = 0x9C,
-		//.para_list_aod[0] = 0xDC,
-		//.esd_check_aod_enable = 1,
+#if AOD_ESD_EN
+		.para_list_aod[0] = 0xDC,
+		.esd_check_aod_enable = 1,
+#endif
 		//.esd_read_use_hs = 1,
 	},
 	.lcm_color_mode = MTK_DRM_COLOR_MODE_DISPLAY_P3,
@@ -812,7 +824,7 @@ static struct mtk_panel_params ext_params_120hz = {
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 	.change_fps_by_vfp_send_cmd = 1,
-	//.fps_switch_cmd_to_vdo_data_delay_us = 10,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
@@ -836,12 +848,16 @@ static int panel_ata_check(struct drm_panel *panel)
 	return 1;
 }
 
+#define AOD_LIGHT_MODE_BL_HIGH		0	// High brightness 160nit
+#define AOD_LIGHT_MODE_BL_MID		1	// Mid brightness 60nit
+#define AOD_LIGHT_MODE_BL_LOW		2	// Low brightness 5nit
+
 static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	void *handle, unsigned int level)
 {
 	struct lcm *ctx = g_ctx;
 	char bl_tb[] = {0x51, 0x3F, 0xff};
-#if 0 //AOD TBD
+#if AOD_ENABLE
 	char bl_tb_aod[] = {0x6D, 0x02};
 	unsigned int aod_light_mode = 0;
 	static unsigned int current_aod_light_mode = 0;
@@ -856,16 +872,18 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	if (!cb)
 		return -1;
 
-	printk("%s enter  \n",__func__);
-	printk("%s backlight level = %d  \n",__func__,level);
+	pr_info("%s backlight level = %d  \n",__func__,level);
 	bl_tb[1] = (level >> 8) & 0x3F;
 	bl_tb[2] = level & 0xFF;
 	cb(dsi, handle, bl_tb, ARRAY_SIZE(bl_tb));
 
-#if 0 //AOD TBD
-	if (level > 7300) aod_light_mode = 2;
-	else if (level > 4400) aod_light_mode =1;
-	else aod_light_mode = 0;
+#if AOD_ENABLE
+	if (level > 7300)
+		aod_light_mode = AOD_LIGHT_MODE_BL_HIGH;
+	else if (level > 4400)
+		aod_light_mode = AOD_LIGHT_MODE_BL_MID;
+	else
+		aod_light_mode = AOD_LIGHT_MODE_BL_LOW;
 
 	bl_tb_aod[1] = aod_light_mode;
 	if (current_aod_light_mode != aod_light_mode) {
@@ -1240,11 +1258,11 @@ static int panel_doze_area(struct drm_panel *panel,
 }
 #endif
 
-#if 0 //AOD TBD
+#if AOD_ENABLE
 static struct mtk_panel_para_table aod_en_start_cmd[] = {
 		{1, {0x28}},
-		{1, {0x39}},
 		{2, {0x6F, 0x02}},
+		{1, {0x39}},
 	};
 
 static int panel_doze_enable_start(struct drm_panel *panel, void *dsi, dcs_write_gce cb,
@@ -1368,13 +1386,12 @@ static struct mtk_panel_funcs ext_funcs = {
 	.panel_feature_set = panel_feature_set,
 	.panel_feature_get = panel_feature_get,
 	.scaling_mode_mapping = mtk_scaling_mode_mapping,
-#if 0 //AOD TBD
+#if AOD_ENABLE
 	.doze_get_mode_flags = panel_doze_get_mode_flags,
 	.doze_enable_start = panel_doze_enable_start,
 	.doze_disable = panel_doze_disable,
 	.doze_enable = panel_doze_enable,
 #endif
-	//.doze_area = panel_doze_area,
 };
 #endif
 
