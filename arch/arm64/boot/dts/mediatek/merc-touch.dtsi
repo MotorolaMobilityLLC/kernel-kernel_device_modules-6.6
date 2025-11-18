@@ -110,6 +110,15 @@
 	regulator-max-microvolt = <1800000>;
 };
 
+&odm {
+	mmi_stow: mmi_stow {
+		compatible = "moto,mmi_stow";
+		pinctrl-names = "default";
+		pinctrl-0 = <&ctp_gt9916_stow_gpio>;
+		mmi,stow-gpio = <&pio 10 0x0>;
+	};
+};
+
 &pio {
 	ctp_gt9916_pins_default: pins-default {
 	};
@@ -147,6 +156,12 @@
 		pins-cmd-dat {
 			pinmux = <PINMUX_GPIO78__FUNC_GPIO78>;
 			output-low;
+		};
+	};
+	ctp_gt9916_stow_gpio: stow_gpio_active {
+		pins-cmd-dat {
+			pinmux = <PINMUX_GPIO10__FUNC_GPIO10>;
+			drive-strength = <2>;
 		};
 	};
 	ctp_gt9916_spi_mode: spimode-default {

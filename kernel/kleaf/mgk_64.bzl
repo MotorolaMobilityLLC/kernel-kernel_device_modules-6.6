@@ -1203,6 +1203,7 @@ def get_overlay_modules_list():
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/awinic/sarsensor:awinic_sar")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/sx937x:sx937x_sar")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/hall:moto_hall")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/mmi_stow:mmi_stow")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/bk_log:bk_log")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/sys_monitor:sys_monitor")
 
