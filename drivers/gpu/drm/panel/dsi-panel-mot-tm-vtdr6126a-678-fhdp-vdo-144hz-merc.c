@@ -373,10 +373,10 @@ static int lcm_enable(struct drm_panel *panel)
 }
 
 #define FHDP_FRAME_WIDTH    (1272)
-#define FHDP_HFP            (133)
-#define FHDP_HFP_144        (32)
-#define FHDP_HSA            (16)
-#define FHDP_HBP            (32)
+#define FHDP_HFP            (122)
+#define FHDP_HFP_144        (29)
+#define FHDP_HSA            (6)
+#define FHDP_HBP            (6)
 #define FHDP_HTOTAL         (FHDP_FRAME_WIDTH + FHDP_HFP + FHDP_HSA + FHDP_HBP)
 #define FHDP_HTOTAL_144     (FHDP_FRAME_WIDTH + FHDP_HFP_144 + FHDP_HSA + FHDP_HBP)
 #define FHDP_FRAME_HEIGHT   (2772)
@@ -385,7 +385,7 @@ static int lcm_enable(struct drm_panel *panel)
 #define FHDP_VFP_90         (1044)
 #define FHDP_VFP_60         (2964)
 #define FHDP_VSA            (4)
-#define FHDP_VBP            (24)
+#define FHDP_VBP            (20)
 #define FHDP_VTOTAL_144      (FHDP_FRAME_HEIGHT + FHDP_VFP_144 + FHDP_VSA + FHDP_VBP)
 #define FHDP_VTOTAL_120     (FHDP_FRAME_HEIGHT + FHDP_VFP_120 + FHDP_VSA + FHDP_VBP)
 #define FHDP_VTOTAL_90      (FHDP_FRAME_HEIGHT + FHDP_VFP_90 + FHDP_VSA + FHDP_VBP)
@@ -468,7 +468,7 @@ static const struct drm_display_mode mode_120hz = {
 #if defined(CONFIG_MTK_PANEL_EXT)
 #if FPS_144HZ_EN
 static struct mtk_panel_params ext_params_144hz = {
-	.pll_clk = 630,
+	.pll_clk = 580,
 	//.vfp_low_power = 4180,
 	.cust_esd_check = 1,
 	.esd_check_enable = 1,
@@ -532,7 +532,7 @@ static struct mtk_panel_params ext_params_144hz = {
 		},
 	},
 
-	.data_rate = 1260,
+	.data_rate = 1160,
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 
@@ -557,7 +557,7 @@ static struct mtk_panel_params ext_params_144hz = {
 
 #if 1 // 60/90
 static struct mtk_panel_params ext_params_60hz = {
-	.pll_clk = 630,
+	.pll_clk = 580,
 	//.vfp_low_power = 4180,
 	.cust_esd_check = 1,
 	.esd_check_enable = 1,
@@ -622,7 +622,7 @@ static struct mtk_panel_params ext_params_60hz = {
 		},
 	},
 
-	.data_rate = 1260,
+	.data_rate = 1160,
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 	.change_fps_by_vfp_send_cmd = 1,
@@ -645,7 +645,7 @@ static struct mtk_panel_params ext_params_60hz = {
 };
 
 static struct mtk_panel_params ext_params_90hz = {
-	.pll_clk = 630,
+	.pll_clk = 580,
 	//.vfp_low_power = 2578,
 	.cust_esd_check = 1,
 	.esd_check_enable = 1,
@@ -709,7 +709,7 @@ static struct mtk_panel_params ext_params_90hz = {
 			.range_bpg_ofs = vtdr6126a_vdo_range_bpg_ofs,
 		},
 	},
-	.data_rate = 1260,
+	.data_rate = 1160,
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 
@@ -734,7 +734,7 @@ static struct mtk_panel_params ext_params_90hz = {
 #endif
 
 static struct mtk_panel_params ext_params_120hz = {
-	.pll_clk = 630,
+	.pll_clk = 580,
 	//.vfp_low_power = 2578,
 	.cust_esd_check = 1,
 	.esd_check_enable = 1,
@@ -798,7 +798,7 @@ static struct mtk_panel_params ext_params_120hz = {
 			.range_bpg_ofs = vtdr6126a_vdo_range_bpg_ofs,
 		},
 	},
-	.data_rate = 1260,
+	.data_rate = 1160,
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 	.change_fps_by_vfp_send_cmd = 1,
