@@ -1579,7 +1579,7 @@
 
 &therm_intf {
 	/*Vsensor name should be CASE DIFFERENT with the name in config file*/
-	mmi,temperature-names = "FRONT_TEMP", "BACK_TEMP";/*for "front_temp" "back_temp" in config file*/
+	mmi,temperature-names = "FRONT_TEMP", "BACK_TEMP", "RF_UL_TEMP";/*for "front_temp" "back_temp" "RF_UL_TEMP" in config file*/
 };
 
 &thermal_zones {
