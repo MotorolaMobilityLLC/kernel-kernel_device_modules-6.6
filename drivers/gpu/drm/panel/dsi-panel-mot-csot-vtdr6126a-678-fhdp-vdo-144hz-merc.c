@@ -169,7 +169,9 @@ static void lcm_panel_init(struct lcm *ctx)
 	lcm_dcs_write_seq_static(ctx, 0x35, 0x00);
 	lcm_dcs_write_seq_static(ctx, 0x51, 0x00,0x00);
 	lcm_dcs_write_seq_static(ctx, 0x53, 0x20);
-	//lcm_dcs_write_seq_static(ctx, 0x55, 0x10); //ACM on. TBD. to be enable after EVT HW ready for all
+	if (ctx->version > 1) {
+		lcm_dcs_write_seq_static(ctx, 0x55, 0x10); //ACM on
+	}
 	lcm_dcs_write_seq_static(ctx, 0x59, 0x09);
 	lcm_dcs_write_seq_static(ctx, 0xF0, 0xAA,0x18);
 	lcm_dcs_write_seq_static(ctx, 0xB0, 0x80);
@@ -200,6 +202,17 @@ static void lcm_panel_init(struct lcm *ctx)
 	//--MTE_VRR_BASE=1,No-otp
 	lcm_dcs_write_seq_static(ctx, 0xF0, 0xAA,0x16);
 	lcm_dcs_write_seq_static(ctx, 0xD1, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00);
+
+	if (ctx->version > 1) {
+		//--ANRF
+		lcm_dcs_write_seq_static(ctx, 0xF0, 0xAA,0x1B);
+		lcm_dcs_write_seq_static(ctx, 0xE7, 0x7F);
+		lcm_dcs_write_seq_static(ctx, 0x65, 0x08);
+		lcm_dcs_write_seq_static(ctx, 0xE7, 0x00,0x17,0x02,0x02);
+		lcm_dcs_write_seq_static(ctx, 0x65, 0x0F);
+		lcm_dcs_write_seq_static(ctx, 0xE7, 0x01);
+	}
+
 	//--Source performance:
 	lcm_dcs_write_seq_static(ctx, 0xFF, 0x5A,0x81);
 	lcm_dcs_write_seq_static(ctx, 0x65, 0x03);
@@ -1289,6 +1302,7 @@ static int panel_doze_enable_start(struct drm_panel *panel, void *dsi, dcs_write
 }
 
 static struct mtk_panel_para_table aod_en_cmd[] = {
+		{3, {0x44,0x06,0x8C} },
 		{1, {0x29}},
 	};
 
@@ -1321,7 +1335,12 @@ static int panel_doze_enable(struct drm_panel *panel, void *dsi, dcs_write_gce c
 }
 
 static struct mtk_panel_para_table aod_disable_cmd[] = {
-		{2, {0xa6, 0x01}},
+		{2, {0xA4,0x01} },
+		{1, {0x38} },
+		{2, {0x6F,0x01} },
+		{3, {0x44,0x00,0x00} },
+		{2, {0xA4,0x00} },
+		{2, {0xA6,0x01} },
 	};
 
 static int panel_doze_disable(struct drm_panel *panel, void *dsi, dcs_write_gce cb,
