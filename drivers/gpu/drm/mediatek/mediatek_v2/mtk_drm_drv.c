@@ -10666,6 +10666,10 @@ static int mtk_drm_ioctl_set_panel_feature(struct drm_device *dev, void *data,
 			DDPPR_ERR("%s[%d] comp or param info is null\n", __func__, __LINE__);
 			continue;
 		}
+
+		if (param_info->param_idx == PARAM_DC)
+				ret = mtk_drm_crtc_check_panel_pcd(crtc, false);
+
 		if (panel_ext->check_panel_feature) {
 			if (!mtk_drm_check_panel_feature_valid(crtc, *param_info)) return ret;
 		}

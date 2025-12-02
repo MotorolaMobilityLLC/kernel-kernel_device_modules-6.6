@@ -1770,4 +1770,6 @@ void mtk_crtc_disconnect_ovlsys_mml_mutex(struct drm_crtc *crtc);
 int mtk_drm_crtc_set_panel_feature(struct drm_crtc *crtc, const struct panel_param_info param_info);
 int mtk_drm_crtc_get_panel_feature(struct drm_crtc *crtc, paramId_t param_id, uint32_t *param_value);
 
+int mtk_drm_crtc_check_panel_pcd(struct drm_crtc *crtc, int force_get);
+
 #endif /* MTK_DRM_CRTC_H */
