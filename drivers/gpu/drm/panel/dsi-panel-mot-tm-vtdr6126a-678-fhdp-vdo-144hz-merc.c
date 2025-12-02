@@ -59,6 +59,7 @@ struct lcm {
 	bool lhbm_en;
 	atomic_t hbm_mode;
 	atomic_t dc_mode;
+	atomic_t od_mode;
 	atomic_t apl_mode;
 	atomic_t current_bl;
 	atomic_t current_fps;
@@ -77,6 +78,8 @@ static int vtdr6126a_vdo_range_bpg_ofs[15] = {2, 0, 0, -2, -4, -6, -8, -8, -8, -
 
 #define AOD_ENABLE		1
 #define AOD_ESD_EN		1
+
+#define OD_SUPPORT		1
 
 #define lcm_dcs_write_seq(ctx, seq...)                                         \
 	({                                                                     \
@@ -250,6 +253,7 @@ static void lcm_panel_init(struct lcm *ctx)
 	atomic_set(&ctx->dc_mode, 0);
 	atomic_set(&ctx->apl_mode, 0);
 	atomic_set(&ctx->current_bl, 0);
+	atomic_set(&ctx->od_mode, 0);
 
 	pr_info("%s-\n", __func__);
 }
@@ -362,6 +366,7 @@ static int lcm_prepare(struct drm_panel *panel)
 
 	atomic_set(&ctx->hbm_mode, 0);
 	atomic_set(&ctx->dc_mode, 0);
+	atomic_set(&ctx->od_mode, 0);
 	atomic_set(&ctx->apl_mode, 0);
 	atomic_set(&ctx->current_bl, 0);
 //	atomic_set(&ctx->pcd_mode, 0);
@@ -850,6 +855,84 @@ static int panel_ata_check(struct drm_panel *panel)
 	return 1;
 }
 
+#if OD_SUPPORT
+#define PANEL_OD_BL_THRESHOLD		878		// set PANEL_OD_BL_THRESHOLD 878 per OP. When bl level low, set OD on, otherwise set OD off.
+
+static struct mtk_panel_para_table panel_od_off[] = {
+	{2, {0xA4, 0x01}},
+	{3, {0xF0, 0xAA,0x19}},
+	{2, {0xC0, 0x00}},
+	{3, {0xF0, 0xAA,0x00}},
+	{2, {0xA4, 0x00}},
+	{2, {0xA6, 0x01}},
+};
+
+static struct mtk_panel_para_table panel_od_on[] = {
+	{2, {0xA4, 0x01}},
+	{3, {0xF0, 0xAA,0x19}},
+	{2, {0xC0, 0xA0}},
+	{3, {0xF0, 0xAA,0x00}},
+	{2, {0xA4, 0x00}},
+	{2, {0xA6, 0x01}},
+};
+
+static int panel_od_set_cmds(struct lcm *ctx, void *dsi, dcs_write_gce cb, void *handle, u8 od_en)
+{
+	unsigned int para_count = 0;
+	struct mtk_panel_para_table *pTable;
+
+	if (!ctx) {
+		pr_info("%s: ctx NULL return\n", __func__);
+		return 0;
+	}
+
+#if AOD_ENABLE
+	if (atomic_read(&ctx->doze_enable) && od_en) {
+		//skip set OD ON when doze enable
+		pr_info("%s: skip od_en:%d in AOD\n", __func__, od_en);
+		return 0;
+	}
+#endif
+
+	if (od_en) {
+		para_count = sizeof(panel_od_on) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_od_on;
+	}
+	else {
+		para_count = sizeof(panel_od_off) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_od_off;
+	}
+
+	cb(dsi, handle, pTable, para_count);
+	atomic_set(&ctx->od_mode, od_en);
+	pr_info("%s: od_mode %d\n", __func__, atomic_read(&ctx->od_mode));
+
+	return 0;
+}
+
+static int panel_od_update_by_bl(struct lcm *ctx, void *dsi, dcs_write_gce cb, void *handle, unsigned int level)
+{
+	if (!ctx) {
+		pr_info("%s: ctx NULL return\n", __func__);
+		return 0;
+	}
+
+	if (!level) {
+		//skip set OD when level 0
+		return 0;
+	}
+
+	u8 od_last_state = atomic_read(&ctx->od_mode);
+
+	if ((level <= PANEL_OD_BL_THRESHOLD) && !od_last_state)
+		panel_od_set_cmds(ctx, dsi, cb, handle, 1);
+	else if ((level > PANEL_OD_BL_THRESHOLD) && od_last_state)
+		panel_od_set_cmds(ctx, dsi, cb, handle, 0);
+
+	return 0;
+}
+#endif	//OD_SUPPORT
+
 #define AOD_LIGHT_MODE_BL_HIGH		2	// High brightness 160nit
 #define AOD_LIGHT_MODE_BL_MID		1	// Mid brightness 60nit
 #define AOD_LIGHT_MODE_BL_LOW		0	// Low brightness 5nit
@@ -894,6 +977,10 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 		if (atomic_read(&ctx->doze_enable))
 			pr_info("%s: backlight_level %d aod_light_mode %d\n", __func__, level, aod_light_mode);
 	}
+#endif
+
+#if OD_SUPPORT
+	panel_od_update_by_bl(ctx, dsi, cb, handle, level);
 #endif
 
 	if (!(atomic_read(&ctx->current_bl) && level)) {
@@ -1320,6 +1407,13 @@ static int panel_doze_enable(struct drm_panel *panel, void *dsi, dcs_write_gce c
 
 	atomic_set(&ctx->doze_enable, 1);
 
+#if OD_SUPPORT
+	if (atomic_read(&ctx->od_mode)) {
+		//disable OD in AOD
+		panel_od_set_cmds(ctx, dsi, cb, handle, 0);
+	}
+#endif
+
 	return 0;
 }
 
@@ -1356,7 +1450,10 @@ static int panel_doze_disable(struct drm_panel *panel, void *dsi, dcs_write_gce 
 	}
 
 	atomic_set(&ctx->doze_enable, 0);
-	//atomic_set(&ctx->current_aod_y_start, AOD_Y_START_MIN);
+
+#if OD_SUPPORT
+	panel_od_update_by_bl(ctx, dsi, cb, handle, atomic_read(&ctx->current_bl));
+#endif
 
 	usleep_range(90 * 1000, 91 * 1000);
 
