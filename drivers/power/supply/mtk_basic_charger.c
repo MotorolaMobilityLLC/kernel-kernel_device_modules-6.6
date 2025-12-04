@@ -1261,18 +1261,24 @@ static int mmi_mux_switch(struct mtk_charger *info, enum mmi_mux_channel channel
 			break;
 		case MMI_MUX_CHANNEL_WLC_OTG:
 			if (on) {
-				if (pre_chan == MMI_MUX_CHANNEL_TYPEC_CHG) {
-					mmi_mux_config(info, MMI_MUX_CHANNEL_TYPEC_CHG_WLC_OTG);
-					info->mmi.mux_channel.chan = MMI_MUX_CHANNEL_TYPEC_CHG_WLC_OTG;
-					info->mmi.mux_channel.on = true;
-				} else if (pre_chan == MMI_MUX_CHANNEL_TYPEC_OTG) {
-					mmi_mux_config(info, MMI_MUX_CHANNEL_TYPEC_OTG_WLC_OTG);
-					info->mmi.mux_channel.chan = MMI_MUX_CHANNEL_TYPEC_OTG_WLC_OTG;
-					info->mmi.mux_channel.on = true;
-				} else {
+				if (info->mmi.factory_mode) {
 					mmi_mux_config(info, MMI_MUX_CHANNEL_WLC_OTG);
 					info->mmi.mux_channel.chan = MMI_MUX_CHANNEL_WLC_OTG;
 					info->mmi.mux_channel.on = true;
+				} else {
+					if (pre_chan == MMI_MUX_CHANNEL_TYPEC_CHG) {
+						mmi_mux_config(info, MMI_MUX_CHANNEL_TYPEC_CHG_WLC_OTG);
+						info->mmi.mux_channel.chan = MMI_MUX_CHANNEL_TYPEC_CHG_WLC_OTG;
+						info->mmi.mux_channel.on = true;
+					} else if (pre_chan == MMI_MUX_CHANNEL_TYPEC_OTG) {
+						mmi_mux_config(info, MMI_MUX_CHANNEL_TYPEC_OTG_WLC_OTG);
+						info->mmi.mux_channel.chan = MMI_MUX_CHANNEL_TYPEC_OTG_WLC_OTG;
+						info->mmi.mux_channel.on = true;
+					} else {
+						mmi_mux_config(info, MMI_MUX_CHANNEL_WLC_OTG);
+						info->mmi.mux_channel.chan = MMI_MUX_CHANNEL_WLC_OTG;
+						info->mmi.mux_channel.on = true;
+					}
 				}
 			} else {
 				if (pre_chan == MMI_MUX_CHANNEL_TYPEC_CHG_WLC_OTG) {
