@@ -782,13 +782,19 @@ int _wlc_set_prop(struct chg_alg_device *alg,
 		moto_wlc_control_gpio(alg, !value);
 		if (!value) {
 			vbus = wlc_hal_get_vbus(alg) / 1000;
-			while (vbus > 5500) {
+			int wait = 50;
+			while (vbus > 5500 && wait > 0) {
 				pr_notice("%s vbus %d after inhibit\n", __func__, vbus);
-				msleep(30);
+				msleep(10);
 				vbus = wlc_hal_get_vbus(alg) / 1000;
+				wait --;
 			}
 			wlc_plugout_reset(alg);
+			if (wait == 0) {
+				pr_err("%s VBUS drop timeout.\n", __func__);
+			}
 		}
+
 		if (NULL != wls_chg_ops) {
 			psy = power_supply_get_by_name("wireless");
 			if (!IS_ERR_OR_NULL(psy)) {
