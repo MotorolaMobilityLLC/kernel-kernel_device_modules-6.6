@@ -15588,7 +15588,7 @@ sw_info,frame_id,custom,pipeline_stage,RPID,UID";
 		compatible = "mediatek,sap";
 		status = "okay";
 		core-id = /bits/8 <0x02>;
-		l2tcm-offset = <0x210000>;
+		l2tcm-offset = <0x204000>;
 		secure-dump-size = <0x24000>;
 		reg = <0 0x1cb3a000 0 0x1000>,
 			<0 0x1cbc0000 0 0x20000>,
