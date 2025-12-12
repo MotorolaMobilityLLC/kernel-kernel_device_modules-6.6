@@ -384,3 +384,9 @@ long powerkey reset setting
         debounce = <512>;
         status = "okay";
 };
+&charger {
+         mmi,enable-ifc;
+};
+&NFG1000 {
+	 nfg,support_ifc;
+};
