@@ -390,3 +390,10 @@ long powerkey reset setting
 &NFG1000 {
 	 nfg,support_ifc;
 };
+
+&scp {
+	scp-mbrain = "disable";
+};
+&adsp_core0 {
+	adsp-mbrain-enable = <0>;
+};
