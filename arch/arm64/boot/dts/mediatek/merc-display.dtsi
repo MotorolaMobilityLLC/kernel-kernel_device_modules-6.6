@@ -61,8 +61,8 @@
 		reg = <1>;
 
                 pm-enable-gpios = <&pio 82 0>,
-                          <&pio 80 0>,
-                          <&pio 81 0>;
+                          <&pio 81 0>,
+                          <&pio 80 0>;
                 reset-gpios = <&pio 41 0>;
 		pinctrl-names = "default";
 		port {
@@ -82,8 +82,8 @@
 		reg = <2>;
 
                 pm-enable-gpios = <&pio 82 0>,
-                          <&pio 80 0>,
-                          <&pio 81 0>;
+                          <&pio 81 0>,
+                          <&pio 80 0>;
                 reset-gpios = <&pio 41 0>;
 		pinctrl-names = "default";
 		port {
