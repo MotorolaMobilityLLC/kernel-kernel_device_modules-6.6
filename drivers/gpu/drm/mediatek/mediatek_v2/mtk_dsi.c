@@ -6338,6 +6338,11 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 	dsi->output_en = true;
 	dsi->doze_enabled = new_doze_state;
 
+	if (dsi->ext && !dsi->doze_enabled) {
+		dsi->ext->pcd_reg_check_flag = 1;
+		DDPINFO("%s: set pcd_reg_check_flag 1\n", __func__);
+	}
+
 out:
 	mtk_vidle_force_power_ctrl_by_cpu(false);
 	return;
@@ -6433,6 +6438,11 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi, struct cmdq_pkt *cmdq_ha
 	DDPINFO("%s+ doze_enabled:%d\n", __func__, new_doze_state);
 	if (!dsi->output_en)
 		return;
+
+	if (dsi->ext) {
+		dsi->ext->pcd_reg_check_flag = 0;
+		dsi->ext->pcd_check_seq++;
+	}
 
 	mtk_drm_crtc_wait_blank(mtk_crtc);
 
@@ -6961,8 +6971,7 @@ static ssize_t panelHwStatus_show(struct device *device,
 	return written;
 }
 
-
-extern int mtk_drm_crtc_pcd_reg_read(struct drm_crtc *crtc, int force_get, unsigned int *pcd_value);
+extern int mtk_drm_crtc_pcd_reg_read(struct drm_crtc *crtc, int force_get, u8 *pcd_value);
 extern int mtk_drm_crtc_check_panel_pcd(struct drm_crtc *crtc, int force_get);
 static ssize_t panelPcdRegValue_show(struct device *device,
 	struct device_attribute *attr, char *buf)
@@ -6972,13 +6981,36 @@ static ssize_t panelPcdRegValue_show(struct device *device,
 	struct drm_crtc *crtc = dsi->encoder.crtc;
 	int written = 0;
 	int rc;
-	unsigned int pcd_reg_val[10] = {0};
+	u8 pcd_reg_val[10] = {0};
+	char *p_reg = buf;
 
 	rc = mtk_drm_crtc_pcd_reg_read(crtc, true, pcd_reg_val);
 	if (rc) {
+		u8 reg_rlen;
+		if (rc > 10)
+			reg_rlen = dsi->ext->params->pcd_params.reg_rlen;
+		else
+			reg_rlen = rc;
+
 		mutex_lock(&connector->dev->mode_config.mutex);
-		written = snprintf(buf, PAGE_SIZE, "0x%02x\n", pcd_reg_val[0]);
+		if (reg_rlen > 1 && reg_rlen <= 10) {
+			for (int i = 0; i < reg_rlen; i++) {
+				if (i > 0)
+					*p_reg++ = ' '; //add space
+
+				p_reg += snprintf(p_reg, PAGE_SIZE -  (p_reg - buf), "0x%02X", pcd_reg_val[i]);
+			}
+			p_reg += snprintf(p_reg, PAGE_SIZE -  (p_reg - buf), "\n");
+			written = p_reg - buf;
+		}
+		else
+			written = snprintf(buf, PAGE_SIZE, "0x%02x\n", pcd_reg_val[0]);
 		mutex_unlock(&connector->dev->mode_config.mutex);
+
+		struct mtk_panel_ext *panel_ext = dsi->ext;
+		if (panel_ext && panel_ext->funcs && panel_ext->funcs->panel_pcd_reg_value_parse) {
+			panel_ext->funcs->panel_pcd_reg_value_parse(dsi->panel, pcd_reg_val);
+		}
 	} else {
 		written = snprintf(buf, PAGE_SIZE, "%s\n", "Invalid");
 	}
@@ -14425,6 +14457,98 @@ static void mtk_cal_dsi_valid_partial_roi(struct mtk_ddp_comp *comp,
 	}
 }
 
+void mtk_dsi_pcd_check_set_timestamp(struct mtk_dsi *dsi) {
+	ktime_t cur_ktime = ktime_get_boottime();
+	struct timespec64 cur_ts = ktime_to_timespec64(cur_ktime);
+
+	if (dsi && dsi->ext) {
+		dsi->ext->pcd_last_timestamp = cur_ts.tv_sec;
+		DDPINFO("keep pcd last timestamp:%llu\n", dsi->ext->pcd_last_timestamp);
+	}
+	else
+		DDPPR_ERR("%s: dsi NULL\n", __func__);
+}
+
+#define PCD_CHECK_INTERVAL_COUNT		20
+#define PCD_CHECK_INTERVAL_MINS_DEFAULT		480
+
+static int mtk_dsi_check_pcd_read_valid(struct mtk_drm_crtc *mtk_crtc, struct mtk_dsi *dsi, int force_get) {
+	struct mtk_panel_ext *panel_ext;
+	bool ret = FALSE;
+
+	if (!mtk_crtc) {
+		pr_info("%s: mtk_crtc NULL return\n", __func__);
+		return 0;
+	}
+
+	if (!dsi || !dsi->ext) {
+		pr_info("%s: dsi NULL return\n", __func__);
+		return 0;
+	}
+
+	if (!(mtk_crtc->enabled)) {
+		pr_info("%s: skip, slept\n", __func__);
+		return 0;
+	}
+
+	if (force_get) {
+		pr_info("%s: force_get return TRUE\n", __func__);
+		return 1;
+	}
+
+	if (!dsi->ext->pcd_reg_check_flag) {
+		DDPINFO("%s: pcd_reg_check_flag 0, skip\n", __func__);
+		return 0;
+	}
+	dsi->ext->pcd_reg_check_flag = 0; //only check once after screen on
+
+	panel_ext = dsi->ext;
+
+	unsigned int pcd_check_seq = dsi->ext->pcd_check_seq;
+	if (pcd_check_seq < 2) {
+		//first check. init seq.
+		dsi->ext->pcd_check_seq = pcd_check_seq = PCD_CHECK_INTERVAL_COUNT - 2;
+	}
+
+	if (pcd_check_seq % PCD_CHECK_INTERVAL_COUNT) {
+		//check seq for screen on. aviod reduant pcd timestamp check
+		if (!(pcd_check_seq % 5))
+			DDPMSG("%s: skip check seq:%d\n", __func__, pcd_check_seq);
+		else
+			DDPINFO("%s: skip check seq:%d\n", __func__, pcd_check_seq);
+		return 0;
+	}
+
+	if (dsi->doze_enabled) {
+		pr_info("%s: doze_enabled. skip\n", __func__);
+		return 0;
+	}
+
+	if (dsi->ext->pcd_last_timestamp) {
+		ktime_t cur_ktime = ktime_get_boottime();
+		struct timespec64 cur_ts = ktime_to_timespec64(cur_ktime);
+		u64 time_gap = 0;
+
+		unsigned int check_interval_mins = panel_ext->params->pcd_params.check_interval_in_mins;
+		if (!check_interval_mins)
+			check_interval_mins = PCD_CHECK_INTERVAL_MINS_DEFAULT;
+
+		DDPINFO("%s: check_interval_mins:%d\n", __func__, check_interval_mins);
+		time_gap = cur_ts.tv_sec - dsi->ext->pcd_last_timestamp;
+		if (time_gap < check_interval_mins*60) {
+			DDPMSG("%s: time gap:%lld NOT match check interval=%dmins, skip for next check session\n", __func__, time_gap, check_interval_mins);
+			return 0;
+		} else {
+			DDPMSG("%s: time gap:%lld match check interval=%dmins, pcd_read is valid\n", __func__, time_gap, check_interval_mins);
+			return 1;
+		}
+	}
+	else {
+		DDPMSG("%s: last_timestamp 0, first check return TRUE\n", __func__);
+		return 1;
+	}
+}
+
 static int mtk_dsi_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 			  enum mtk_ddp_io_cmd cmd, void *params)
 {
@@ -15790,12 +15914,15 @@ static int mtk_dsi_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 
 	case PANEL_CHECK_PCD_READ_VALID:
 	{
-		panel_ext = mtk_dsi_get_panel_ext(comp);
-		if (!(panel_ext && panel_ext->funcs &&
-		      panel_ext->funcs->panel_check_pcd_read_valid))
-			break;
+		int ret = 0;
+		if (comp && comp->mtk_crtc) {
+			ret = mtk_dsi_check_pcd_read_valid(comp->mtk_crtc, dsi, *(bool *)params);
+			DDPINFO("pcd valid ret:%d\n", ret);
+		}
+		else
+			DDPMSG("pcd valid comp NULL\n");
 
-		return panel_ext->funcs->panel_check_pcd_read_valid(dsi->panel, *(bool *)params);
+		return ret;
 	}
 
 	case PANEL_PCD_REG_VALUE_PARSE:
@@ -15805,7 +15932,7 @@ static int mtk_dsi_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 		      panel_ext->funcs->panel_pcd_reg_value_parse))
 			break;
 
-		panel_ext->funcs->panel_pcd_reg_value_parse(dsi->panel, (unsigned int*)params);
+		panel_ext->funcs->panel_pcd_reg_value_parse(dsi->panel, (u8*)params);
 		break;
 	}
 

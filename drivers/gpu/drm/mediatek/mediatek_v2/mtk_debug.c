@@ -6765,7 +6765,7 @@ done:
 	return ret_dlen;
 }
 
-int mtk_read_ddic_pcd_value(int dsi_index, unsigned int *panel_value, struct mtk_panel_para_table *pcd_cmd, int pcd_cmd_count, int reg, int len)
+int mtk_read_ddic_pcd_value(int dsi_index, u8 *panel_value, struct mtk_panel_para_table *pcd_cmd, int pcd_cmd_count, int reg, int len, u8 reg_offset)
 {
 	struct mtk_ddic_dsi_msg *cmd_msg =
 		vmalloc(sizeof(struct mtk_ddic_dsi_msg));
@@ -6830,8 +6830,33 @@ int mtk_read_ddic_pcd_value(int dsi_index, unsigned int *panel_value, struct mtk
 		goto  dsi_error;
 	}
 
+	if (len > 1) {
+		for (i = 0; i < cmd_msg->rx_cmd_num; i++) {
+			int j;
+			ret_dlen = cmd_msg->rx_len[i];
+			if (cmd_msg->tx_buf[i]) {
+				DDPMSG("pcd read lcm addr:0x%02X--dlen:%d--cmd_idx:%d\n",
+					*(char *)(cmd_msg->tx_buf[i]), ret_dlen, i);
+				for (j = 0; j < ret_dlen; j++) {
+					DDPMSG("pcd read lcm addr:0x%02X--byte:%d,val:0x%02X\n",
+						*(char *)(cmd_msg->tx_buf[i]), j,
+						*(char *)(cmd_msg->rx_buf[i] + j));
+				}
+			}
+		}
+	}
+
 	ret_dlen = cmd_msg->rx_len[0];
-	memcpy(&panel_value[0], cmd_msg->rx_buf[0], ret_dlen);
+
+	DDPINFO("%s: pcd reg_offset:%d, read len:%d\n", __func__, reg_offset, ret_dlen);
+	if (reg_offset && (reg_offset < ret_dlen)) {
+		char *tmp_buf = (char *)cmd_msg->rx_buf[0];
+		ret_dlen = ret_dlen - reg_offset;
+		DDPMSG("pcd offset:%d, reg len:%d\n", reg_offset, ret_dlen);
+		memcpy(panel_value, tmp_buf + reg_offset, ret_dlen);
+	}
+	else
+		memcpy(&panel_value[0], cmd_msg->rx_buf[0], ret_dlen);
 
 dsi_error:
 	kfree(cmd_msg->rx_buf[0]);

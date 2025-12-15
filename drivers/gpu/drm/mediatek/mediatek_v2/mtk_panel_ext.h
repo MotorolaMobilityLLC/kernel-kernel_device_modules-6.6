@@ -539,15 +539,14 @@ enum panel_hbm_type {
 };
 
 struct pcd_check_params {
-	//unsigned int pcd_value_pass_max;
-	//unsigned int pcd_value_pass_min;
 	bool check_en;
 	unsigned int reg_rlen;
+	unsigned int reg_offset;
 	unsigned int reg;
 	unsigned int reg_read_cmd_table_size;
 	struct mtk_panel_para_table reg_read_cmd_table[MAX_PCD_CMD_NUM];
 	unsigned int reg_read_delay_ms;
-	//unsigned int check_interval_in_mins;
+	unsigned int check_interval_in_mins;
 	//unsigned int retry_count;
 };
 
@@ -679,6 +678,9 @@ struct mtk_panel_ext {
 	struct mtk_panel_funcs *funcs;
 	struct mtk_panel_params *params;
 	int is_connected;
+	unsigned int pcd_reg_check_flag;
+	unsigned int pcd_check_seq;
+	u64 pcd_last_timestamp;
 };
 
 struct mtk_panel_ctx {
@@ -835,8 +837,8 @@ struct mtk_panel_funcs {
 
 	int (*panel_pcd_status_get)(struct drm_panel *panel, int *status);
 	//int (*panel_pcd_status_set)(struct drm_panel *panel, int status)
-	bool (*panel_check_pcd_read_valid)(struct drm_panel *panel, bool force_get);
-	int (*panel_pcd_reg_value_parse)(struct drm_panel *panel, unsigned int *reg_value);
+//	bool (*panel_check_pcd_read_valid)(struct drm_panel *panel, bool force_get);
+	int (*panel_pcd_reg_value_parse)(struct drm_panel *panel, u8 *reg_value);
 	int (*panel_pcd_enable_cmdq)(struct drm_panel *panel, void *dsi_drv,
 			    dcs_grp_write_gce cb, void *handle, bool en);
 };

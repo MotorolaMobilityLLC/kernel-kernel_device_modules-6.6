@@ -3651,8 +3651,9 @@ static bool mtk_drm_crtc_check_pcd_read_valid(struct drm_crtc *crtc, int force_g
 	return pcd_read_valid;
 }
 
-extern int mtk_read_ddic_pcd_value(int dsi_index, unsigned int *panel_value, struct mtk_panel_para_table *pcd_cmd, int pcd_cmd_count, int reg, int len);
-int mtk_drm_crtc_pcd_reg_read(struct drm_crtc *crtc, int force_get, unsigned int *pcd_value)
+extern void mtk_dsi_pcd_check_set_timestamp(struct mtk_dsi *dsi);
+extern int mtk_read_ddic_pcd_value(int dsi_index, u8 *panel_value, struct mtk_panel_para_table *pcd_cmd, int pcd_cmd_count, int reg, int len, u8 reg_offset);
+int mtk_drm_crtc_pcd_reg_read(struct drm_crtc *crtc, int force_get, u8 *pcd_value)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_ddp_comp *output_comp = mtk_ddp_comp_request_output(mtk_crtc);
@@ -3661,12 +3662,14 @@ int mtk_drm_crtc_pcd_reg_read(struct drm_crtc *crtc, int force_get, unsigned int
 
 	struct mtk_panel_para_table *pcd_cmd = NULL;
 	int pcd_cmd_count, reg, reg_rlen, reg_read_delay_ms, dsi_index;
+	u8 reg_offset;
 
 	if(!dsi->ext->params->pcd_params.check_en) return ret;
 
 	pcd_cmd_count = dsi->ext->params->pcd_params.reg_read_cmd_table_size;
 	reg = dsi->ext->params->pcd_params.reg;
 	reg_rlen = dsi->ext->params->pcd_params.reg_rlen;
+	reg_offset = dsi->ext->params->pcd_params.reg_offset;
 	pcd_cmd = dsi->ext->params->pcd_params.reg_read_cmd_table;
 	reg_read_delay_ms = dsi->ext->params->pcd_params.reg_read_delay_ms;
 	if (output_comp->id == DDP_COMPONENT_DSI1) dsi_index = 1;
@@ -3675,7 +3678,17 @@ int mtk_drm_crtc_pcd_reg_read(struct drm_crtc *crtc, int force_get, unsigned int
 	if(mtk_drm_crtc_check_pcd_read_valid(crtc, force_get)) {
 		mtk_drm_crtc_pcd_enable(crtc, 1);
 		usleep_range(reg_read_delay_ms*1000, reg_read_delay_ms*1000 + 10);
-		ret = mtk_read_ddic_pcd_value(dsi_index, pcd_value, pcd_cmd, pcd_cmd_count, reg, reg_rlen);
+
+		if (reg_offset >= reg_rlen)
+			reg_offset = 0;
+
+		DDPINFO("%s: pcd reg_offset:%d, start mtk_read_ddic_pcd_value\n", __func__, reg_offset);
+		ret = mtk_read_ddic_pcd_value(dsi_index, pcd_value, pcd_cmd, pcd_cmd_count, reg, reg_rlen, reg_offset);
+		if (ret > 0) {
+			// Update the timestamp for the last successful PCD check
+			mtk_dsi_pcd_check_set_timestamp(dsi);
+		}
+
 		mtk_drm_crtc_pcd_enable(crtc, 0);
 	}
 
@@ -3688,7 +3701,7 @@ int mtk_drm_crtc_check_panel_pcd(struct drm_crtc *crtc, int force_get)
 	struct mtk_ddp_comp *output_comp = mtk_ddp_comp_request_output(mtk_crtc);
 	int ret = 0;
 
-	unsigned int pcd_value[10]={0};
+	u8 pcd_value[10] = {0};
 	ret = mtk_drm_crtc_pcd_reg_read(crtc, force_get, pcd_value);
 	if(ret) {
 			output_comp->funcs->io_cmd(output_comp, NULL, PANEL_PCD_REG_VALUE_PARSE, pcd_value);
