@@ -894,6 +894,9 @@ static void aw36518_remove(struct i2c_client *client)
 }
 static void aw36518_shutdown(struct i2c_client *client)
 {
+	aw36518_flash_data->led_mode = V4L2_FLASH_LED_MODE_NONE;
+	aw36518_mode_ctrl(aw36518_flash_data);
+	aw36518_enable_ctrl(aw36518_flash_data, aw36518_LED0, false);
 	regmap_update_bits(aw36518_flash_data->regmap,REG_FLAG2, 0x0f, 0x00);
 	pr_info_ratelimited("%s", __func__);
 	return;
