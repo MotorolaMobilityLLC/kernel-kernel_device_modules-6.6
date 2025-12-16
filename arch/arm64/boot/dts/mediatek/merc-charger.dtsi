@@ -65,6 +65,7 @@
 };
 
 &lk_charger {
+	max-charger-voltage = <10500000>;
 	/* charging current */
 	usb-charger-current = <500000>;
 	ac-charger-current = <1500000>;
