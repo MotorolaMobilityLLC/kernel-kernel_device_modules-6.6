@@ -3614,10 +3614,12 @@ static int mtk_drm_crtc_pcd_enable(struct drm_crtc *crtc, bool pcd_enable)
 	ret = comp->funcs->io_cmd(comp, cmdq_handle, PANEL_PCD_ENABLE, &pcd_enable);
 
 	if (is_frame_mode) {
+#if 0 // disbale without te_delay
 		if ((panel_ext) && (panel_ext->te_delay)) {
 			cmdq_pkt_wfe(cmdq_handle, mtk_crtc->gce_obj.event[EVENT_TE]);
 			DDPMSG("%s :wait for TE!\n", __func__);
 		}
+#endif
 
 		cmdq_pkt_set_event(cmdq_handle,
 				mtk_crtc->gce_obj.event[EVENT_CABC_EOF]);
