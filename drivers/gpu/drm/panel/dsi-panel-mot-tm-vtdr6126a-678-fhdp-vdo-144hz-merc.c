@@ -344,13 +344,13 @@ static int lcm_prepare(struct drm_panel *panel)
 	// lcd reset L->H -> L -> L
 	ctx->reset_gpio = devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_LOW);
 	gpiod_set_value(ctx->reset_gpio, 0);
+	usleep_range(2000, 2001);
+	gpiod_set_value(ctx->reset_gpio, 1);
+	usleep_range(2000, 2001);
+	gpiod_set_value(ctx->reset_gpio, 0);
 	usleep_range(5000, 5001);
 	gpiod_set_value(ctx->reset_gpio, 1);
-	usleep_range(1000, 1001);
-	gpiod_set_value(ctx->reset_gpio, 0);
-	usleep_range(1000, 1001);
-	gpiod_set_value(ctx->reset_gpio, 1);
-	usleep_range(20000, 20001);
+	usleep_range(25000, 25001);
 	devm_gpiod_put(ctx->dev, ctx->reset_gpio);
 	// end
 
@@ -1455,7 +1455,7 @@ static int panel_doze_disable(struct drm_panel *panel, void *dsi, dcs_write_gce 
 	panel_od_update_by_bl(ctx, dsi, cb, handle, atomic_read(&ctx->current_bl));
 #endif
 
-	usleep_range(90 * 1000, 91 * 1000);
+	usleep_range(70 * 1000, 71 * 1000);
 
 	return 0;
 }
