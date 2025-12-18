@@ -63,7 +63,8 @@ struct lcm {
 	atomic_t apl_mode;
 	atomic_t current_bl;
 	atomic_t current_fps;
-	//atomic_t pcd_mode;
+	atomic_t pcd_mode;
+	atomic_t pcd_status;
 	atomic_t doze_enable;
 	//atomic_t current_aod_y_start;
 	enum panel_version version;
@@ -80,6 +81,12 @@ static int vtdr6126a_vdo_range_bpg_ofs[15] = {2, 0, 0, -2, -4, -6, -8, -8, -8, -
 #define AOD_ESD_EN		1
 
 #define OD_SUPPORT		1
+
+#define PCD_CQA_EN		0
+#define PCD_REG_READ_EN	1
+#define PCD_REG_LEN		5
+#define PCD_REG_OFFSET		4
+#define PCD_READ_REG		0xD0
 
 #define lcm_dcs_write_seq(ctx, seq...)                                         \
 	({                                                                     \
@@ -369,7 +376,8 @@ static int lcm_prepare(struct drm_panel *panel)
 	atomic_set(&ctx->od_mode, 0);
 	atomic_set(&ctx->apl_mode, 0);
 	atomic_set(&ctx->current_bl, 0);
-//	atomic_set(&ctx->pcd_mode, 0);
+	atomic_set(&ctx->pcd_mode, 0);
+	atomic_set(&ctx->pcd_status, 1);
 	atomic_set(&ctx->doze_enable, 0);
 
 	pr_info("%s-\n", __func__);
@@ -579,6 +587,17 @@ static struct mtk_panel_params ext_params_144hz = {
 	.panel_supplier = "tm-vtdr6126a",
 
 	.check_panel_feature = 1,
+	.pcd_params = {
+		.check_en = 1,
+		.reg_rlen = PCD_REG_LEN,
+		.reg_offset = PCD_REG_OFFSET,
+		.reg = PCD_READ_REG,
+		.reg_read_cmd_table_size = 2,
+		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
+//		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
+		.reg_read_delay_ms = 150,
+		.check_interval_in_mins = 120,
+	},
 };
 #endif
 
@@ -671,6 +690,17 @@ static struct mtk_panel_params ext_params_60hz = {
 	.panel_supplier = "tm-vtdr6126a",
 
 	.check_panel_feature = 1,
+	.pcd_params = {
+		.check_en = 1,
+		.reg_rlen = PCD_REG_LEN,
+		.reg_offset = PCD_REG_OFFSET,
+		.reg = PCD_READ_REG,
+		.reg_read_cmd_table_size = 1,
+		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
+//		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
+		.reg_read_delay_ms = 150,
+		.check_interval_in_mins = 120,
+	},
 };
 
 static struct mtk_panel_params ext_params_90hz = {
@@ -759,6 +789,17 @@ static struct mtk_panel_params ext_params_90hz = {
 	.panel_supplier = "tm-vtdr6126a",
 
 	.check_panel_feature = 1,
+	.pcd_params = {
+		.check_en = 1,
+		.reg_rlen = PCD_REG_LEN,
+		.reg_offset = PCD_REG_OFFSET,
+		.reg = PCD_READ_REG,
+		.reg_read_cmd_table_size = 1,
+		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
+//		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
+		.reg_read_delay_ms = 150,
+		.check_interval_in_mins = 120,
+	},
 };
 #endif
 
@@ -847,6 +888,17 @@ static struct mtk_panel_params ext_params_120hz = {
 	.panel_supplier = "tm-vtdr6126a",
 
 	.check_panel_feature = 1,
+	.pcd_params = {
+		.check_en = 1,
+		.reg_rlen = PCD_REG_LEN,
+		.reg_offset = PCD_REG_OFFSET,
+		.reg = PCD_READ_REG,
+		.reg_read_cmd_table_size = 1,
+		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
+//		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
+		.reg_read_delay_ms = 150,
+		.check_interval_in_mins = 120,
+	},
 };
 
 static int panel_ata_check(struct drm_panel *panel)
@@ -1280,6 +1332,132 @@ static int panel_feature_get(struct drm_panel *panel, struct panel_param_info *p
 
 }
 
+#if PCD_CQA_EN
+static struct mtk_panel_para_table panel_pcd_on[] = {
+	{3, {0xF0, 0xAA, 0x12}},
+	{3, {0xD0, 0x08, 0x02}},
+};
+
+static struct mtk_panel_para_table panel_pcd_off[] = {
+	{3, {0xD0, 0x08, 0x00}},
+	{3, {0xF0, 0xAA, 0x00}},
+	{3, {0xFF, 0x5A, 0x00}},
+};
+
+static int panel_pcd_get(struct drm_panel *panel, int *state)
+{
+	struct lcm *ctx = panel_to_lcm(panel);
+
+	if (!ctx)
+		return -1;
+
+	*state = atomic_read(&ctx->pcd_mode);
+
+	return 0;
+}
+
+static int panel_pcd_set_cmdq(struct drm_panel *panel, void *dsi,
+			      dcs_grp_write_gce cb, void *handle, int en)
+{
+	unsigned int para_count = 0;
+	struct mtk_panel_para_table *pTable;
+	struct lcm *ctx = panel_to_lcm(panel);
+
+	if (!cb)
+		return -1;
+
+	if (atomic_read(&ctx->pcd_mode) == en) {
+		return 0;
+	}
+
+	if(en){
+		para_count = sizeof(panel_pcd_on) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_pcd_on;
+	} else {
+		para_count = sizeof(panel_pcd_off) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_pcd_off;
+	}
+
+	cb(dsi, handle, pTable, para_count);
+
+	atomic_set(&ctx->pcd_mode, en);
+
+	pr_info("%s: set panel pcd to %d success\n", __func__, en);
+	return 0;
+}
+#endif //PCD_CQA_EN
+
+#if PCD_REG_READ_EN
+static struct mtk_panel_para_table panel_pcd_enable[] = {
+	{3, {0xF0, 0xAA, 0x12}},
+	{3, {0xD0, 0x08, 0x02}},
+};
+static struct mtk_panel_para_table panel_pcd_disable[] = {
+	{3, {0xF0, 0xAA, 0x12}},
+	{3, {0xD0, 0x00, 0x00}},
+	{3, {0xF0, 0xAA, 0x00}},
+};
+
+static int panel_pcd_enable_cmdq(struct drm_panel *panel, void *dsi,
+			      dcs_grp_write_gce cb, void *handle, bool en)
+{
+	unsigned int para_count = 0;
+	struct mtk_panel_para_table *pTable;
+
+	pr_debug("%s: pcd en:%d\n", __func__, en);
+	if (!cb)
+		return -1;
+
+	if(en) {
+		para_count = sizeof(panel_pcd_enable) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_pcd_enable;
+	} else {
+		para_count = sizeof(panel_pcd_disable) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_pcd_disable;
+	}
+
+	cb(dsi, handle, pTable, para_count);
+
+	pr_info("%s: set panel pcd to %d success\n", __func__, en);
+	return 0;
+}
+
+static int panel_pcd_status_get(struct drm_panel *panel, int* status)
+{
+	struct lcm *ctx = panel_to_lcm(panel);
+
+	if (!ctx)
+		return -1;
+
+	*status = atomic_read(&ctx->pcd_status);
+	return 0;
+}
+
+#define PCD_REG_VALUE_MAX 			0xDC
+#define PCD_REG_VALUE_MIN 			0x90
+
+static int panel_pcd_reg_value_parse(struct drm_panel *panel, u8 *reg_value)
+{
+	u8 pcd_reg_value = 0;
+	struct lcm *ctx = panel_to_lcm(panel);
+
+	pr_debug("%s: pcd read len:%d, offset:%d\n", __func__, PCD_REG_LEN, PCD_REG_OFFSET);
+
+	if (!reg_value)
+		return -1;
+
+	pcd_reg_value = reg_value[0] & 0xFF;
+	if ((pcd_reg_value > PCD_REG_VALUE_MAX) || (pcd_reg_value < PCD_REG_VALUE_MIN)) {
+			atomic_set(&ctx->pcd_status, 0);
+	} else {
+			atomic_set(&ctx->pcd_status, 1);
+	}
+	pr_info("\n%s: pcd_reg_value = 0x%02X, pcd_status:%d\n", __func__, pcd_reg_value, atomic_read(&ctx->pcd_status));
+
+	return 0;
+}
+#endif //PCD_REG_READ_EN
+
 static int panel_ext_init_power(struct drm_panel *panel)
 {
 	int ret;
@@ -1497,6 +1675,15 @@ static struct mtk_panel_funcs ext_funcs = {
 	.doze_disable = panel_doze_disable,
 	.doze_enable = panel_doze_enable,
 #endif
+#if PCD_CQA_EN
+	.panel_pcd_set_cmdq = panel_pcd_set_cmdq,
+	.panel_pcd_get = panel_pcd_get,
+#endif
+#if PCD_REG_READ_EN
+	.panel_pcd_enable_cmdq = panel_pcd_enable_cmdq,
+	.panel_pcd_status_get = panel_pcd_status_get,
+	.panel_pcd_reg_value_parse =panel_pcd_reg_value_parse,
+#endif
 };
 #endif
 
@@ -1658,6 +1845,8 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 	atomic_set(&ctx->dc_mode, 0);
 	atomic_set(&ctx->apl_mode, 0);
 	atomic_set(&ctx->current_fps, 120);
+	atomic_set(&ctx->pcd_mode, 0);
+	atomic_set(&ctx->pcd_status, 1);
 
 	ctx->lhbm_en = 1;
 
