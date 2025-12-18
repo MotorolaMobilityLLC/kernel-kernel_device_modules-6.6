@@ -239,8 +239,8 @@
         sc,sc8586,mode = <2>; /*0:4->1 1:3->1 2:2->1 3:1->1 4:1<-4 5:1<-3 6:1<-2 7:1<-1*/
         sc,sc8586,tshut-dis = <1>;
         sc,sc8686,vbat2-adc-en = <0>;
-        sc,sc8586,scp-block-en = <1>;
-        sc,sc8586,dpdm-block-en = <1>;
+        sc,sc8586,scp-block-en = <0>;
+        sc,sc8586,dpdm-block-en = <0>;
     };
 
 	cps_wls_charger:cps_wls_charger@30 {
@@ -308,8 +308,8 @@
         sc,sc8586,mode = <2>; /*0:4->1 1:3->1 2:2->1 3:1->1 4:1<-4 5:1<-3 6:1<-2 7:1<-1*/
         sc,sc8586,tshut-dis = <1>;
         sc,sc8686,vbat2-adc-en = <0>;
-        sc,sc8586,scp-block-en = <1>;
-        sc,sc8586,dpdm-block-en = <1>;
+        sc,sc8586,scp-block-en = <0>;
+        sc,sc8586,dpdm-block-en = <0>;
     };
 };
 
