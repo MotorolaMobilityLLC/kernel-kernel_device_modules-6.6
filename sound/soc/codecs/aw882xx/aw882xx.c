@@ -2456,7 +2456,7 @@ int aw882xx_hw_reset(struct aw882xx *aw882xx)
 		gpio_set_value_cansleep(aw882xx->reset_gpio, 0);
 		mdelay(1);
 		gpio_set_value_cansleep(aw882xx->reset_gpio, 1);
-		mdelay(2);
+		mdelay(3);
 	} else {
 		aw_dev_info(aw882xx->dev, "has no reset gpio");
 	}
