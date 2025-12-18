@@ -7232,6 +7232,7 @@ int notify_adapter_event(struct notifier_block *notifier,
 		pinfo->pd_type = MTK_PD_CONNECT_NONE;
 		pinfo->ta_hardreset = true;
 		mutex_unlock(&pinfo->ta_lock);
+		mtk_chg_alg_notify_call(pinfo, EVT_HARDRESET, 0);
 		_wake_up_charger(pinfo);
 		/* PD is ready */
 		break;
@@ -7242,6 +7243,7 @@ int notify_adapter_event(struct notifier_block *notifier,
 		pinfo->ta_status[index] = TA_SOFT_RESET;
 		pinfo->pd_type = adapter_dev_get_property(pinfo->adapter_dev[PD], PD_TYPE);
 		mutex_unlock(&pinfo->ta_lock);
+		mtk_chg_alg_notify_call(pinfo, EVT_SOFTRESET, 0);
 		_wake_up_charger(pinfo);
 		/* PD30 is ready */
 		break;
