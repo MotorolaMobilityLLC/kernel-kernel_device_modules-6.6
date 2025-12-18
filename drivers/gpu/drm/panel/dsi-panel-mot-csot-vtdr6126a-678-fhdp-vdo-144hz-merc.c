@@ -159,12 +159,6 @@ static void lcm_panel_init(struct lcm *ctx)
 {
 	pr_info("%s+ csot_vtdr, version:%d\n", __func__, ctx->version);
 
-	//EXIT AOD CMD setting
-	lcm_dcs_write_seq_static(ctx, 0xA4, 0x01);
-	lcm_dcs_write_seq_static(ctx, 0x38);
-	lcm_dcs_write_seq_static(ctx, 0x6F, 0x01);
-	lcm_dcs_write_seq_static(ctx, 0xA4, 0x00);
-
 	lcm_dcs_write_seq_static(ctx, 0x2A, 0x00,0x00,0x04,0xF8);
 	lcm_dcs_write_seq_static(ctx, 0x2B, 0x00,0x00,0x05,0x40);
 
@@ -249,7 +243,7 @@ static void lcm_panel_init(struct lcm *ctx)
 
 	//Sleep out, display on
 	lcm_dcs_write_seq_static(ctx, 0x11);
-	usleep_range(120 * 1000, 120 * 1001);
+	usleep_range(85 * 1000, 85 * 1001);
 	lcm_dcs_write_seq_static(ctx, 0x29);
 
 #if 0
@@ -362,13 +356,13 @@ static int lcm_prepare(struct drm_panel *panel)
 	// lcd reset L->H -> L -> L
 	ctx->reset_gpio = devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_LOW);
 	gpiod_set_value(ctx->reset_gpio, 0);
+	usleep_range(2000, 2001);
+	gpiod_set_value(ctx->reset_gpio, 1);
+	usleep_range(2000, 2001);
+	gpiod_set_value(ctx->reset_gpio, 0);
 	usleep_range(5000, 5001);
 	gpiod_set_value(ctx->reset_gpio, 1);
-	usleep_range(1000, 1001);
-	gpiod_set_value(ctx->reset_gpio, 0);
-	usleep_range(1000, 1001);
-	gpiod_set_value(ctx->reset_gpio, 1);
-	usleep_range(20000, 20001);
+	usleep_range(25000, 25001);
 	devm_gpiod_put(ctx->dev, ctx->reset_gpio);
 	// end
 
@@ -1478,7 +1472,7 @@ static int panel_doze_disable(struct drm_panel *panel, void *dsi, dcs_write_gce 
 	panel_od_update_by_bl(ctx, dsi, cb, handle, atomic_read(&ctx->current_bl));
 #endif
 
-	usleep_range(90 * 1000, 91 * 1000);
+	usleep_range(70 * 1000, 71 * 1000);
 
 	return 0;
 }
