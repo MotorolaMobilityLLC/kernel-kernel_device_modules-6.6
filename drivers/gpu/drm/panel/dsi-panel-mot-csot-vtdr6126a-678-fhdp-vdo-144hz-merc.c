@@ -925,7 +925,7 @@ static int panel_ata_check(struct drm_panel *panel)
 }
 
 #if OD_SUPPORT
-#define PANEL_OD_BL_THRESHOLD		878		// set PANEL_OD_BL_THRESHOLD 878 per OP. When bl level low, set OD on, otherwise set OD off.
+#define PANEL_OD_BL_THRESHOLD		 2168		// set PANEL_OD_BL_THRESHOLD 2168(0x878) per OP. When bl level low, set OD on, otherwise set OD off.
 
 static struct mtk_panel_para_table panel_od_off[] = {
 	{2, {0xA4, 0x01}},
