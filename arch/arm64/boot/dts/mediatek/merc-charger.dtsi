@@ -36,10 +36,10 @@
                         pinmux = <PINMUX_GPIO167__FUNC_GPIO167>;
                         output-low;
                 };
-                //wls_mc_det {
-                //        pinmux = <PINMUX_GPIO168__FUNC_GPIO168>;
-                //        output-low;
-		//};
+                wls_mc_det {
+                        pinmux = <PINMUX_GPIO168__FUNC_GPIO168>;
+                        output-low;
+                };
        };
 
         mmi_control_wls_default: mmi_control_wls_default {
@@ -268,9 +268,9 @@
 		//enable_wlc_hall = <1>;//wlc hall sensor feature flag.
 		//wls_hal_int1 = <&pio 1 0x0>;
 		//wls_hal_int2 = <&pio 26 0x0>;
-		//wls-mc-det = <&pio 81 0x0>;
-		//wlc-mc-support;
-                //wlc-phone-case-support;
+		wls-mc-det = <&pio 168 0x0>;
+		wlc-mc-support;
+		wlc-phone-case-support;
         };
 };
 
