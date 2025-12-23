@@ -78,6 +78,58 @@ static int cpu_control_group_map[MAX_CONTROL_GROUPS];
 static int control_group_master[MAX_CONTROL_GROUPS];
 static int perf_domain_master[MAX_PERF_DOMAINS];
 
+static int upper_freq = 2500000;
+static int upper_timeout = 20000U;
+module_param(upper_freq, int, 0400);
+module_param(upper_timeout, int, 0400);
+
+static DEFINE_PER_CPU(struct freq_qos_request, qos_max_req);
+static struct delayed_work qos_remove_work;
+
+
+static void upper_qos_remove(void)
+{
+	struct freq_qos_request *req;
+	int cpu;
+
+	for_each_possible_cpu(cpu) {
+		req = &per_cpu(qos_max_req,cpu);
+		freq_qos_remove_request(req);
+	}
+}
+static void upper_qos_remove_work(struct work_struct *work)
+{
+	upper_qos_remove();
+	pr_info("%s\n", __func__);
+}
+
+static void upper_init(void)
+{
+	struct freq_qos_request *req;
+	struct cpufreq_policy *policy;
+	int cpu,ret;
+
+	if ( 0 == upper_freq )
+		return;
+	for_each_possible_cpu(cpu) {
+		policy = cpufreq_cpu_get(cpu);
+		if (!policy)
+			goto out;
+		req = &per_cpu(qos_max_req, cpu);
+		ret = freq_qos_add_request(&policy->constraints, req, FREQ_QOS_MAX, upper_freq);
+		if ( ret < 0 ){
+			goto out;
+		}
+	}
+	INIT_DELAYED_WORK(&qos_remove_work, upper_qos_remove_work);
+	schedule_delayed_work(&qos_remove_work, msecs_to_jiffies(upper_timeout));
+	pr_info("upper_init done\n");
+	return;
+out:
+	upper_qos_remove();
+	pr_info("upper_init fail\n");
+}
+
 static int look_up_cpu(struct device *cpu_dev)
 {
 	unsigned int cpu = 0;
@@ -284,6 +336,7 @@ static int mtk_cpufreq_hw_cpu_init(struct cpufreq_policy *policy)
 
 	cpu_latency_qos_remove_request(qos_request);
 	kfree(qos_request);
+	pr_info("%s \n", __func__);
 
 	return 0;
 }
@@ -609,7 +662,7 @@ static int mtk_cpufreq_hw_driver_probe(struct platform_device *pdev)
 			iounmap(csram_base);
 			goto release_region;
 		}
-		pr_notice("%s: cpufreq hardware enable\n", __func__);
+		pr_notice("%s: cpufreq hardware enable !!\n", __func__);
 	}
 
 	if (readl_relaxed(csram_base + REG_FREQ_SCALING)){
@@ -688,6 +741,8 @@ static int mtk_cpufreq_hw_driver_probe(struct platform_device *pdev)
 	register_die_notifier(&die_blk);
 	atomic_notifier_chain_register(&panic_notifier_list, &panic_blk);
 
+	pr_notice("%s \n", __func__);
+	upper_init();
 	return 0;
 
 release_region:
