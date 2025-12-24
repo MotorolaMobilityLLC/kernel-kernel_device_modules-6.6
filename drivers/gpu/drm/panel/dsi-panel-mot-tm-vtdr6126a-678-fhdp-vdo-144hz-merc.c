@@ -573,6 +573,7 @@ static struct mtk_panel_params ext_params_144hz = {
 	.lfr_minimum_fps = 60,
 
 	.change_fps_by_vfp_send_cmd = 1,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 144,
@@ -675,7 +676,7 @@ static struct mtk_panel_params ext_params_60hz = {
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 	.change_fps_by_vfp_send_cmd = 1,
-	//.fps_switch_cmd_to_vdo_data_delay_us = 10,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
@@ -714,8 +715,10 @@ static struct mtk_panel_params ext_params_90hz = {
 		.cmd = 0x0A,
 		.count = 1,
 		.para_list[0] = 0x9C,
-		//.para_list_aod[0] = 0xDC,
-		//.esd_check_aod_enable = 1,
+#if AOD_ESD_EN
+		.para_list_aod[0] = 0xDC,
+		.esd_check_aod_enable = 1,
+#endif
 		//.esd_read_use_hs = 1,
 	},
 	.lcm_color_mode = MTK_DRM_COLOR_MODE_DISPLAY_P3,
@@ -774,7 +777,7 @@ static struct mtk_panel_params ext_params_90hz = {
 	.lfr_minimum_fps = 60,
 
 	.change_fps_by_vfp_send_cmd = 1,
-	//.fps_switch_cmd_to_vdo_data_delay_us = 10,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
@@ -814,8 +817,10 @@ static struct mtk_panel_params ext_params_120hz = {
 		.cmd = 0x0A,
 		.count = 1,
 		.para_list[0] = 0x9C,
-		//.para_list_aod[0] = 0xDC,
-		//.esd_check_aod_enable = 1,
+#if AOD_ESD_EN
+		.para_list_aod[0] = 0xDC,
+		.esd_check_aod_enable = 1,
+#endif
 		//.esd_read_use_hs = 1,
 	},
 	.lcm_color_mode = MTK_DRM_COLOR_MODE_DISPLAY_P3,
@@ -873,7 +878,7 @@ static struct mtk_panel_params ext_params_120hz = {
 	.lfr_enable = 0,
 	.lfr_minimum_fps = 60,
 	.change_fps_by_vfp_send_cmd = 1,
-	//.fps_switch_cmd_to_vdo_data_delay_us = 10,
+	.fps_switch_cmd_to_vdo_data_delay_us = 10,
 	.dyn_fps = {
 		.switch_en = 0,
 		.vact_timing_fps = 120,
