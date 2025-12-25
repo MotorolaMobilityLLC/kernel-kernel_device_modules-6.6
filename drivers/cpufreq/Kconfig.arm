@@ -14,3 +14,9 @@ config DEVICE_MODULES_ARM_MEDIATEK_CPUFREQ_HW
 	  in this engine exposes a programming interface to the OS.
 	  The driver implements the cpufreq interface for this HW engine.
 	  Say Y if you want to support CPUFreq HW.
+
+config MOTO_LIMIT_BOOT_CPU_FREQ
+	tristate "moto limit boot cpu frequency"
+	default n
+	help
+	  This is to limit cpu frequency during power up.

@@ -78,6 +78,7 @@ static int cpu_control_group_map[MAX_CONTROL_GROUPS];
 static int control_group_master[MAX_CONTROL_GROUPS];
 static int perf_domain_master[MAX_PERF_DOMAINS];
 
+#ifdef CONFIG_MOTO_LIMIT_BOOT_CPU_FREQ
 static int upper_freq = 2500000;
 static int upper_timeout = 20000U;
 module_param(upper_freq, int, 0400);
@@ -85,7 +86,6 @@ module_param(upper_timeout, int, 0400);
 
 static DEFINE_PER_CPU(struct freq_qos_request, qos_max_req);
 static struct delayed_work qos_remove_work;
-
 
 static void upper_qos_remove(void)
 {
@@ -117,18 +117,20 @@ static void upper_init(void)
 			goto out;
 		req = &per_cpu(qos_max_req, cpu);
 		ret = freq_qos_add_request(&policy->constraints, req, FREQ_QOS_MAX, upper_freq);
+		cpufreq_cpu_put(policy);
 		if ( ret < 0 ){
 			goto out;
 		}
 	}
 	INIT_DELAYED_WORK(&qos_remove_work, upper_qos_remove_work);
 	schedule_delayed_work(&qos_remove_work, msecs_to_jiffies(upper_timeout));
-	pr_info("upper_init done\n");
+	pr_info("%s done\n", __func__);
 	return;
 out:
 	upper_qos_remove();
-	pr_info("upper_init fail\n");
+	pr_info("%s fail\n", __func__);
 }
+#endif
 
 static int look_up_cpu(struct device *cpu_dev)
 {
@@ -741,8 +743,9 @@ static int mtk_cpufreq_hw_driver_probe(struct platform_device *pdev)
 	register_die_notifier(&die_blk);
 	atomic_notifier_chain_register(&panic_notifier_list, &panic_blk);
 
-	pr_notice("%s \n", __func__);
+#ifdef CONFIG_MOTO_LIMIT_BOOT_CPU_FREQ
 	upper_init();
+#endif
 	return 0;
 
 release_region:
