@@ -28,7 +28,7 @@
 #include "../mediatek/mediatek_v2/mtk_panel_ext.h"
 #include "../mediatek/mediatek_v2/mtk_drm_graphics_base.h"
 #endif
-//#include "../mediatek/mediatek_v2/mtk_dsi.h"
+#include "../mediatek/mediatek_v2/mtk_dsi.h"
 
 //#include "../../../misc/mediatek/gate_ic/gate_i2c.h"
 #include "include/dsi-panel-mot-csot-vtdr6126a-678-fhdp-vdo-merc-lhbm-alpha.h"
@@ -81,6 +81,8 @@ static int vtdr6126a_vdo_range_bpg_ofs[15] = {2, 0, 0, -2, -4, -6, -8, -8, -8, -
 #define AOD_ESD_EN		1
 
 #define OD_SUPPORT		1
+
+#define UEVENT_SUPPORT		1
 
 #define PCD_CQA_EN		0
 #define PCD_REG_READ_EN	1
@@ -1054,7 +1056,7 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 #endif
 
 	if (!(atomic_read(&ctx->current_bl) && level)) {
-#if 0 //TBD
+#if UEVENT_SUPPORT
 		char *envp[2];
 		char brightness[36];
 		struct mtk_dsi * mtk_dsi = (struct mtk_dsi *) dsi;
