@@ -45,8 +45,8 @@
 		goodix,power-off-delay-us = <10000>;
 
 		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_spi_mode", "stylus_clk_active", "stylus_clk_suspend";
-		pinctrl-0 = <&ctp_gt9916_reset_active &ctp_gt9916_int_active>;
-		pinctrl-1 = <&ctp_gt9916_int_suspend &ctp_gt9916_reset_suspend>;
+		pinctrl-0 = <&ctp_gt9916_int_active>;
+		pinctrl-1 = <&ctp_gt9916_int_suspend>;
 		pinctrl-2 = <&ctp_gt9916_spi_mode>;
 		pinctrl-3 = <&stylus_clk_active>;
 		pinctrl-4 = <&stylus_clk_suspend>;
@@ -63,9 +63,10 @@
 		mmi,resolution_boost = <16>;
 		mtk-charger = <&mt6375_chg>;
 		goodix,stylus_mode-ctrl;
+		goodix,esd-enable;
 
-		//goodix,sched-priority = <90>;
-		//goodix,cpu-affinity = <0xf0>;
+		goodix,sched-priority = <90>;
+		goodix,cpu-affinity = <0xf0>;
 		/* report rate config example, without fps info */
 		goodix,report-rate-config {
 			goodix,rate-config-count = /bits/ 8 <0x02>;
@@ -125,7 +126,7 @@
 	ctp_gt9916_int_active: int1-active {
 		pins-cmd-dat {
 			pinmux = <PINMUX_GPIO9__FUNC_GPIO9>;
-			input-enable;
+			bias-pull-up;
 		};
 	};
 	ctp_gt9916_reset_active: reset1-active {
@@ -137,7 +138,7 @@
 	ctp_gt9916_int_suspend: int1-suspend {
 		pins-cmd-dat {
 			pinmux = <PINMUX_GPIO9__FUNC_GPIO9>;
-			output-low;
+			bias-pull-down;
 		};
 	};
 	ctp_gt9916_reset_suspend: reset1-suspend {
