@@ -80,7 +80,7 @@ static int perf_domain_master[MAX_PERF_DOMAINS];
 
 #ifdef CONFIG_MOTO_LIMIT_BOOT_CPU_FREQ
 static int upper_freq = 2500000;
-static int upper_timeout = 20000U;
+static int upper_timeout = 26000U;
 module_param(upper_freq, int, 0400);
 module_param(upper_timeout, int, 0400);
 
