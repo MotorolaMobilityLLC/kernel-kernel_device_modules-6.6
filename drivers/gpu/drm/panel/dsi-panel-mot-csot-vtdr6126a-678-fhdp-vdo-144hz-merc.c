@@ -58,6 +58,7 @@ struct lcm {
 
 	bool lhbm_en;
 	atomic_t hbm_mode;
+	atomic_t hbm_apl_mode;
 	atomic_t dc_mode;
 	atomic_t od_mode;
 	atomic_t apl_mode;
@@ -271,6 +272,7 @@ static void lcm_panel_init(struct lcm *ctx)
 #endif
 
 	atomic_set(&ctx->hbm_mode, 0);
+	atomic_set(&ctx->hbm_apl_mode, 0);
 	atomic_set(&ctx->dc_mode, 0);
 	atomic_set(&ctx->apl_mode, 0);
 	atomic_set(&ctx->current_bl, 0);
@@ -386,6 +388,7 @@ static int lcm_prepare(struct drm_panel *panel)
 #endif
 
 	atomic_set(&ctx->hbm_mode, 0);
+	atomic_set(&ctx->hbm_apl_mode, 0);
 	atomic_set(&ctx->dc_mode, 0);
 	atomic_set(&ctx->od_mode, 0);
 	atomic_set(&ctx->apl_mode, 0);
@@ -1020,11 +1023,11 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	static unsigned int current_aod_light_mode = 0;
 #endif
 
-	/*if (atomic_read(&ctx->hbm_mode) && level) {
-		pr_info("hbm_mode = %d, skip backlight(%d)\n", atomic_read(&ctx->hbm_mode), level);
-		atomic_set(&ctx->current_backlight, level);
+	if (atomic_read(&ctx->hbm_apl_mode) && level) {
+		pr_info("hbm_apl_mode = %d, skip backlight(%d)\n", atomic_read(&ctx->hbm_apl_mode), level);
+		atomic_set(&ctx->current_bl, level);
 		return 0;
-	}*/
+	}
 
 	if (!cb)
 		return -1;
@@ -1235,6 +1238,50 @@ static int panel_lhbm_set_cmdq(void *dsi, dcs_grp_write_gce cb, void *handle, ui
 
 }
 
+//set HBM APL ON for APL4000 1700nit with DSC 51 cmd 0x3F19 (16153).
+static struct mtk_panel_para_table panel_hbm_apl_on[] = {
+	{3, {0x51, 0x3F, 0x19}},
+};
+
+//set HBM APL off to normal 500nit with DSC 51 cmd 0x2C50 (11344).
+static struct mtk_panel_para_table panel_hbm_apl_off[] = {
+	{3, {0x51, 0x2C, 0x50}},
+};
+
+static int panel_hbm_apl_set_cmds(struct lcm *ctx, void *dsi, dcs_grp_write_gce cb, void *handle, u8 apl_status)
+{
+	unsigned int para_count = 0;
+	struct mtk_panel_para_table *pTable;
+
+	if (!ctx) {
+		pr_info("%s: ctx NULL return\n", __func__);
+		return 0;
+	}
+
+#if AOD_ENABLE
+	if (atomic_read(&ctx->doze_enable)) {
+		//skip set hbm apl when doze enable
+		pr_info("%s: skip apl cmd:%d in AOD\n", __func__, apl_status);
+		return 0;
+	}
+#endif
+
+	if (apl_status) {
+		para_count = sizeof(panel_hbm_apl_on) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_hbm_apl_on;
+	}
+	else {
+		para_count = sizeof(panel_hbm_apl_off) / sizeof(struct mtk_panel_para_table);
+		pTable = panel_hbm_apl_off;
+	}
+
+	cb(dsi, handle, pTable, para_count);
+	atomic_set(&ctx->hbm_apl_mode, apl_status);
+	pr_info("%s: hbm_apl_mode %d\n", __func__, atomic_read(&ctx->hbm_apl_mode));
+
+	return 0;
+}
+
 static int panel_hbm_set_cmdq(struct lcm *ctx, void *dsi, dcs_grp_write_gce cb, void *handle, uint32_t hbm_state)
 {
 	//struct mtk_panel_para_table hbm_on_table = {3, {0x51, 0x0F, 0xFF}};
@@ -1243,18 +1290,30 @@ static int panel_hbm_set_cmdq(struct lcm *ctx, void *dsi, dcs_grp_write_gce cb, 
 
 	if (hbm_state > 2) return -1;
 
+	pr_info("%s: hbm_state:%d\n", __func__, hbm_state);
 	switch (hbm_state)
 	{
 		case 0:
 			if (ctx->lhbm_en){
 				panel_lhbm_set_cmdq(dsi, cb, handle, 0, level,  fps);
 			}
+
+			//apl off
+			if (atomic_read(&ctx->hbm_apl_mode)) {
+				panel_hbm_apl_set_cmds(ctx, dsi, cb, handle, 0);
+			}
+
 			break;
 		case 1:
 			if (ctx->lhbm_en) {
 				panel_lhbm_set_cmdq(dsi, cb, handle, 0, level,  fps);
-
 			}
+
+			//apl on
+			if (!atomic_read(&ctx->hbm_apl_mode)) {
+				panel_hbm_apl_set_cmds(ctx, dsi, cb, handle, 1);
+			}
+
 			break;
 		case 2:
 			if (ctx->lhbm_en){
@@ -1862,6 +1921,7 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 		return ret;
 #endif
 	atomic_set(&ctx->hbm_mode, 0);
+	atomic_set(&ctx->hbm_apl_mode, 0);
 	atomic_set(&ctx->dc_mode, 0);
 	atomic_set(&ctx->apl_mode, 0);
 	atomic_set(&ctx->current_fps, 120);
