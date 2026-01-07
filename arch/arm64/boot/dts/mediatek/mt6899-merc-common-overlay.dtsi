@@ -397,3 +397,58 @@ long powerkey reset setting
 &adsp_core0 {
 	adsp-mbrain-enable = <0>;
 };
+
+&cpu_power_throttling {
+	lbat-limit-freq-lv2 = < 1800000  1800000 1800000>;
+	lbat-limit-freq-lv3 = < 1200000  1200000 1200000>;
+};
+
+&gpu_power_throttling {
+	lbat-limit-freq = <1200000 700000 600000>;
+};
+
+&low_battery_throttling {
+	thd-volts-l = <
+		3314    3154    2950
+		3779    3318    3070
+		4268    3659    3323>;
+	thd-volts-h = <
+		3414    3314    3154
+		3879    3779    3318
+		4368    4268    3659>;
+	lvsys-thd-volt-l = <2950>;
+	lvsys-thd-volt-h = <3154>;
+};
+
+&bp_thl {
+	max-throttle-level = <2>;
+	soc-throttle-level = <0 1>;
+
+	soc-max-stage = <1>;
+	soc-limit-threshold = <5>;
+	soc-release-threshold = <10>;
+};
+
+&mt6375_batoc_throttle {
+	status = "disabled";
+};
+
+&md_power_throttling {
+        lbat-max-level = <3>;
+        lbat-reduce-tx-lv1 = <0>;
+        lbat-reduce-tx-lv2 = <0>;
+        lbat-reduce-tx-lv3 = <0>;
+
+        oc-max-level = <2>;
+        oc-reduce-tx-lv1 = <0>;
+        oc-reduce-tx-lv2 = <0>;
+
+        soc-max-level = <1>;
+        soc-reduce-tx-lv1 = <6>;
+};
+&mt6363_dynamic_loading_throttling {
+	status = "okay";
+	bob-check-flag = <0>;
+	uvlo-level = <2400>;
+	vbb-uvlo-level = <2500>;
+};
