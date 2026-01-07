@@ -4013,6 +4013,10 @@ static int mmi_check_power_info(struct mtk_charger *info, bool force)
 	} else if (info->pd_type == MTK_PD_CONNECT_PE_READY_SNK
 			|| info->pd_type == MTK_PD_CONNECT_PE_READY_SNK_PD30) {
 		power_watt = mmi_get_pdc_power(info, force) / 1000;
+		real_charger_type = POWER_SUPPLY_USB_TYPE_PD;
+	} else if (info->pd_type == MTK_PD_CONNECT_NEW_SRC_CAP) {
+	        power_watt = info->mmi.charger_watt;
+ 		real_charger_type = info->mmi.real_charger_type;
 	} else { //BC1.2
 		switch (info->chr_type) {
 		case POWER_SUPPLY_TYPE_USB_DCP:
