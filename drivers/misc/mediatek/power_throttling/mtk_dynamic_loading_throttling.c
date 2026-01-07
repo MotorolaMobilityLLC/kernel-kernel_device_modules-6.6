@@ -299,6 +299,21 @@ static struct power_supply *get_mtk_gauge_psy(void)
 	return NULL;
 }
 
+static struct power_supply *get_motorola_gauge_psy(void)
+{
+	static struct power_supply *psy = NULL;
+
+	if (!psy) {
+		psy = power_supply_get_by_name("battery");
+		if (!psy) {
+			pr_info("%s psy is not rdy\n", __func__);
+			return NULL;
+		}
+	}
+
+	return psy;
+}
+
 static void dlpt_update_imix(int imix)
 {
 	struct power_supply *psy;
@@ -307,6 +322,9 @@ static void dlpt_update_imix(int imix)
 
 	psy = get_mtk_gauge_psy();
 	/* gauge disabled */
+        if (!psy)
+                psy = get_motorola_gauge_psy();
+        /* motorola gauge is also disabled */
 	if (!psy)
 		return;
 
