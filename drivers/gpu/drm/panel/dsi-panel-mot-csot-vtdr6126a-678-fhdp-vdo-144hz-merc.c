@@ -1238,9 +1238,9 @@ static int panel_lhbm_set_cmdq(void *dsi, dcs_grp_write_gce cb, void *handle, ui
 
 }
 
-//set HBM APL ON for APL4000 1700nit with DSC 51 cmd 0x3F19 (16153).
+//set HBM APL ON for APL5200 1800nit with DSC 51 cmd 0x3FFC (16380).
 static struct mtk_panel_para_table panel_hbm_apl_on[] = {
-	{3, {0x51, 0x3F, 0x19}},
+	{3, {0x51, 0x3F, 0xFC}},
 };
 
 //set HBM APL off to normal 500nit with DSC 51 cmd 0x2C50 (11344).
