@@ -79,8 +79,10 @@ static int control_group_master[MAX_CONTROL_GROUPS];
 static int perf_domain_master[MAX_PERF_DOMAINS];
 
 #ifdef CONFIG_MOTO_LIMIT_BOOT_CPU_FREQ
+static int qos_request_started = 0;
 static int upper_freq = 2500000;
-static int upper_timeout = 26000U;
+static int upper_timeout = 100000U;
+static int boot_complete = 0;
 module_param(upper_freq, int, 0400);
 module_param(upper_timeout, int, 0400);
 
@@ -92,11 +94,19 @@ static void upper_qos_remove(void)
 	struct freq_qos_request *req;
 	int cpu;
 
+        if (0 == qos_request_started) {
+                pr_info("%s qos req not started, return\n", __func__);
+                return;
+        }
+
+	qos_request_started = 0;
 	for_each_possible_cpu(cpu) {
 		req = &per_cpu(qos_max_req,cpu);
 		freq_qos_remove_request(req);
 	}
+	pr_info("%s done\n", __func__);
 }
+
 static void upper_qos_remove_work(struct work_struct *work)
 {
 	upper_qos_remove();
@@ -124,12 +134,42 @@ static void upper_init(void)
 	}
 	INIT_DELAYED_WORK(&qos_remove_work, upper_qos_remove_work);
 	schedule_delayed_work(&qos_remove_work, msecs_to_jiffies(upper_timeout));
+	qos_request_started = 1;
 	pr_info("%s done\n", __func__);
 	return;
 out:
 	upper_qos_remove();
 	pr_info("%s fail\n", __func__);
 }
+
+static int set_boot_complete(const char *buf, const struct kernel_param *kp)
+{
+	int retval = 0;
+
+	retval = kstrtouint(buf, 0, &boot_complete);
+	if (retval)
+		return -EINVAL;
+
+	if (1 == boot_complete) {
+		pr_info("%s boot complete, remove qos req\n", __func__);
+	        upper_qos_remove();
+	}
+
+	pr_info("%s done\n", __func__);
+	return retval;
+}
+
+static struct kernel_param_ops boot_complete_ops =
+{
+	.set = &set_boot_complete,
+	.get = param_get_int,
+};
+
+module_param_cb(boot_complete,
+    &boot_complete_ops,
+    &boot_complete,
+    0600
+);
 #endif
 
 static int look_up_cpu(struct device *cpu_dev)
