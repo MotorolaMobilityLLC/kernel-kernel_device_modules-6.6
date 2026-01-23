@@ -964,7 +964,7 @@ static int panel_od_set_cmds(struct lcm *ctx, void *dsi, dcs_write_gce cb, void 
 #if AOD_ENABLE
 	if (atomic_read(&ctx->doze_enable) && od_en) {
 		//skip set OD ON when doze enable
-		pr_info("%s: skip od_en:%d in AOD\n", __func__, od_en);
+		pr_debug("%s: skip od_en:%d in AOD\n", __func__, od_en);
 		return 0;
 	}
 #endif
@@ -1012,6 +1012,7 @@ static int panel_od_update_by_bl(struct lcm *ctx, void *dsi, dcs_write_gce cb, v
 #define AOD_LIGHT_MODE_BL_MID		1	// Mid brightness 60nit
 #define AOD_LIGHT_MODE_BL_LOW		2	// Low brightness 5nit
 
+static unsigned int current_aod_light_mode = -1;
 static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	void *handle, unsigned int level)
 {
@@ -1020,7 +1021,6 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 #if AOD_ENABLE
 	char bl_tb_aod[] = {0x6D, 0x02};
 	unsigned int aod_light_mode = 0;
-	static unsigned int current_aod_light_mode = 0;
 #endif
 
 	if (atomic_read(&ctx->hbm_apl_mode) && level) {
@@ -1032,7 +1032,6 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	if (!cb)
 		return -1;
 
-	pr_info("%s backlight level = %d  \n",__func__,level);
 	bl_tb[1] = (level >> 8) & 0x3F;
 	bl_tb[2] = level & 0xFF;
 	cb(dsi, handle, bl_tb, ARRAY_SIZE(bl_tb));
@@ -1049,9 +1048,13 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	if (current_aod_light_mode != aod_light_mode) {
 		cb(dsi, handle, bl_tb_aod, ARRAY_SIZE(bl_tb_aod));
 		current_aod_light_mode = aod_light_mode;
-		if (atomic_read(&ctx->doze_enable))
-			pr_info("%s: backlight_level %d aod_light_mode %d\n", __func__, level, aod_light_mode);
+		//print aod_light_mode log when it changed
+		pr_info("%s: backlight_level %d, doze_enable %d, aod_light_mode %d\n", __func__, level, atomic_read(&ctx->doze_enable), aod_light_mode);
 	}
+	else
+		pr_info("%s backlight level = %d\n",__func__,level);
+#else
+	pr_info("%s backlight level = %d\n",__func__,level);
 #endif
 
 #if OD_SUPPORT
@@ -1647,7 +1650,7 @@ static int panel_doze_enable(struct drm_panel *panel, void *dsi, dcs_write_gce c
 	struct mtk_panel_para_table *pTable;
 	unsigned int i = 0;
 
-	pr_info("%s: %d -> %d\n", __func__, atomic_read(&ctx->doze_enable), 1);
+	pr_info("%s: %d -> %d, aod light_mode:%d\n", __func__, atomic_read(&ctx->doze_enable), 1, current_aod_light_mode);
 
 	if (!cb)
 		return -1;
