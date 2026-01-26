@@ -298,7 +298,7 @@ static int pd_set_cap(struct adapter_device *dev, enum adapter_cap_type type,
 
 	if (type == MTK_PD_APDO_START)
 		ret = tcpm_set_apdo_charging_policy(info->tcpc[active_idx],
-						    DPM_CHARGING_POLICY_PPS,
+						    DPM_CHARGING_POLICY_PPS_IC,
 						    mV, mA, NULL);
 	else {
 		if (type == MTK_PD_APDO_END)
