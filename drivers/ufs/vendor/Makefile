@@ -5,6 +5,9 @@ ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/power_throttling/
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/ufs/
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/ufs/vendor/
+ifeq ($(CONFIG_UFS_HID_JEDEC),y)
+ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/ufs/hid_jedec
+endif
 
 # must after -I$(DEVICE_MODULES_PATH)/drivers/ufs/
 ccflags-y += -I$(srctree)/drivers/ufs/
@@ -31,6 +34,7 @@ ufs-mediatek-mod-$(CONFIG_UFSSHPB)              += ufsshpb.o
 ufs-mediatek-mod-$(CONFIG_UFSTW)                += ufstw.o
 ufs-mediatek-mod-$(CONFIG_UFSHID)               += ufshid.o
 ufs-mediatek-mod-$(CONFIG_UFSRINGBUF)           += ufsringbuf.o
+ufs-mediatek-mod-$(CONFIG_UFS_HID_JEDEC)           += ../hid_jedec/ufs_hid_jedec.o
 ufs-mediatek-mod-$(CONFIG_FSCRYPT_WRAPED_KEY_MODE_SUPPORT) += ../ufshcd-moto-crypto.o
 
 
@@ -50,4 +54,5 @@ ufs-mediatek-mod-ise-$(CONFIG_UFSSHPB)              += ufsshpb.o
 ufs-mediatek-mod-ise-$(CONFIG_UFSTW)                += ufstw.o
 ufs-mediatek-mod-ise-$(CONFIG_UFSHID)               += ufshid.o
 ufs-mediatek-mod-ise-$(CONFIG_UFSRINGBUF)           += ufsringbuf.o
+ufs-mediatek-mod-ise-$(CONFIG_UFS_HID_JEDEC)           += ../hid_jedec/ufs_hid_jedec.o
 ufs-mediatek-mod-ise-$(CONFIG_FSCRYPT_WRAPED_KEY_MODE_SUPPORT) += ../ufshcd-moto-crypto.o

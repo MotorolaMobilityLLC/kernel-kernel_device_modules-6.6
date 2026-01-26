@@ -118,3 +118,10 @@ config UFS_MEDIATEK_MT6771
           This configuration ensures compatibility with the atf crypto changes.
           Enabling this option will enable FBE feature for MT6771&MT8788.
           MT6771 need enter atf to program key.
+
+config UFS_HID_JEDEC
+	bool "UFS Host Initiated Defrag supportr"
+	depends on (SCSI_UFSHCD || SCSI_UFSHCD_QTI)
+	help
+	  Activate or deactive UFS HID JEDEC driver
+
