@@ -3379,7 +3379,6 @@ int fg_prop_control_init(struct mtk_battery *gm)
 
 /*===================moto chg tcmd interface========================*/
 //extern int gauge_get_hwocv(void);
-//MMI_STOPSHIP kernel: London tcmd
 #if 0
 static int battery_tcmd_read_bat_temp(void *input, int* val)
 {
