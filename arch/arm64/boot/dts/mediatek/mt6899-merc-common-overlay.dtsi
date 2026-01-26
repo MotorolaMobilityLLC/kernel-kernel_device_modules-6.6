@@ -60,6 +60,27 @@
           status = "okay";
       };
 };
+
+/* BOB */
+&i2c5 {
+	hl7603@77 {
+		status = "okay";
+		compatible = "hl7603";
+		reg = <0x77>;
+		hl7603_vout_voltage = <0x13>; //3.8v
+	};
+
+	rt6160@75 {
+		status = "disabled";
+	};
+
+	sgm62110@75 {
+		status = "okay";
+		compatible = "sgm62110";
+		reg = <0x75>;
+	};
+};
+
 &i2c6 {
 	clock-frequency = <400000>;
 	status = "okay";
