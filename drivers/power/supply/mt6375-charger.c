@@ -124,7 +124,7 @@ enum mt6375_chg_reg_field {
 	/* MT6375_REG_CHG_EOC */
 	F_EOC_RST, F_TE, F_IEOC,
 	/* MT6375_REG_CHG_VSYS */
-	F_BLEED_DIS_EN,
+	F_BLEED_DIS_EN, F_VSYSMIN,
 	/* MT6375_REG_CHG_WDT */
 	F_WDT, F_WDT_RST, F_WDT_EN,
 	/* MT6375_REG_CHG_PUMPX */
@@ -430,6 +430,7 @@ static const struct mt6375_chg_field mt6375_chg_fields[F_MAX] = {
 	MT6375_CHG_FIELD(F_TE, MT6375_REG_CHG_EOC, 1, 1),
 	MT6375_CHG_FIELD(F_IEOC, MT6375_REG_CHG_EOC, 4, 7),
 	MT6375_CHG_FIELD(F_BLEED_DIS_EN, MT6375_REG_CHG_VSYS, 7, 7),
+	MT6375_CHG_FIELD_RANGE(F_VSYSMIN, MT6375_REG_CHG_VSYS, 0, 3, false),
 	MT6375_CHG_FIELD(F_WDT, MT6375_REG_CHG_WDT, 0, 1),
 	MT6375_CHG_FIELD(F_WDT_RST, MT6375_REG_CHG_WDT, 2, 2),
 	MT6375_CHG_FIELD(F_WDT_EN, MT6375_REG_CHG_WDT, 3, 3),
@@ -2962,6 +2963,16 @@ static int mt6375_chg_init_setting(struct mt6375_chg_data *ddata)
 		dev_err(ddata->dev, "failed to set IEOC deg\n");
 		return ret;
 	}
+
+#ifdef CONFIG_MOTO_WLS_POWER_THROTTLE_FOR_LOW_SOC
+    ret = mt6375_chg_field_set(ddata, F_VSYSMIN, 6);
+#else
+    ret = mt6375_chg_field_set(ddata, F_VSYSMIN, 8);
+#endif
+    if (ret < 0) {
+        dev_err(ddata->dev, "failed to set VSYSMIN\n");
+        return ret;
+    }
 
 	ret = mt6375_chg_field_set(ddata, F_AICC_ONESHOT, 1);
 	if (ret < 0) {

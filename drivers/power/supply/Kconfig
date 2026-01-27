@@ -430,4 +430,10 @@ config MOTO_WLS_CP_REVERSE
         default n
         help
           This is to enable MOTO wls cp reverse feature.
+
+config MOTO_WLS_POWER_THROTTLE_FOR_LOW_SOC
+        bool "moto wls low power for low soc support"
+        default n
+        help
+          This is to enable MOTO supports of power throttle for low soc.
 source "$(KCONFIG_EXT_PREFIX)drivers/power/supply/ufcs/Kconfig"
