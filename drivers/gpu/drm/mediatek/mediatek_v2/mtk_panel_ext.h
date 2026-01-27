@@ -214,6 +214,8 @@ struct esd_check_item {
 	unsigned char mask_list[RT_MAX_NUM];
 	unsigned char para_list_aod[RT_MAX_NUM];
 	unsigned int  esd_check_aod_enable;
+	unsigned int  esd_aod_para2;
+	unsigned char para_list_aod2[RT_MAX_NUM];
 };
 
 enum MTK_PANEL_MODE_SWITCH_STAGE {

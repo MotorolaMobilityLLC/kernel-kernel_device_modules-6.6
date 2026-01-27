@@ -5156,6 +5156,18 @@ static void mtk_output_en_doze_switch(struct mtk_dsi *dsi)
 		return;
 	}
 
+	if (doze_enabled) {
+		struct drm_crtc *crtc = dsi->encoder.crtc;
+
+		//disable first esd check when doze start
+		if (crtc) {
+			DDPMSG("disable first esd check when doze start\n", __func__);
+			mtk_disp_esd_check_switch(crtc, false);
+		}
+		else
+			DDPMSG("%s:crtc NULL\n", __func__);
+	}
+
 	/* Change LCM Doze mode */
 	if (doze_enabled && panel_funcs->doze_enable_start)
 		panel_funcs->doze_enable_start(dsi->panel, dsi,
@@ -7959,9 +7971,14 @@ int mtk_dsi_esd_cmp(struct mtk_ddp_comp *comp, void *handle, void *ptr)
 
 			if (dsi->doze_enabled && lcm_esd_tb->esd_check_aod_enable) {
 				if (chk_val[j] == lcm_esd_tb->para_list_aod[j]) {
+					DDPDBG("[DSI]esd cmp aod: read(0x%02X)==expect(0x%02X)\n", chk_val[j], lcm_esd_tb->para_list_aod[j]);
+					ret = 0;
+				}
+				else if (lcm_esd_tb->esd_aod_para2 && (chk_val[j] == lcm_esd_tb->para_list_aod2[j])) {
+					DDPDBG("[DSI]esd cmp aod: read(0x%02X)==expect2(0x%02X)\n", chk_val[j], lcm_esd_tb->para_list_aod2[j]);
 					ret = 0;
 				} else {
-					DDPPR_ERR("[DSI]cmp fail-aod:read(0x%x)!=expect(0x%x)\n",
+					DDPPR_ERR("[DSI]esd cmp fail-aod:read(0x%x)!=expect(0x%x)\n",
 						  chk_val[j], lcm_esd_tb->para_list_aod[j]);
 					ret = -1;
 					return ret;
@@ -7970,7 +7987,7 @@ int mtk_dsi_esd_cmp(struct mtk_ddp_comp *comp, void *handle, void *ptr)
 				if (chk_val[j] == lcm_esd_tb->para_list[j]) {
 					ret = 0;
 				} else {
-					DDPPR_ERR("[DSI]cmp fail:read(0x%x)!=expect(0x%x)\n",
+					DDPPR_ERR("[DSI]esd cmp fail:read(0x%x)!=expect(0x%x)\n",
 						  chk_val[j], lcm_esd_tb->para_list[j]);
 					ret = -1;
 					return ret;
