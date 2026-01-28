@@ -58,3 +58,9 @@ config VIRTIO_CMDQ
 	  for hypervisor project. The virtio driver is located at mailbox/virtio,
 	  Also used to isolate the conflicting part of the cmdq driver
 	  on main project, default is n.
+
+config MERC_CMDQ_DEBUG
+	bool "enable CMDQ debugging code for cmdq err issue during call on Merc"
+	default n
+	help
+	  This extension enables debugging code for cmdq err issue during call on Merc.
