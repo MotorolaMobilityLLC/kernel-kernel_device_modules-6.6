@@ -16,6 +16,7 @@
 #include <linux/of_platform.h>
 #include <linux/panic_notifier.h>
 #include <linux/pm_qos.h>
+#include <linux/power_supply.h>
 #include <linux/slab.h>
 #include <linux/sched/clock.h>
 #include <linux/topology.h>
@@ -83,11 +84,39 @@ static int qos_request_started = 0;
 static int upper_freq = 2500000;
 static int upper_timeout = 100000U;
 static int boot_complete = 0;
+static int low_vbat_cpu_freq = 1200000;
 module_param(upper_freq, int, 0400);
 module_param(upper_timeout, int, 0400);
+module_param(low_vbat_cpu_freq, int, 0400);
 
 static DEFINE_PER_CPU(struct freq_qos_request, qos_max_req);
 static struct delayed_work qos_remove_work;
+#define LOW_BATTERY_VOLTAGE_L 2500000
+#define LOW_BATTERY_VOLTAGE_H 3300000
+
+
+static int get_battery_voltage(void)
+{
+	union power_supply_propval prop = {0, };
+	static struct power_supply *batt_psy;
+	int ret;
+
+	if (batt_psy == NULL)
+		batt_psy = power_supply_get_by_name("battery");
+	if (batt_psy == NULL || IS_ERR(batt_psy)) {
+		pr_notice("%s Couldn't get batt_psy\n", __func__);
+		ret = -1;
+	} else {
+		ret = power_supply_get_property(batt_psy,
+			 POWER_SUPPLY_PROP_VOLTAGE_NOW, &prop);
+		pr_notice("%s ret: %d, battery voltage: %d uv\n", __func__, ret, prop.intval);
+	}
+
+	if (!ret)
+	       return prop.intval;
+	else
+	       return -1;
+}
 
 static void upper_qos_remove(void)
 {
@@ -117,10 +146,15 @@ static void upper_init(void)
 {
 	struct freq_qos_request *req;
 	struct cpufreq_policy *policy;
-	int cpu,ret;
+	int cpu,ret,voltage;
 
 	if ( 0 == upper_freq )
 		return;
+	voltage = get_battery_voltage();
+	if (voltage > LOW_BATTERY_VOLTAGE_L && voltage < LOW_BATTERY_VOLTAGE_H) {
+	        upper_freq = low_vbat_cpu_freq;
+	        pr_info("%s low battery voltage boot cpu limit\n", __func__);
+	}
 	for_each_possible_cpu(cpu) {
 		policy = cpufreq_cpu_get(cpu);
 		if (!policy)
