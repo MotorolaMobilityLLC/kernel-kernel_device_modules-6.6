@@ -528,6 +528,7 @@ static struct mtk_panel_params ext_params_144hz = {
 		.count = 2,
 		.para_list[0] = 0x00,
 		.para_list[1] = 0x00,
+		.mask_list[0] = 0xFB,
 #if AOD_ESD_EN
 		.para_list_aod[0] = 0x08,
 		.para_list_aod[1] = 0x00,
@@ -637,6 +638,7 @@ static struct mtk_panel_params ext_params_60hz = {
 		.count = 2,
 		.para_list[0] = 0x00,
 		.para_list[1] = 0x00,
+		.mask_list[0] = 0xFB,
 #if AOD_ESD_EN
 		.para_list_aod[0] = 0x08,
 		.para_list_aod[1] = 0x00,
@@ -743,6 +745,7 @@ static struct mtk_panel_params ext_params_90hz = {
 		.count = 2,
 		.para_list[0] = 0x00,
 		.para_list[1] = 0x00,
+		.mask_list[0] = 0xFB,
 #if AOD_ESD_EN
 		.para_list_aod[0] = 0x08,
 		.para_list_aod[1] = 0x00,
@@ -850,6 +853,7 @@ static struct mtk_panel_params ext_params_120hz = {
 		.count = 2,
 		.para_list[0] = 0x00,
 		.para_list[1] = 0x00,
+		.mask_list[0] = 0xFB,
 #if AOD_ESD_EN
 		.para_list_aod[0] = 0x08,
 		.para_list_aod[1] = 0x00,
