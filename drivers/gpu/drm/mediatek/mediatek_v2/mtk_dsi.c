@@ -5161,7 +5161,7 @@ static void mtk_output_en_doze_switch(struct mtk_dsi *dsi)
 
 		//disable first esd check when doze start
 		if (crtc) {
-			DDPMSG("disable first esd check when doze start\n", __func__);
+			DDPMSG("%s: disable first esd check when doze start\n", __func__);
 			mtk_disp_esd_check_switch(crtc, false);
 		}
 		else
@@ -5172,9 +5172,12 @@ static void mtk_output_en_doze_switch(struct mtk_dsi *dsi)
 	if (doze_enabled && panel_funcs->doze_enable_start)
 		panel_funcs->doze_enable_start(dsi->panel, dsi,
 			mipi_dsi_dcs_write_gce2, NULL);
-	else if (!doze_enabled && panel_funcs->doze_disable)
+	else if (!doze_enabled && panel_funcs->doze_disable) {
+		dsi->doze_esd_skip = 1;
+		DDPMSG("%s: doze_disable, set doze_esd_skip:%d\n", __func__, dsi->doze_esd_skip);
 		panel_funcs->doze_disable(dsi->panel, dsi,
 			mipi_dsi_dcs_write_gce2, NULL);
+	}
 
 	/* Display mode switch */
 	if (panel_funcs->doze_get_mode_flags) {
@@ -6248,9 +6251,12 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 		}
 		if (!new_doze_state && dsi->doze_enabled) {
 			if (ext && ext->funcs
-				&& ext->funcs->doze_disable)
+				&& ext->funcs->doze_disable) {
+				dsi->doze_esd_skip = 1;
+				DDPMSG("%s: doze_disable, set doze_esd_skip:%d\n", __func__, dsi->doze_esd_skip);
 				ext->funcs->doze_disable(dsi->panel, dsi,
 					mipi_dsi_dcs_write_gce2, NULL);
+			}
 		}
 	}
 
@@ -7876,6 +7882,11 @@ int mtk_dsi_esd_read(struct mtk_ddp_comp *comp, void *handle, void *ptr)
 	else /* can't find panel ext information, stop esd read */
 		return 0;
 
+	if (dsi->doze_esd_skip) {
+		DDPDBG("%s: skip when doze switch\n", __func__);
+		return 0;
+	}
+
 	for (i = 0 ; i < ESD_CHECK_NUM ; i++) {
 
 		if (params->lcm_esd_check_table[i].cmd == 0)
@@ -7933,6 +7944,12 @@ int mtk_dsi_esd_cmp(struct mtk_ddp_comp *comp, void *handle, void *ptr)
 		params = dsi->ext->params;
 	else /* can't find panel ext information, stop esd read */
 		return 0;
+
+	if (dsi->doze_esd_skip) {
+		DDPMSG("%s: skip when doze switch\n", __func__);
+		dsi->doze_esd_skip = 0;
+		return 0;
+	}
 
 	for (i = 0; i < ESD_CHECK_NUM; i++) {
 		if (dsi->ext->params->lcm_esd_check_table[i].cmd == 0)
