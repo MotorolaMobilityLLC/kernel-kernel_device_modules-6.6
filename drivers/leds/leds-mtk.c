@@ -782,6 +782,7 @@ int mt_leds_classdev_register(struct device *parent,
 		pr_info("print log init error!");
 
 	led_dat->last_brightness = led_dat->conf.cdev.brightness;
+	led_dat->hw_brightness = led_dat->conf.cdev.brightness;
 	led_dat->last_percent = 100;
 
 	mtk_set_hw_brightness(led_dat,
