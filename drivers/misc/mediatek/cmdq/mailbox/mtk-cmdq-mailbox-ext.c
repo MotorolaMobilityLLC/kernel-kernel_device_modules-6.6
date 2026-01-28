@@ -4579,6 +4579,7 @@ void cmdq_mbox_disable(void *chan)
 				cmdq_set_alldump(false);
 			}
 		spin_unlock_irqrestore(&thread->chan->lock, flags);
+		cmdq_err("[idx:%d]before CMDQ_AEE_EXCEPTION-0", i);
 		cmdq_util_aee_ex(CMDQ_AEE_EXCEPTION, "CMDQ",
 			"hwid:%hu usage:%d idx:%u usage:%d gce off",
 			cmdq->hwid, atomic_read(&cmdq->usage),
@@ -4618,9 +4619,30 @@ void cmdq_mbox_disable(void *chan)
 
 		for (i = 0; i < ARRAY_SIZE(cmdq->thread); i++)
 			if (!list_empty(&cmdq->thread[i].task_busy_list))
+#ifdef CONFIG_MERC_CMDQ_DEBUG
+			{
+				struct cmdq_task *task;
+#endif
 				cmdq_err(
 					"hwid:%hu usage:%d idx:%d still has tasks",
 					cmdq->hwid, usage, i);
+#ifdef CONFIG_MERC_CMDQ_DEBUG
+				dump_stack();
+				spin_lock_irqsave(&thread->chan->lock, flags);
+				list_for_each_entry(task, &thread->task_busy_list, list_entry)
+					if(task->pkt) {
+						cmdq_set_alldump(true);
+						cmdq_dump_pkt(task->pkt, 0, true);
+						cmdq_set_alldump(false);
+					}
+				spin_unlock_irqrestore(&thread->chan->lock, flags);
+				cmdq_err("[idx:%d]before CMDQ_AEE_EXCEPTION-1", i);
+				cmdq_util_aee_ex(CMDQ_AEE_EXCEPTION, "CMDQ",
+					"hwid:%hu usage:%d idx:%u usage:%d gce off",
+					cmdq->hwid, atomic_read(&cmdq->usage),
+					thread->idx, atomic_read(&thread->usage));
+			}
+#endif
 
 		// core
 		spin_lock_irqsave(&cmdq->lock, flags);
