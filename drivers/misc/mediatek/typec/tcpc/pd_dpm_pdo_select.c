@@ -273,13 +273,13 @@ bool dpm_find_match_req_info(struct pd_port *pd_port,
 		req_info->vmax = source.vmax;
 
 		if (req_info->type == DPM_PDO_TYPE_BAT) {
-			req_info->mismatch = source.uw < sink->uw;
-			req_info->max_uw = sink->uw;
-			req_info->oper_uw = select.max_uw;
+		  	req_info->mismatch = false;
+			req_info->max_uw = select.max_uw;
+			req_info->oper_uw = req_info->max_uw;
 		} else {
-			req_info->mismatch = source.ma < sink->ma;
-			req_info->max_ma = sink->ma;
-			req_info->oper_ma = MIN(sink->ma, source.ma);
+			req_info->mismatch = false;
+			req_info->max_ma = MIN(sink->ma, source.ma);
+			req_info->oper_ma = req_info->max_ma;
 		}
 
 #if CONFIG_USB_PD_REV30_PPS_SINK
