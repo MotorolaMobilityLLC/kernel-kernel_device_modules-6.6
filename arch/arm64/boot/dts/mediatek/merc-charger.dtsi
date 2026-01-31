@@ -180,8 +180,14 @@
 	status = "okay";
 	compatible = "mmi,smart-battery";
 	mmi,ui_full_soc = <97>;
-	mmi,vbatt-empty-mv = <2800>;
-	mmi,vbatt-empty-cold-mv = <2800>;
+	mmi,vbatt-empty-mv = <2700>;
+	mmi,vbatt-empty-cold-mv = <2700>;
+	mmi,batt-cold-threshold = <50>; //temp 5 degree
+
+        mmi,vbatt-low-mv = <3300>;
+        mmi,vbatt-low-cold-mv = <3700>;
+
+        mmi,enable-raise-battempty-threshold;
 };
 
 &i2c5 {

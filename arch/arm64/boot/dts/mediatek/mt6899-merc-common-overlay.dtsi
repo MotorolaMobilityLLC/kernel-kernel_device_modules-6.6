@@ -420,24 +420,29 @@ long powerkey reset setting
 };
 
 &cpu_power_throttling {
+        lbat-max-level = <3>;
+        lbat-limit-freq-lv1 = < 2147483647  2147483647 2147483647>;
 	lbat-limit-freq-lv2 = < 1800000  1800000 1800000>;
-	lbat-limit-freq-lv3 = < 1200000  1200000 1200000>;
+	lbat-limit-freq-lv3 = < 1300000  1300000 1300000>;
 };
 
 &gpu_power_throttling {
-	lbat-limit-freq = <1200000 700000 600000>;
+        lbat-max-level = <3>;
+	lbat-limit-freq-lv1 = <2147483647>;
+	lbat-limit-freq-lv2 = <700000>;
+	lbat-limit-freq-lv3 = <600000>;
 };
 
 &low_battery_throttling {
 	thd-volts-l = <
 		3314    3154    2950
-		3779    3318    3070
-		4268    3659    3323>;
+		3538    3254    3070
+		3679    3579    3418>;
 	thd-volts-h = <
 		3414    3314    3154
-		3879    3779    3318
-		4368    4268    3659>;
-	lvsys-thd-volt-l = <2950>;
+		3638    3538    3254
+		3879    3679    3579>;
+	lvsys-thd-volt-l = <2700>;
 	lvsys-thd-volt-h = <3154>;
 };
 
@@ -467,6 +472,7 @@ long powerkey reset setting
         soc-max-level = <1>;
         soc-reduce-tx-lv1 = <6>;
 };
+
 &mt6363_dynamic_loading_throttling {
 	status = "okay";
 	bob-check-flag = <0>;
