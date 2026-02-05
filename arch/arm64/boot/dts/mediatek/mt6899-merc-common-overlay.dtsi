@@ -451,8 +451,10 @@ long powerkey reset setting
 	soc-throttle-level = <0 1>;
 
 	soc-max-stage = <1>;
-	soc-limit-threshold = <5>;
-	soc-release-threshold = <10>;
+	soc-limit-threshold = <10>;
+
+        md-soc-throttle-l = <1>;
+        md-soc-throttle-h = <100>;
 };
 
 &mt6375_batoc_throttle {
