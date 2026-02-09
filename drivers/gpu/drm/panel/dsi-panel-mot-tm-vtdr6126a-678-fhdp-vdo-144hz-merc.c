@@ -90,6 +90,7 @@ static int vtdr6126a_vdo_range_bpg_ofs[15] = {2, 0, 0, -2, -4, -6, -8, -8, -8, -
 #define PCD_REG_LEN		5
 #define PCD_REG_OFFSET		4
 #define PCD_READ_REG		0xD0
+#define PCD_REG_CHECK_INTERVAL_MINS		600
 
 #define lcm_dcs_write_seq(ctx, seq...)                                         \
 	({                                                                     \
@@ -607,7 +608,7 @@ static struct mtk_panel_params ext_params_144hz = {
 		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
 //		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
 		.reg_read_delay_ms = 150,
-		.check_interval_in_mins = 120,
+		.check_interval_in_mins = PCD_REG_CHECK_INTERVAL_MINS,
 	},
 };
 #endif
@@ -716,7 +717,7 @@ static struct mtk_panel_params ext_params_60hz = {
 		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
 //		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
 		.reg_read_delay_ms = 150,
-		.check_interval_in_mins = 120,
+		.check_interval_in_mins = PCD_REG_CHECK_INTERVAL_MINS,
 	},
 };
 
@@ -823,7 +824,7 @@ static struct mtk_panel_params ext_params_90hz = {
 		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
 //		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
 		.reg_read_delay_ms = 150,
-		.check_interval_in_mins = 120,
+		.check_interval_in_mins = PCD_REG_CHECK_INTERVAL_MINS,
 	},
 };
 #endif
@@ -930,7 +931,7 @@ static struct mtk_panel_params ext_params_120hz = {
 		.reg_read_cmd_table[0] = {3, {0xF0, 0xAA, 0x12}},
 //		.reg_read_cmd_table[1] = {2, {0x65, 0x04}},
 		.reg_read_delay_ms = 150,
-		.check_interval_in_mins = 120,
+		.check_interval_in_mins = PCD_REG_CHECK_INTERVAL_MINS,
 	},
 };
 
