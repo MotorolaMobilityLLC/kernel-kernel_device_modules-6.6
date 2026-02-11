@@ -67,7 +67,7 @@ struct lcm {
 	atomic_t pcd_mode;
 	atomic_t pcd_status;
 	atomic_t doze_enable;
-	//atomic_t current_aod_y_start;
+	atomic_t doze_starting;
 	enum panel_version version;
 };
 
@@ -397,6 +397,7 @@ static int lcm_prepare(struct drm_panel *panel)
 	atomic_set(&ctx->pcd_mode, 0);
 	atomic_set(&ctx->pcd_status, 1);
 	atomic_set(&ctx->doze_enable, 0);
+	atomic_set(&ctx->doze_starting, 0);
 
 	pr_info("%s-\n", __func__);
 	return ret;
@@ -1037,7 +1038,22 @@ static int panel_od_update_by_bl(struct lcm *ctx, void *dsi, dcs_write_gce cb, v
 #define AOD_LIGHT_MODE_BL_MID		1	// Mid brightness 60nit
 #define AOD_LIGHT_MODE_BL_LOW		2	// Low brightness 5nit
 
-static unsigned int current_aod_light_mode = -1;
+#if AOD_ENABLE
+static unsigned int current_aod_light_mode = 3;
+static int lcm_get_aod_light_mode_by_bl(unsigned int level) {
+	int aod_light_mode;
+
+	if (level > 7300)
+		aod_light_mode = AOD_LIGHT_MODE_BL_HIGH;
+	else if (level > 4400)
+		aod_light_mode = AOD_LIGHT_MODE_BL_MID;
+	else
+		aod_light_mode = AOD_LIGHT_MODE_BL_LOW;
+
+	return aod_light_mode;
+}
+#endif
+
 static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	void *handle, unsigned int level)
 {
@@ -1061,26 +1077,27 @@ static int lcm_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	bl_tb[2] = level & 0xFF;
 	cb(dsi, handle, bl_tb, ARRAY_SIZE(bl_tb));
 
+	int bl_log = 1;
 #if AOD_ENABLE
-	if (level > 7300)
-		aod_light_mode = AOD_LIGHT_MODE_BL_HIGH;
-	else if (level > 4400)
-		aod_light_mode = AOD_LIGHT_MODE_BL_MID;
-	else
-		aod_light_mode = AOD_LIGHT_MODE_BL_LOW;
+	if (level) {
+		aod_light_mode = lcm_get_aod_light_mode_by_bl(level);
 
-	bl_tb_aod[1] = aod_light_mode;
-	if (current_aod_light_mode != aod_light_mode) {
-		cb(dsi, handle, bl_tb_aod, ARRAY_SIZE(bl_tb_aod));
-		current_aod_light_mode = aod_light_mode;
-		//print aod_light_mode log when it changed
-		pr_info("%s: backlight_level %d, doze_enable %d, aod_light_mode %d\n", __func__, level, atomic_read(&ctx->doze_enable), aod_light_mode);
+		if (current_aod_light_mode != aod_light_mode) {
+			current_aod_light_mode = aod_light_mode;
+			//set aod_light_mode when doze
+			int doze_en = atomic_read(&ctx->doze_enable);
+			int doze_start = atomic_read(&ctx->doze_starting);
+			if (doze_en || doze_start) {
+				bl_tb_aod[1] = aod_light_mode;
+				cb(dsi, handle, bl_tb_aod, ARRAY_SIZE(bl_tb_aod));
+				pr_info("%s: backlight_level %d, doze_enable %d, aod_light_mode %d\n", __func__, level, doze_en, aod_light_mode);
+				bl_log = 0;
+			}
+		}
 	}
-	else
-		pr_info("%s backlight level = %d\n",__func__,level);
-#else
-	pr_info("%s backlight level = %d\n",__func__,level);
 #endif
+	if (bl_log)
+		pr_info("%s backlight level = %d\n",__func__,level);
 
 #if OD_SUPPORT
 	panel_od_update_by_bl(ctx, dsi, cb, handle, level);
@@ -1595,48 +1612,12 @@ static int panel_ext_powerdown(struct drm_panel *panel)
 	return 0;
 }
 
-#if 0
-static char aod_area_cmd[] ={0x2B, 0x00, 0x00, 0x05, 0x87};
-
-static int panel_doze_area(struct drm_panel *panel,
-	void *dsi, dcs_write_gce cb, void *handle)
-{
-	struct lcm *ctx = panel_to_lcm(panel);
-	unsigned int current_y_start = AOD_Y_START_MIN;
-	unsigned int mini_step = AOD_Y_START_STEP_MIN;
-	unsigned int max_y_start = AOD_Y_START_MAX;
-
-	if (atomic_read(&ctx->doze_enable)) {
-		current_y_start = atomic_read(&ctx->current_aod_y_start);
-		if (current_y_start < max_y_start) current_y_start += mini_step;
-		else current_y_start = AOD_Y_START_MIN;
-
-		aod_area_cmd[1] = (current_y_start >> 8) & 0xFF;
-		aod_area_cmd[2] = current_y_start& 0xFF;
-		aod_area_cmd[3] = ((current_y_start + AOD_AREA_IZE - 1) >> 8) & 0xFF;
-		aod_area_cmd[4] = (current_y_start + AOD_AREA_IZE - 1) & 0xFF;
-
-		pr_info("%s: doze_enable %d current_y_start %d\n", __func__, atomic_read(&ctx->doze_enable), current_y_start);
-		pr_info("%s-2B: %d -> %d\n", __func__, (aod_area_cmd[1]*256 + aod_area_cmd[2]),
-				(aod_area_cmd[3]*256 + aod_area_cmd[4]));
-
-		cb(dsi, handle, aod_area_cmd, ARRAY_SIZE(aod_area_cmd));
-
-		atomic_set(&ctx->current_aod_y_start, current_y_start);
-	} else {
-		pr_info("%s: skip update doze area because of  doze_enable = %d\n", __func__, atomic_read(&ctx->doze_enable));
-	}
-
-	atomic_set(&ctx->doze_enable, 1);
-	return 0;
-}
-#endif
-
 #if AOD_ENABLE
 static struct mtk_panel_para_table aod_en_start_cmd[] = {
 		{1, {0x28}},
 		{2, {0x6F, 0x02}},
 		{1, {0x39}},
+		{2, {0x6D, 0x01}},
 	};
 
 static int panel_doze_enable_start(struct drm_panel *panel, void *dsi, dcs_write_gce cb,
@@ -1644,17 +1625,29 @@ static int panel_doze_enable_start(struct drm_panel *panel, void *dsi, dcs_write
 {
 	unsigned int para_count = 0;
 	struct mtk_panel_para_table *pTable;
+	struct lcm *ctx = panel_to_lcm(panel);
 	unsigned int i = 0;
 
 	if (!cb)
 		return -1;
 
+	atomic_set(&ctx->doze_starting, 1);
 	para_count = sizeof(aod_en_start_cmd) / sizeof(struct mtk_panel_para_table);
 	pr_info("%s: para_count %d\n", __func__, para_count);
 
 	for(i = 0; i < para_count; i++) {
 		pTable = &aod_en_start_cmd[i];
-		pr_info("%s: para: 0x%x , count %d\n", __func__, pTable->para_list[0], pTable->count);
+		if (0x6D == pTable->para_list[0]) {
+			if (current_aod_light_mode > 2)
+				current_aod_light_mode = lcm_get_aod_light_mode_by_bl(atomic_read(&ctx->current_bl));
+
+			//set AOD light mode
+			pTable->para_list[1] = current_aod_light_mode;
+			pr_info("%s: para: 0x%02X, count %d, aod_light_mode:%d\n", __func__, pTable->para_list[0], pTable->count, current_aod_light_mode);
+		}
+		else
+			pr_info("%s: para: 0x%02X, count %d\n", __func__, pTable->para_list[0], pTable->count);
+
 		cb(dsi, handle, pTable->para_list, pTable->count);
 	}
 
@@ -1691,6 +1684,7 @@ static int panel_doze_enable(struct drm_panel *panel, void *dsi, dcs_write_gce c
 	}
 
 	atomic_set(&ctx->doze_enable, 1);
+	atomic_set(&ctx->doze_starting, 0);
 
 #if OD_SUPPORT
 	if (atomic_read(&ctx->od_mode)) {
@@ -1735,6 +1729,7 @@ static int panel_doze_disable(struct drm_panel *panel, void *dsi, dcs_write_gce 
 	}
 
 	atomic_set(&ctx->doze_enable, 0);
+	atomic_set(&ctx->doze_starting, 0);
 
 #if OD_SUPPORT
 	panel_od_update_by_bl(ctx, dsi, cb, handle, atomic_read(&ctx->current_bl));
