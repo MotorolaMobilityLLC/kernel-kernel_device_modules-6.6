@@ -286,6 +286,9 @@
 		wls-mc-det = <&pio 168 0x0>;
 		wlc-mc-support;
 		wlc-phone-case-support;
+		limit-wls-power-support;
+		limit-wls-power-soc = <10>;
+		limit-wls-power-icl-uA = <1000000>;
         };
 };
 
