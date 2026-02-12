@@ -15,10 +15,10 @@
 extern struct workqueue_struct *system_highpri_wq;
 
 //----------------------------
-static const char *ufs_hid_state_to_string(enum ufs_hid_state state)
+static const char *moto_hid_state_to_string(enum moto_hid_state state)
 {
-	if (state < NUM_UFS_HID_STATES)
-		return ufs_hid_states[state];
+	if (state < MOTO_NUM_UFS_HID_STATES)
+		return moto_hid_states[state];
 
 	return "unknown";
 }
@@ -50,14 +50,14 @@ static ssize_t analysis_trigger_store(struct device *dev,
 	int ret;
 
 	if (sysfs_streq(buf, "enable"))
-		mode = HID_ANALYSIS_ENABLE;
+		mode = MOTO_HID_ANALYSIS_ENABLE;
 	else if (sysfs_streq(buf, "disable"))
-		mode = HID_ANALYSIS_AND_DEFRAG_DISABLE;
+		mode = MOTO_HID_ANALYSIS_AND_DEFRAG_DISABLE;
 	else
 		return -EINVAL;
 
 	ret = hid_query_attr(hba, UPIU_QUERY_OPCODE_WRITE_ATTR,
-			QUERY_ATTR_IDN_HID_DEFRAG_OPERATION, &mode);
+			MOTO_QUERY_ATTR_IDN_HID_DEFRAG_OPERATION, &mode);
 
 	return ret < 0 ? ret : count;
 }
@@ -72,14 +72,14 @@ static ssize_t defrag_trigger_store(struct device *dev,
 	int ret;
 
 	if (sysfs_streq(buf, "enable"))
-		mode = HID_ANALYSIS_AND_DEFRAG_ENABLE;
+		mode = MOTO_HID_ANALYSIS_AND_DEFRAG_ENABLE;
 	else if (sysfs_streq(buf, "disable"))
-		mode = HID_ANALYSIS_AND_DEFRAG_DISABLE;
+		mode = MOTO_HID_ANALYSIS_AND_DEFRAG_DISABLE;
 	else
 		return -EINVAL;
 
 	ret = hid_query_attr(hba, UPIU_QUERY_OPCODE_WRITE_ATTR,
-			QUERY_ATTR_IDN_HID_DEFRAG_OPERATION, &mode);
+			MOTO_QUERY_ATTR_IDN_HID_DEFRAG_OPERATION, &mode);
 
 	return ret < 0 ? ret : count;
 }
@@ -94,7 +94,7 @@ static ssize_t fragmented_size_show(struct device *dev,
 	int ret;
 
 	ret = hid_query_attr(hba, UPIU_QUERY_OPCODE_READ_ATTR,
-			QUERY_ATTR_IDN_HID_AVAILABLE_SIZE, &value);
+			MOTO_QUERY_ATTR_IDN_HID_AVAILABLE_SIZE, &value);
 	if (ret)
 		return ret;
 
@@ -111,7 +111,7 @@ static ssize_t defrag_size_show(struct device *dev,
 	int ret;
 
 	ret = hid_query_attr(hba, UPIU_QUERY_OPCODE_READ_ATTR,
-			QUERY_ATTR_IDN_HID_SIZE, &value);
+			MOTO_QUERY_ATTR_IDN_HID_SIZE, &value);
 	if (ret)
 		return ret;
 
@@ -129,7 +129,7 @@ static ssize_t defrag_size_store(struct device *dev,
 		return -EINVAL;
 
 	ret = hid_query_attr(hba, UPIU_QUERY_OPCODE_WRITE_ATTR,
-			QUERY_ATTR_IDN_HID_SIZE, &value);
+			MOTO_QUERY_ATTR_IDN_HID_SIZE, &value);
 
 	return ret < 0 ? ret : count;
 }
@@ -144,7 +144,7 @@ static ssize_t progress_ratio_show(struct device *dev,
 	int ret;
 
 	ret = hid_query_attr(hba, UPIU_QUERY_OPCODE_READ_ATTR,
-			QUERY_ATTR_IDN_HID_PROGRESS_RATIO, &value);
+			MOTO_QUERY_ATTR_IDN_HID_PROGRESS_RATIO, &value);
 	if (ret)
 		return ret;
 
@@ -161,11 +161,11 @@ static ssize_t state_show(struct device *dev,
 	int ret;
 
 	ret = hid_query_attr(hba, UPIU_QUERY_OPCODE_READ_ATTR,
-			QUERY_ATTR_IDN_HID_STATE, &value);
+			MOTO_QUERY_ATTR_IDN_HID_STATE, &value);
 	if (ret)
 		return ret;
 
-	return sysfs_emit(buf, "%s\n", ufs_hid_state_to_string(value));
+	return sysfs_emit(buf, "%s\n", moto_hid_state_to_string(value));
 }
 
 static DEVICE_ATTR_RO(state);
@@ -183,41 +183,11 @@ static struct attribute *ufs_sysfs_hid[] = {
 static umode_t ufs_sysfs_hid_is_visible(struct kobject *kobj,
 		struct attribute *attr, int n)
 {
-	u8 *desc_buf;
-	int err;
-	int wspecversion;
 	struct device *dev = container_of(kobj, struct device, kobj);
 	struct ufs_hba *hba = dev_get_drvdata(dev);
 	struct ufs_mtk_host *ufs = ufshcd_get_variant(hba);
 
-	desc_buf = kzalloc(QUERY_DESC_MAX_SIZE, GFP_KERNEL);
-	if (!desc_buf) {
-		goto out;
-	}
-
-	err = ufshcd_read_desc_param(hba, QUERY_DESC_IDN_DEVICE, 0, 0, desc_buf,
-				     QUERY_DESC_MAX_SIZE);
-	if (err) {
-		dev_err(hba->dev, "%s: Failed reading Device Desc. err = %d\n",
-			__func__, err);
-		goto out;
-	}
-
-	wspecversion = desc_buf[DEVICE_DESC_PARAM_SPEC_VER] << 8 |
-				      desc_buf[DEVICE_DESC_PARAM_SPEC_VER + 1];
-	dev_err(dev,"%s:  get ufs wspecversion = 0x %x \n",__func__, wspecversion);
-
-	ufs->hid_jedec.hid_sup = get_unaligned_be32(desc_buf +
-			DEVICE_DESC_PARAM_EXT_UFS_FEATURE_SUP) &
-			UFS_DEV_HID_SUPPORT;
-
-	dev_err(dev,"%s:  get hid jedec support = %d \n",__func__, ufs->hid_jedec.hid_sup);
-
-	out:
-	kfree(desc_buf);
-
 	return ufs->hid_jedec.hid_sup ? attr->mode : 0;
-	//return	hba->dev_info.hid_sup ? attr->mode : 0;
 }
 
 static const struct attribute_group ufs_sysfs_hid_group = {
@@ -230,56 +200,50 @@ static const struct attribute_group *ufs_sysfs_hid_groups[] = {
 	NULL,
 };
 
-void ufs_sysfs_update_hid(struct ufs_hba *hba)
+static int ufs_update_hid_support(struct ufs_hba *hba)
 {
-	int ret;
-	struct device *dev = hba->dev;
+ 	unsigned char desc_buf[QUERY_DESC_MAX_SIZE];
+ 	int err = 0;
 	struct ufs_mtk_host *ufs = ufshcd_get_variant(hba);
-	struct ufs_hid_jedec_feature *hid_jedec = &ufs->hid_jedec;
 
-    if (hid_jedec->hid_sup) {
-        sysfs_remove_group(&dev->kobj, &ufs_sysfs_hid_group);
-        ret = sysfs_create_group(&dev->kobj, &ufs_sysfs_hid_group);
-		if (ret) {
-			dev_err(dev,
-				"%s: hid_group creation failed (err = %d)\n",
-				__func__, ret);
-			return;
-		}
-    }
+ 	pr_info("ufs_sysfs_hid_is_visible\n");
+
+ 	err = ufshcd_read_desc_param(hba, QUERY_DESC_IDN_DEVICE, 0, 0, desc_buf,
+ 				     QUERY_DESC_MAX_SIZE);
+ 	if (err) {
+ 		dev_err(hba->dev, "%s: Failed reading Device Desc. err = %d\n",
+ 			__func__, err);
+ 		goto out;
+ 	}
+
+ 	ufs->hid_jedec.hid_sup = get_unaligned_be32(desc_buf +
+ 			DEVICE_DESC_PARAM_EXT_UFS_FEATURE_SUP) &
+ 			MOTO_UFS_DEV_HID_SUPPORT;
+ 	dev_err(hba->dev,"%s:  get hid jedec support = %d \n",__func__, ufs->hid_jedec.hid_sup );
+
+out:
+ 	// kfree(desc_buf);
+ 	return err;
 }
 
-static void hid_jedec_ufs_update_sysfs_work(struct work_struct *work)
+int moto_hid_jedec_init(struct ufs_hba *hba)
 {
-	struct ufs_mtk_host *ufs = container_of(work, struct ufs_mtk_host,
-						update_sysfs_hid_jedec_work);
-	struct ufs_hba *hba = ufs->hba;
 	int err;
+
+	dev_info(hba->dev,"moto ufs hid init\n");
+
+	/* for < kernel 6.12 it need get hid support status */
+	err = ufs_update_hid_support(hba);
+	if (err) {
+	 	dev_err(hba->dev, "%s: Failed to get ufs hid support status\n",__func__);
+	 	return 0;
+	}
 
 	err = sysfs_create_groups(&hba->dev->kobj,
 				ufs_sysfs_hid_groups);
 	if (err)
 		dev_err(hba->dev, "%s: Failed to add a pixel group\n",
 				__func__);
-}
 
-static void hid_jedec_ufs_update_sysfs(void *data, struct ufs_hba *hba)
-{
-	struct ufs_mtk_host *ufs = ufshcd_get_variant(hba);
-
-	queue_work(system_highpri_wq, &ufs->update_sysfs_hid_jedec_work);
-}
-
-int hid_jedec_init(struct ufs_hba *hba)
-{
-	struct ufs_mtk_host *ufs = ufshcd_get_variant(hba);
-	int ret;
-
-	ret = register_trace_android_vh_ufs_update_sysfs(
-				hid_jedec_ufs_update_sysfs, NULL);
-	if (ret)
-		return ret;
-
-	INIT_WORK(&ufs->update_sysfs_hid_jedec_work, hid_jedec_ufs_update_sysfs_work);
 	return 0;
 }

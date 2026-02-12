@@ -348,9 +348,8 @@ struct ufs_mtk_host {
 	struct work_struct err_handle_work; // mtk specific err handling work
 	bool read_write_hw_err;  // boolean flag to capture hw error
 #if defined(CONFIG_UFS_HID_JEDEC)
-	struct work_struct update_sysfs_hid_jedec_work;
-	/* ufs jedec hid */
-	struct ufs_hid_jedec_feature hid_jedec;
+	struct work_struct update_sysfs_work;
+	struct moto_hid_jedec_feature hid_jedec;
 #endif
 };
 

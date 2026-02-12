@@ -1703,10 +1703,6 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 
 	ufs_mtk_setup_clocks(hba, true, POST_CHANGE);
 
-#if defined(CONFIG_UFS_HID_JEDEC)
-	hid_jedec_init(hba);
-#endif
-
 	ufs_mtk_get_hw_ip_version(hba);
 
 #if IS_ENABLED(CONFIG_MTK_UFS_DEBUG_BUILD)
@@ -2765,6 +2761,10 @@ static void ufs_mtk_fixup_dev_quirks(struct ufs_hba *hba)
 	ufs_mtk_fix_clock_scaling(hba);
 
 	ufs_mtk_install_tracepoints(hba);
+
+#if defined(CONFIG_UFS_HID_JEDEC)
+	moto_hid_jedec_init(hba);
+#endif
 }
 
 static void ufs_mtk_event_notify(struct ufs_hba *hba,
