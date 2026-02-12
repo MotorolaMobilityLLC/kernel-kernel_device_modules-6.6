@@ -516,6 +516,9 @@ static int aw36518_open(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
 
 static int aw36518_close(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
 {
+	aw36518_flash_data->led_mode = V4L2_FLASH_LED_MODE_NONE;
+	aw36518_mode_ctrl(aw36518_flash_data);
+	aw36518_enable_ctrl(aw36518_flash_data, aw36518_LED0, false);
 	regmap_update_bits(aw36518_flash_data->regmap,REG_FLAG2, 0x0f, 0x00);
 	pr_info("%s\n", __func__);
 
