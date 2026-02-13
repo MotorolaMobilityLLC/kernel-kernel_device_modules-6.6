@@ -17,7 +17,7 @@
 
 DECLARE_PER_CPU(unsigned long, max_freq_scale);
 DECLARE_PER_CPU(unsigned long, min_freq);
-
+DECLARE_PER_CPU(unsigned long, max_freq);
 #define LB_FAIL         (0x01)
 #define LB_SYNC         (0x02)
 #define LB_FAIL_IN_REGULAR (0x03)

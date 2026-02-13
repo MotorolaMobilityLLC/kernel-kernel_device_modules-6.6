@@ -451,6 +451,8 @@ EXPORT_PER_CPU_SYMBOL(min_freq_scale);
 DEFINE_PER_CPU(unsigned long, min_freq) = 0;
 EXPORT_PER_CPU_SYMBOL(min_freq);
 
+DEFINE_PER_CPU(unsigned long, max_freq) = 0;
+EXPORT_PER_CPU_SYMBOL(max_freq);
 /************************* scheduler common ************************/
 
 /* cloned from k66 scale_rt_capacity() */

@@ -268,7 +268,11 @@ unsigned long pd_get_util_cpufreq(struct energy_env *eenv,
 
 	/* final freq aware outside min_freq ctrl*/
 	freq = max(freq, per_cpu(min_freq, cpumask_first(pd_cpus)));
+	freq = min(freq, per_cpu(max_freq, cpumask_first(pd_cpus)));
 
+    if (trace_pd_get_util_cpufreq_enabled()) {
+        trace_pd_get_util_cpufreq(cpumask_first(pd_cpus), max_util, freq, scale_cpu);
+    }
 	return freq;
 }
 EXPORT_SYMBOL_GPL(pd_get_util_cpufreq);

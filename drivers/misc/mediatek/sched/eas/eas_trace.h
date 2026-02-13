@@ -2321,6 +2321,26 @@ TRACE_EVENT(sched_skip_user,
 		__entry->new_mask
 	)
 );
+
+TRACE_EVENT(pd_get_util_cpufreq,
+    TP_PROTO(int cpu, unsigned long max_util, unsigned long freq, unsigned long scale_cpu),
+    TP_ARGS(cpu, max_util, freq, scale_cpu),
+    TP_STRUCT__entry(
+        __field(int, cpu)
+        __field(unsigned long, max_util)
+        __field(unsigned long, freq)
+        __field(unsigned long, scale_cpu)
+    ),
+    TP_fast_assign(
+        __entry->cpu = cpu;
+        __entry->max_util = max_util;
+        __entry->freq = freq;
+        __entry->scale_cpu = scale_cpu;
+    ),
+    TP_printk("cpu=%d max_util=%lu freq=%lu scale_cpu=%lu",
+              __entry->cpu, __entry->max_util, __entry->freq, __entry->scale_cpu)
+);
+
 TRACE_EVENT(sched_compress_to_cpu,
 	TP_PROTO(struct task_struct *p, int compress_cpu, int candidate_cpu, int order_index,
 		int tsk_util_clp, int cpu_util_tal, struct rq *rq,

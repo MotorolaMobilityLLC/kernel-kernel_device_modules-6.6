@@ -25,6 +25,7 @@
 DECLARE_PER_CPU(unsigned long, max_freq_scale);
 DECLARE_PER_CPU(unsigned long, min_freq_scale);
 DECLARE_PER_CPU(unsigned long, min_freq);
+DECLARE_PER_CPU(unsigned long, max_freq);
 
 struct sbb_cpu_data {
 	unsigned int active;
