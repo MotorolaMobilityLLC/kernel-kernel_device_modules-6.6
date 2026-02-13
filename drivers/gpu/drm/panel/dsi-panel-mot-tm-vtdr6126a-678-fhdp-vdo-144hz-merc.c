@@ -69,6 +69,10 @@ struct lcm {
 	atomic_t doze_enable;
 	atomic_t doze_starting;
 	enum panel_version version;
+
+	unsigned int seq_pre;
+	unsigned int seq_dis;
+	unsigned int seq_unp;
 };
 
 static struct lcm *g_ctx = NULL;
@@ -168,7 +172,7 @@ static void lcm_dcs_write(struct lcm *ctx, const void *data, size_t len)
 
 static void lcm_panel_init(struct lcm *ctx)
 {
-	pr_info("%s+ tm vtdr, version:%d\n", __func__, ctx->version);
+	pr_info("LCM: %s++ tm vtdr, version:%d\n", __func__, ctx->version);
 
 	//==============CM1===================//
 	lcm_dcs_write_seq_static(ctx, 0x03, 0x01);
@@ -265,16 +269,23 @@ static void lcm_panel_init(struct lcm *ctx)
 	atomic_set(&ctx->current_bl, 0);
 	atomic_set(&ctx->od_mode, 0);
 
-	pr_info("%s-\n", __func__);
+	pr_info("LCM: %s--\n", __func__);
 }
 
 static int lcm_disable(struct drm_panel *panel)
 {
 	struct lcm *ctx = panel_to_lcm(panel);
 
-	pr_info("%s+\n", __func__);
-	if (!ctx->enabled)
+	if (ctx->seq_pre < 2)
+		ctx->seq_dis = ctx->seq_pre;
+	else
+		ctx->seq_dis++;
+
+	pr_info("LCM: %s++, enabled:%d, seq_dis:%d\n", __func__, ctx->enabled, ctx->seq_dis);
+	if (!ctx->enabled) {
+		pr_info("%s return, already disabled, seq_dis:%d\n", __func__, ctx->seq_dis);
 		return 0;
+	}
 
 	if (ctx->backlight) {
 		ctx->backlight->props.power = FB_BLANK_POWERDOWN;
@@ -283,6 +294,7 @@ static int lcm_disable(struct drm_panel *panel)
 
 	ctx->enabled = false;
 
+	pr_info("LCM: %s--, set enabled:%d, seq_dis:%d\n", __func__, ctx->enabled, ctx->seq_dis);
 	return 0;
 }
 
@@ -292,7 +304,7 @@ static int gate_ic_Power_on(struct drm_panel *panel, int enabled)
 	bool gpio_status;
 	struct gpio_desc *pm_en_pin;
 	int i;
-	pr_info("%s+ enable %d\n", __func__, enabled);
+	pr_info("%s+ lcm: enable %d\n", __func__, enabled);
 	gpio_status = enabled ? 1:0;
 	if (gpio_status) {
 		for (i=0; i < 3; i++) {
@@ -326,10 +338,16 @@ static int lcm_unprepare(struct drm_panel *panel)
 {
 	struct lcm *ctx = panel_to_lcm(panel);
 
+	if (ctx->seq_pre < 2)
+		ctx->seq_unp = ctx->seq_pre;
+	else
+		ctx->seq_unp++;
 
-	pr_info("%s+\n", __func__);
-	if (!ctx->prepared)
+	pr_info("LCM: %s++, prepared:%d, seq_unp:%d\n", __func__, ctx->prepared, ctx->seq_unp);
+	if (!ctx->prepared) {
+		pr_info("%s return !prepared, seq_unp:%d\n", __func__, ctx->seq_unp);
 		return 0;
+	}
 
 	lcm_dcs_write_seq_static(ctx, 0x28);
 	msleep(10);
@@ -339,6 +357,7 @@ static int lcm_unprepare(struct drm_panel *panel)
 	ctx->error = 0;
 	ctx->prepared = false;
 
+	pr_info("LCM: %s--, set prepared:%d, seq_unp:%d\n", __func__, ctx->prepared, ctx->seq_unp);
 	return 0;
 }
 
@@ -347,9 +366,16 @@ static int lcm_prepare(struct drm_panel *panel)
 	struct lcm *ctx = panel_to_lcm(panel);
 	int ret;
 
-	pr_info("%s+\n", __func__);
-	if (ctx->prepared)
+	if (ctx->seq_pre < 90000)
+		ctx->seq_pre++;
+	else
+		ctx->seq_pre = 1;
+
+	pr_info("LCM: %s++, prepared:%d, seq_pre:%d\n", __func__, ctx->prepared, ctx->seq_pre);
+	if (ctx->prepared) {
+		pr_info("%s return, already prepared\n", __func__);
 		return 0;
+	}
 
 	// lcd reset L->H -> L -> L
 	ctx->reset_gpio = devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_LOW);
@@ -385,10 +411,11 @@ static int lcm_prepare(struct drm_panel *panel)
 	atomic_set(&ctx->doze_enable, 0);
 	atomic_set(&ctx->doze_starting, 0);
 
-	pr_info("%s-\n", __func__);
+	pr_info("LCM: %s--, prepared:%d, seq_pre:%d\n", __func__, ctx->prepared, ctx->seq_pre);
 	return ret;
 
 error:
+	pr_info("%s ctx error, prepared:%d, start unprepare, seq_pre:%d\n", __func__, ctx->prepared, ctx->seq_pre);
 	lcm_unprepare(panel);
 	return ret;
 }
@@ -397,8 +424,11 @@ static int lcm_enable(struct drm_panel *panel)
 {
 	struct lcm *ctx = panel_to_lcm(panel);
 
-	if (ctx->enabled)
+	pr_info("LCM: %s++, enabled:%d, seq_pre:%d\n", __func__, ctx->enabled, ctx->seq_pre);
+	if (ctx->enabled) {
+		pr_info("%s return, already enabled\n", __func__);
 		return 0;
+	}
 
 	if (ctx->backlight) {
 		ctx->backlight->props.power = FB_BLANK_UNBLANK;
@@ -406,7 +436,7 @@ static int lcm_enable(struct drm_panel *panel)
 	}
 
 	ctx->enabled = true;
-
+	pr_info("LCM: %s--, set enabled:%d, seq_pre:%d\n", __func__, ctx->enabled, ctx->seq_pre);
 	return 0;
 }
 
@@ -1585,9 +1615,11 @@ static int panel_ext_powerdown(struct drm_panel *panel)
 {
 	struct lcm *ctx = panel_to_lcm(panel);
 
-	pr_info("%s+\n", __func__);
-	if (ctx->prepared)
+	pr_info("%s++ : lcm ctx prepared:%d\n", __func__, ctx->prepared);
+	if (ctx->prepared) {
+		pr_info("%s !prepared return\n", __func__);
 	    return 0;
+	}
 
 	ctx->reset_gpio = devm_gpiod_get(ctx->dev, "reset", GPIOD_OUT_LOW);
 	gpiod_set_value(ctx->reset_gpio, 0);
@@ -1595,6 +1627,7 @@ static int panel_ext_powerdown(struct drm_panel *panel)
 	usleep_range(2000, 2001);
 	gate_ic_Power_on(panel, 0);
 
+	pr_info("%s-- :lcm:\n", __func__);
 	return 0;
 }
 
@@ -1936,6 +1969,10 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 	atomic_set(&ctx->current_fps, 120);
 	atomic_set(&ctx->pcd_mode, 0);
 	atomic_set(&ctx->pcd_status, 1);
+
+	ctx->seq_pre = 0;
+	ctx->seq_dis = 0;
+	ctx->seq_unp = 0;
 
 	ctx->lhbm_en = 1;
 
