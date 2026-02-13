@@ -62,6 +62,12 @@ config STK501xx_POWER_SUPPLY_ONLINE
     help
       Use online node
 
+config CAPSENSE_HALL_CAL
+    tristate "Enable moto capsensor hall cal"
+    default n
+    help
+      This feature will enable hall cal for capsensor
+
 config UWB_USES_MTK_RESERVED_CLOCK
     tristate "Force enabling the reserved clock for Qorvo UWB"
     default n
