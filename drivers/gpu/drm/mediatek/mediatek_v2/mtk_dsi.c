@@ -4911,7 +4911,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
 	struct mtk_panel_ext *panel_ext = dsi->ext;
 	int ret;
 
-	DDPDBG("%s +\n", __func__);
+	DDPINFO("%s +\n", __func__);
 
 	if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL) {
 		if (dsi->clk_refcnt == 0) {
@@ -4948,7 +4948,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
 		}
 	}
 #endif
-	DDPDBG("%s -\n", __func__);
+	DDPINFO("%s -\n", __func__);
 }
 
 static void mtk_dsi_wait_ulps_event_async(struct mtk_dsi *dsi)
@@ -5145,7 +5145,7 @@ static void mtk_output_en_doze_switch(struct mtk_dsi *dsi)
 	if (!dsi->output_en)
 		return;
 
-	DDPINFO("%s doze_enabled state change %d->%d\n", __func__,
+	DDPMSG("%s doze_enabled state change %d->%d\n", __func__,
 		dsi->doze_enabled, doze_enabled);
 
 	if (dsi->ext && dsi->ext->funcs) {
@@ -6454,8 +6454,10 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi, struct cmdq_pkt *cmdq_ha
 	bool skip_panel_switch = mtk_dsi_skip_panel_switch(dsi);
 
 	DDPINFO("%s+ doze_enabled:%d\n", __func__, new_doze_state);
-	if (!dsi->output_en)
+	if (!dsi->output_en) {
+		DDPMSG("%s: output_en 0 return", __func__);
 		return;
+	}
 
 	if (dsi->ext) {
 		dsi->ext->pcd_reg_check_flag = 0;
@@ -6470,7 +6472,14 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi, struct cmdq_pkt *cmdq_ha
 			DRM_ERROR("failed to disable the panel\n");
 			return;
 		}
+		else
+			DDPINFO("%s: force_lcm_update:%d, skip_panel_switch:%d, drm_panel_disable done\n", __func__, force_lcm_update, skip_panel_switch);
 	}
+	else if (!dsi->panel)
+		DDPMSG("%s: dsi->panel NULL, skip drm_panel_disable\n", __func__);
+	else
+		DDPMSG("%s: skip drm_panel_disable, force_lcm_update:%d, skip_panel_switch:%d\n", __func__, force_lcm_update, skip_panel_switch);
+
 	dsi->pending_switch = skip_panel_switch;
 
 	crtc_idx = drm_crtc_index(crtc);
@@ -6522,10 +6531,17 @@ SKIP_WAIT_FRAME_DONE:
 		if ((!new_doze_state && !skip_panel_switch) || force_lcm_update) {
 			if (drm_panel_unprepare(dsi->panel))
 				DRM_ERROR("failed to unprepare the panel\n");
+			else
+				DDPMSG("%s: drm_panel_unprepare done, skip_panel_switch:%d, force_lcm_update:%d\n", __func__, skip_panel_switch, force_lcm_update);
 		} else if (new_doze_state && !dsi->doze_enabled) {
+			DDPMSG("%s: new_doze_state, start doze_switch\n", __func__);
 			mtk_output_en_doze_switch(dsi);
 		}
+		else
+			DDPMSG("%s: drm_panel_unprepare not set, new_doze_state:%d, skip_panel_switch:%d, force_lcm_update:%d\n", __func__, new_doze_state, skip_panel_switch, force_lcm_update);
 	}
+	else
+		DDPMSG("%s: dsi->panel NULL, skip drm_panel_unprepare\n", __func__);
 
 	/* set DSI into ULPS mode */
 	mtk_dsi_reset_engine(dsi);
@@ -6550,9 +6566,15 @@ SKIP_WAIT_FRAME_DONE:
 	if (dsi->panel && dsi->ext->funcs->power_down) {
 		if (!new_doze_state || force_lcm_update) {
 			dsi->ext->funcs->power_down(dsi->panel);
-			DDPINFO("lcm power down after dsi\n");
+			DDPINFO("%s: lcm power_down after dsi, force_lcm_update:%d\n", __func__, force_lcm_update);
 		}
+		else
+			DDPMSG("%s: lcm power_down not set, new_doze_state:%d, force_lcm_update:%d\n", __func__, new_doze_state, force_lcm_update);
 	}
+	else if (!dsi->panel)
+		DDPMSG("%s: dsi->panel NULL, skip power_down\n", __func__);
+	else if (!dsi->ext->funcs->power_down)
+		DDPINFO("%s: power_down not set\n", __func__);
 
 	if (dsi->slave_dsi) {
 		/* set DSI into ULPS mode */
@@ -6696,6 +6718,7 @@ static void mtk_dsi_encoder_disable(struct drm_encoder *encoder)
 
 	CRTC_MMP_MARK(index, dsi_suspend, 2, 0);
 
+	DDPINFO("%s: invoke mtk_output_dsi_disable\n", __func__);
 	mtk_output_dsi_disable(dsi, NULL, false);
 	if (is_bdg_supported()) {
 		bdg_common_deinit(DISP_BDG_DSI0, NULL, dsi);
@@ -14644,6 +14667,7 @@ static int mtk_dsi_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 		break;
 	case CONNECTOR_PANEL_DISABLE:
 	{
+		DDPINFO("%s: case CONNECTOR_PANEL_DISABLE, invoke mtk_output_dsi_disable\n", __func__);
 		mtk_output_dsi_disable(dsi, handle, true);
 		dsi->doze_enabled = false;
 	}
@@ -17116,6 +17140,7 @@ static int mtk_dsi_remove(struct platform_device *pdev)
 	if (dsi->pps_task)
 		kthread_stop(dsi->pps_task);
 #endif
+	DDPINFO("%s: invoke mtk_output_dsi_disable\n", __func__);
 	mtk_output_dsi_disable(dsi, NULL, false);
 	component_del(&pdev->dev, &mtk_dsi_component_ops);
 
