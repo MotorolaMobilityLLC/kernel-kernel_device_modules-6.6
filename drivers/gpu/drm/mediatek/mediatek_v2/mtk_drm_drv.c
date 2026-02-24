@@ -858,6 +858,8 @@ static void mtk_atomic_force_doze_switch(struct drm_device *dev,
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_panel_funcs *panel_funcs;
 	struct cmdq_pkt *handle;
+	struct mtk_drm_private *priv = crtc->dev->dev_private;
+	unsigned int crtc_id = drm_crtc_index(crtc);
 #ifndef DRM_CMDQ_DISABLE
 	struct cmdq_client *client = mtk_crtc->gce_obj.client[CLIENT_CFG];
 #endif
@@ -897,6 +899,10 @@ static void mtk_atomic_force_doze_switch(struct drm_device *dev,
 		cmdq_mbox_enable(client->chan); /* GCE clk refcnt + 1 */
 		mtk_crtc_stop_trig_loop(crtc);
 #endif
+		if (mtk_drm_helper_get_opt(priv->helper_opt, MTK_DRM_OPT_OVL_BW_MONITOR) &&
+			(priv->data->mmsys_id == MMSYS_MT6991 ||
+			priv->data->mmsys_id == MMSYS_MT6899) && crtc_id == 0)
+			mtk_crtc_stop_bwm_ratio_loop(crtc);
 
 		if (mtk_crtc_with_sodi_loop(crtc) &&
 			(!mtk_crtc_is_frame_trigger_mode(crtc)))
@@ -950,6 +956,11 @@ static void mtk_atomic_force_doze_switch(struct drm_device *dev,
 		if (mtk_crtc_with_event_loop(crtc) &&
 			(mtk_crtc_is_frame_trigger_mode(crtc)))
 			mtk_crtc_start_event_loop(crtc);
+
+		if (mtk_drm_helper_get_opt(priv->helper_opt, MTK_DRM_OPT_OVL_BW_MONITOR) &&
+			(priv->data->mmsys_id == MMSYS_MT6991 ||
+			priv->data->mmsys_id == MMSYS_MT6899) && crtc_id == 0)
+			mtk_crtc_start_bwm_ratio_loop(crtc);
 
 #ifndef DRM_CMDQ_DISABLE
 		mtk_crtc_start_trig_loop(crtc);

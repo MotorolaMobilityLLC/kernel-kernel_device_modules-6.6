@@ -10392,7 +10392,7 @@ void mtk_crtc_start_bwm_ratio_loop(struct drm_crtc *crtc)
 	int i, j;
 	struct mtk_drm_private *priv = mtk_crtc->base.dev->dev_private;
 
-	DDPDBG_BWM("%s +\n", __func__);
+	DDPMSG("%s +\n", __func__);
 	if (crtc_id) {
 		DDPDBG("%s:%d invalid crtc:%d\n",
 			__func__, __LINE__, crtc_id);
@@ -10400,13 +10400,13 @@ void mtk_crtc_start_bwm_ratio_loop(struct drm_crtc *crtc)
 	}
 
 	if (!mtk_crtc_is_frame_trigger_mode(crtc)) {
-		DDPDBG("%s:%d start fail,not cmd mode\n",
+		DDPMSG("%s:%d start fail,not cmd mode\n",
 			__func__, __LINE__);
 		return;
 	}
 
 	if (mtk_crtc->bwm_loop_cmdq_handle) {
-		DDPDBG("exist bwm loop, skip %s\n", __func__);
+		DDPMSG("exist bwm loop, skip %s\n", __func__);
 		return;
 	}
 
@@ -10521,15 +10521,15 @@ void mtk_crtc_stop_bwm_ratio_loop(struct drm_crtc *crtc)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 
-	DDPDBG_BWM("%s +\n", __func__);
+	DDPMSG("%s +\n", __func__);
 	if (!mtk_crtc_is_frame_trigger_mode(crtc)) {
-		DDPDBG("%s:%d stop fail,not cmd mode\n",
+		DDPMSG("%s:%d stop fail,not cmd mode\n",
 			__func__, __LINE__);
 		return;
 	}
 
 	if (!mtk_crtc->bwm_loop_cmdq_handle) {
-		DDPDBG("%s: bwm_loop already stopped\n", __func__);
+		DDPMSG("%s: bwm_loop already stopped\n", __func__);
 		return;
 	}
 
