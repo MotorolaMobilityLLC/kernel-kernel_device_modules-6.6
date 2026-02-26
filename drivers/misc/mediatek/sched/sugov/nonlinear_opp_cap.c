@@ -34,6 +34,9 @@
 #include <thermal_interface.h>
 #endif
 
+#include <linux/uaccess.h>
+#include "../../../../gpu/drm/mediatek/mediatek_v2/mtk_disp_notify.h"
+
 DEFINE_PER_CPU(struct sbb_cpu_data *, sbb);
 EXPORT_SYMBOL(sbb);
 
@@ -2050,6 +2053,106 @@ int get_dpt_default_status(void)
 }
 EXPORT_SYMBOL_GPL(get_dpt_default_status);
 
+static int mtk_display_state = 1; // 1 = ON, 0 = OFF
+
+/* Unified helper function to handle margin updates */
+static void update_margin_by_display_state(int state)
+{
+	if (state == 1 && mtk_display_state != 1) {
+		/* Screen ON: Restore baseline 1.25x boost and dynamic adaptive margin */
+		set_am_ctrl(2);
+		set_am_ceiling(1280);
+		set_sched_capacity_margin_dvfs(20);
+		mtk_display_state = 1;
+		pr_info("mtk_scheduler: Display ON, adaptive margin boost enabled (1280)\n");
+	} else if (state == 0 && mtk_display_state != 0) {
+		/* Screen OFF: Kill dynamic margin, force baseline and ceiling to 1.0x (No boost) */
+		set_am_ctrl(0);
+		set_am_ceiling(1024);
+		set_sched_capacity_margin_dvfs(0);
+		mtk_display_state = 0;
+		pr_info("mtk_scheduler: Display OFF, adaptive margin boost disabled (1024)\n");
+	}
+}
+
+/* ========================================================================= *
+ * 1. Framebuffer Notifier (Kernel-side automation)
+ * ========================================================================= */
+static int mtk_sched_fb_notify_callback(struct notifier_block *nb, unsigned long val, void *data)
+{
+	int blank;
+
+	if (val != MTK_DISP_EVENT_BLANK || !data)
+		return NOTIFY_DONE;
+
+	blank = *(int *)(data);
+
+	switch (blank) {
+	case MTK_DISP_BLANK_UNBLANK:
+		update_margin_by_display_state(1);
+		break;
+	case MTK_DISP_BLANK_POWERDOWN:
+		update_margin_by_display_state(0);
+		break;
+	default:
+		break;
+	}
+
+	return NOTIFY_OK;
+}
+
+struct notifier_block mtk_sched_fb_notify_block = {
+	.notifier_call = mtk_sched_fb_notify_callback,
+};
+
+/* ========================================================================= *
+ * 2. Procfs Interface (Userspace manual access)
+ * ========================================================================= */
+static int display_state_show(struct seq_file *m, void *v)
+{
+	seq_printf(m, "%d\n", mtk_display_state);
+	return 0;
+}
+
+static int display_state_open(struct inode *inode, struct file *file)
+{
+	return single_open(file, display_state_show, NULL);
+}
+
+static ssize_t display_state_write(struct file *file, const char __user *buffer,
+				   size_t count, loff_t *pos)
+{
+	char buf[16];
+	int state;
+
+	if (count >= sizeof(buf))
+		return -EINVAL;
+
+	if (copy_from_user(buf, buffer, count))
+		return -EFAULT;
+
+	buf[count] = '\0';
+
+	if (kstrtoint(buf, 10, &state))
+		return -EINVAL;
+
+	if (state == 1 || state == 0) {
+		update_margin_by_display_state(state);
+	} else {
+		return -EINVAL;
+	}
+
+	return count;
+}
+
+static const struct proc_ops display_state_ops = {
+	.proc_open    = display_state_open,
+	.proc_read    = seq_read,
+	.proc_write   = display_state_write,
+	.proc_lseek   = seq_lseek,
+	.proc_release = single_release,
+};
+
 int init_opp_cap_info(struct proc_dir_entry *dir)
 {
 	int ret;
@@ -2092,6 +2195,8 @@ int init_opp_cap_info(struct proc_dir_entry *dir)
 			set_turn_point_freq(i, 1);
 		}
 	}
+
+	proc_create("display_state", 0664, dir, &display_state_ops);
 
 #if IS_ENABLED(CONFIG_MTK_GEARLESS_SUPPORT)
 	for (int i = 0; i < MAX_NR_CPUS; i++) {

@@ -38,8 +38,11 @@
 #include <mt-plat/mtk_irq_mon.h>
 #include "sched_version_ctrl.h"
 
+#include "../../../../gpu/drm/mediatek/mediatek_v2/mtk_disp_notify.h"
+
 #define CREATE_TRACE_POINTS
 #include "sugov_trace.h"
+
 
 #define IOWAIT_BOOST_MIN	(SCHED_CAPACITY_SCALE / 8)
 #define DEFAULT_RUNNABLE_BOOST	true
@@ -1403,6 +1406,8 @@ static int __init parse_dt_topology_arm(void)
 
 #endif
 
+extern struct notifier_block mtk_sched_fb_notify_block;
+
 static int __init cpufreq_mtk_init(void)
 {
 	int ret = 0;
@@ -1462,11 +1467,16 @@ static int __init cpufreq_mtk_init(void)
 		topology_clear_scale_freq_source(SCALE_FREQ_SOURCE_ARCH, cpu_possible_mask);
 #endif
 
+	ret = mtk_disp_notifier_register("sugov", &mtk_sched_fb_notify_block);
+	if (ret)
+		pr_err("mtk_scheduler: error registering fb notifier: %d\n", ret);
+
 	return cpufreq_register_governor(&mtk_gov);
 }
 
 static void __exit cpufreq_mtk_exit(void)
 {
+	mtk_disp_notifier_unregister(&mtk_sched_fb_notify_block);
 	cpufreq_unregister_governor(&mtk_gov);
 }
 
