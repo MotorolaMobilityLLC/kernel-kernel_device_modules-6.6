@@ -184,6 +184,11 @@
 	mmi,vbatt-empty-mv = <2700>;
 	mmi,vbatt-low-mv = <3300>;
 
+	mmi,batt-chill-degree = <200>; /*temperature 20 degrees*/
+	mmi,vbatt-chill-low-mv = <3400>; //cutoff+200mv
+	mmi,vbatt-chill-empty-mv = <2800>; //cutoff-200mv
+	mmi,batt-chill-shutdown-volt = <3000>; //real cutoff 3V
+
 	mmi,batt-cool-degree = <50>; /*temperature 5 degrees*/
 	mmi,vbatt-cool-low-mv = <3600>; //cutoff+200mv
 	mmi,vbatt-cool-empty-mv = <3200>; //cutoff-200mv
@@ -196,6 +201,9 @@
 
 	mmi,enable-raise-battempty-threshold;
 	cyclecount-shutdown-voltage-zones = <0 0xffff 2800>;
+
+	mmi,vbatt-heavyload-delta = <250000>;
+	mmi,vbatt-continous-heavyload-delta = <500000>;
 };
 
 &i2c5 {
