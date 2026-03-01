@@ -3826,6 +3826,8 @@ static bool mmi_check_vbus_present(struct mtk_charger *info)
 				POWER_SUPPLY_PROP_ONLINE, &val);
 		if (val.intval)
 			return false;
+        if (info->mmi.mux_channel.chan == MMI_MUX_CHANNEL_WLC_OTG)
+		    return false;
 	}
 
 	vbus_vol = get_vbus(info);

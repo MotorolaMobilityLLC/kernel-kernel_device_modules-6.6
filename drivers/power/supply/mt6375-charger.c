@@ -1023,11 +1023,37 @@ static void mt6375_chg_attach_pre_process(struct mt6375_chg_data *ddata,
 		dev_notice(ddata->dev, "%s bc12 work already queued\n", __func__);
 }
 
+int chg_get_mux_channel(int *mux_channel)
+{
+	struct mtk_charger *info = NULL;
+	struct power_supply *chg_psy = NULL;
+
+	if (mux_channel == NULL)
+		return -1;
+
+	chg_psy = power_supply_get_by_name("mtk-master-charger");
+	if (IS_ERR_OR_NULL(chg_psy)) {
+		pr_err("%s Couldn't get chg_psy\n", __func__);
+		return -1;
+	}
+
+	info = (struct mtk_charger *)power_supply_get_drvdata(chg_psy);
+	if (IS_ERR_OR_NULL(info)) {
+		pr_err("%s Couldn't get mtk_charger info\n", __func__);
+		return -1;
+	}
+
+	*mux_channel = info->mmi.mux_channel.chan;
+
+	return 0;
+}
+
 #define CHG_SHOW_MAX_SIEZE 50
 static int mmi_notify_vbus_event(struct mt6375_chg_data *ddata, bool vbus_status)
 {
 	char *event_string = NULL;
 	union power_supply_propval val = {0};
+	int mux_channel = 0;
 
 	if(!ddata->batt_psy)
 		ddata->batt_psy = power_supply_get_by_name("battery");
@@ -1045,6 +1071,10 @@ static int mmi_notify_vbus_event(struct mt6375_chg_data *ddata, bool vbus_status
 				POWER_SUPPLY_PROP_ONLINE, &val);
 		if (val.intval)
 			return 0;
+        if ((chg_get_mux_channel(&mux_channel) == 0) && (mux_channel == MMI_MUX_CHANNEL_WLC_OTG)) {
+			pr_info("%s wlc otg state, return\n", __func__);
+			return 0;
+		}
 	}
 
 	event_string = kmalloc(CHG_SHOW_MAX_SIEZE, GFP_KERNEL);
