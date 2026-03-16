@@ -191,12 +191,12 @@
 
 	mmi,batt-cool-degree = <50>; /*temperature 5 degrees*/
 	mmi,vbatt-cool-low-mv = <3600>; //cutoff+200mv
-	mmi,vbatt-cool-empty-mv = <2950>; //cutoff-200mv
+	mmi,vbatt-cool-empty-mv = <2700>; //same with >20 degree
 	mmi,batt-cool-shutdown-volt = <3400>; //real cutoff 3.4V
 
 	mmi,batt-cold-degree = <(-50)>; /*temperature -5 degrees*/
 	mmi,vbatt-cold-low-mv = <3800>; //cutoff+200mv
-	mmi,vbatt-cold-empty-mv = <3150>; //cutoff-200mv
+	mmi,vbatt-cold-empty-mv = <2700>; //same with >20 degree
 	mmi,batt-cold-shutdown-volt = <3600>; //real cutoff 3.6V
 
 	mmi,enable-raise-battempty-threshold;
