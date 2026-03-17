@@ -240,17 +240,17 @@
         charger_name_v4_19 = "primary_divider_chg";
 
         sc,sc8586,vbat-ovp-dis = <0>;
-        sc,sc8586,vbat-ovp = <64>; /*3800 + val * 12.5*/
+        sc,sc8586,vbat-ovp = <80>; /*3800 + val * 12.5*/
         sc,sc8586,ibat-ocp-dis = <0>;
         sc,sc8586,ibat-ocp  = <74>; /*val * 180*/
         sc,sc8586,vusb-ovp-dis = <0>;
-        sc,sc8586,vusb-ovp = <13>; /*11000 + val * 1000 val=15:6500*/
+        sc,sc8586,vusb-ovp = <11>; /*11000 + val * 1000 val=15:6500*/
         sc,sc8586,vbus-ovp-dis = <0>;
         sc,sc8586,vbus-ovp = <9>; /*3750 * mode + val * 200 * mode mode:4 3 2 1*/
         sc,sc8586,vout-ovp-dis = <0>;
         sc,sc8586,vout-ovp = <2>; /*0:4800 1:5000 2:5200 3:5600*/
         sc,sc8586,ibus-ocp-dis = <0>;
-        sc,sc8586,ibus-ocp  = <44>; /*val * 75*/
+        sc,sc8586,ibus-ocp  = <60>; /*val * 75*/
         sc,sc8586,ibus-ucp-fall-dis = <0>;
         sc,sc8586,ibus-ucp-fall  = <2>; /*0:8us 1:4ms 2:32ms 3:512ms*/
         sc,sc8586,pmid2out-ovp-dis = <0>;
@@ -312,17 +312,17 @@
         charger_name_v4_19 = "secondary_divider_chg";
 
         sc,sc8586,vbat-ovp-dis = <0>;
-        sc,sc8586,vbat-ovp = <64>; /*3800 + val * 12.5*/
+        sc,sc8586,vbat-ovp = <80>; /*3800 + val * 12.5*/
         sc,sc8586,ibat-ocp-dis = <0>;
         sc,sc8586,ibat-ocp  = <74>; /*val * 180*/
         sc,sc8586,vusb-ovp-dis = <0>;
-        sc,sc8586,vusb-ovp = <13>; /*11000 + val * 1000 val=15:6500*/
+        sc,sc8586,vusb-ovp = <11>; /*11000 + val * 1000 val=15:6500*/
         sc,sc8586,vbus-ovp-dis = <0>;
         sc,sc8586,vbus-ovp = <9>; /*3750 * mode + val * 200 * mode mode:4 3 2 1*/
         sc,sc8586,vout-ovp-dis = <0>;
         sc,sc8586,vout-ovp = <2>; /*0:4800 1:5000 2:5200 3:5600*/
         sc,sc8586,ibus-ocp-dis = <0>;
-        sc,sc8586,ibus-ocp  = <44>; /*val * 75*/
+        sc,sc8586,ibus-ocp  = <60>; /*val * 75*/
         sc,sc8586,ibus-ucp-fall-dis = <0>;
         sc,sc8586,ibus-ucp-fall  = <2>; /*0:8us 1:4ms 2:32ms 3:512ms*/
         sc,sc8586,pmid2out-ovp-dis = <0>;
