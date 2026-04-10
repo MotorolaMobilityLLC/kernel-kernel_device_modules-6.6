@@ -414,8 +414,6 @@ long powerkey reset setting
 
 &scp {
 	scp-mbrain = "disable";
-	/delete-property/ scp-feature-tbl;
-	/delete-property/ scp-dram-size;
 	/* feature, frequency, coreid */
 	scp-feature-tbl = < 0 40 0>,	/* vow */
 		< 1   0 0>,	/* sensor */
@@ -431,7 +429,6 @@ long powerkey reset setting
 		<11  20 0>,	/* vow dual mic */
 		<12 400 0>,	/* vow dual mic barge in */
 		<13 200 0>;	/* ultrasound */
-	scp-dram-size = <0x300000>; /* scp dram image size */
 };
 &adsp_core0 {
 	adsp-mbrain-enable = <0>;
