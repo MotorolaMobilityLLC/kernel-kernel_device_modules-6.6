@@ -1206,6 +1206,8 @@ def get_overlay_modules_list():
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/misc/mmi_stow:mmi_stow")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/bk_log:bk_log")
         mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/sys_monitor:sys_monitor")
+        mgk_64_kleaf_modules.remove("//motorola/kernel/modules/drivers/moto_swap:moto_swap")
+        mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/moto_swap5:moto_swap5")
 
     if "lyriq" in DEFCONFIG_OVERLAYS:
         #mgk_64_kleaf_modules.append("//motorola/kernel/modules/drivers/input/misc/fpc_fps_mmi:fpc_mtk_tee")
