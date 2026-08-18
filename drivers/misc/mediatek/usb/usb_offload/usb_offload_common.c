@@ -2422,7 +2422,7 @@ static void xhci_mtk_remove_sideband(struct xhci_sideband *sb)
 	dma_addr_t deq;
 
 	mutex_lock(&uodev->xhci_lock);
-	if (sb) {
+	if (uodev->sb && uodev->sb == sb) {
 		/* ir might be freed before, we should check it first */
 		if (sb->ir) {
 			USB_OFFLOAD_INFO("remove ir%d:%p\n", sb->ir->intr_num, sb->ir);
